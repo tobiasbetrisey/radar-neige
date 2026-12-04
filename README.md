@@ -17,10 +17,15 @@ Lancer une collecte à la main : onglet Actions, « Collecte et publication », 
 
 Si une source ne répond pas, ses dernières données valides restent en ligne et l'exécution est marquée en échec : GitHub envoie alors un e-mail.
 
+## Thermiques pour le vol libre
+
+`para.py` calcule deux fois par jour (vers 6 h et 21 h) la force et le sommet des thermiques du Valais sur une grille de 200 m, pour cinq jours : relief de swisstopo, prévisions ICON-CH1 (1 km, jusqu'à 33 heures) puis ICON-CH2 (2 km) de MétéoSuisse. Le flux de travail `thermiques.yml` sauvegarde le résultat dans la branche `para-donnees`, puis republie le site (onglet « Vol »). Modèle expérimental, pas encore comparé à des vols réels.
+
 ## Sources
 
 - Prévisions locales : MétéoSuisse, données ouvertes (licence CC BY 4.0). Source : MétéoSuisse.
 - Bulletin d'avalanches, mesures des stations et profils de neige : SLF (WSL Institut pour l'étude de la neige et des avalanches), via White Risk. Les fiches de profil restent sur le site du SLF ; la page y renvoie.
+- Thermiques : modèles ICON-CH1-EPS et ICON-CH2-EPS de MétéoSuisse (données ouvertes, CC BY 4.0) et modèle de terrain DHM25/200 de swisstopo.
 - Bulletins d'enneigement des exploitants : search.ch (liens depuis chaque fiche, non recopiés).
 
 Ce site n'est affilié ni à Magic Pass, ni à MétéoSuisse, ni au SLF. Il ne remplace pas le bulletin d'avalanches complet.

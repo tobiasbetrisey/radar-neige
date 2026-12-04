@@ -10,12 +10,16 @@
       Ecrit dans SITE le site a publier : fichiers valides de la collecte (liste COLLECTE/publish.json),
       sinon la version precedente, plus les fichiers fixes du depot. Le site public ne reprend ni les
       bulletins des exploitants (search.ch) ni les fiches de profil du SLF : la page renvoie vers leurs sites.
+      Les thermiques (dossier para/) viennent de COLLECTE/para s'il existe, sinon de la branche para-donnees
+      du depot, ou les depose le calcul des thermiques (para.py).
 """
 import json
 import math
 import os
 import shutil
+import subprocess
 import sys
+import tempfile
 import urllib.request
 
 DATA = ['slf.json', 'meteosuisse.json', 'radar.json']
@@ -63,6 +67,33 @@ def lieux_complete(folder):
         return None
 
 
+def para(out, dst):
+    """thermiques : calcul du jour, sinon derniere sauvegarde (branche para-donnees)"""
+    src = os.path.join(out, 'para')
+    tmp = None
+    if not os.path.exists(os.path.join(src, 'index.json')):
+        url = os.environ.get('PARA_SOURCE') or ('https://github.com/%s.git' % os.environ['GITHUB_REPOSITORY'] if os.environ.get('GITHUB_REPOSITORY') else '')
+        if not url:
+            return 'absent'
+        tmp = tempfile.mkdtemp()
+        r = subprocess.run(['git', 'clone', '-q', '--depth', '1', '--branch', 'para-donnees', url, tmp], capture_output=True, text=True)
+        src = os.path.join(tmp, 'para')
+        if r.returncode != 0 or not os.path.exists(os.path.join(src, 'index.json')):
+            shutil.rmtree(tmp, ignore_errors=True)
+            return 'absent'
+    try:
+        json.load(open(os.path.join(src, 'index.json'), encoding='utf-8'))
+        shutil.copytree(src, os.path.join(dst, 'para'))
+        return 'precedent' if tmp else 'nouveau'
+    except Exception as e:
+        print('thermiques illisibles (%s)' % e)
+        shutil.rmtree(os.path.join(dst, 'para'), ignore_errors=True)
+        return 'absent'
+    finally:
+        if tmp:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+
 def build(out, old, dst):
     try:
         pub = json.load(open(os.path.join(out, 'publish.json'), encoding='utf-8'))
@@ -95,6 +126,7 @@ def build(out, old, dst):
         json.dump(d, open(slf, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     for name in STATIC:
         shutil.copy(os.path.join(HERE, name), os.path.join(dst, name))
+    state['thermiques'] = para(out, dst)
     print('site : ' + ', '.join('%s %s' % kv for kv in state.items()))
     if state['slf.json'] == 'absent' or state['meteosuisse.json'] == 'absent':
         print('ECHEC site : donnees indispensables absentes, rien a publier')

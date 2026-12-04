@@ -1,0 +1,689 @@
+#!/usr/bin/env python3
+"""Radar neige - thermiques pour le vol libre, sur une grille de 200 m.
+
+  python3 -I para.py run SORTIE [--prev DOSSIER] [--jours 5] [--max N] [--travail DOSSIER]
+      Calcule les thermiques des prochains jours et ecrit SORTIE/para/ (index.json, un fichier par zone et
+      par heure, images du relief). --prev : dossier para/ de la publication precedente, pour garder les
+      heures deja passees de la journee. --max : nombre maximal d'heures (essais).
+
+  python3 -I para.py relief DHM200.asc para_relief.npz
+      Convertit le modele de terrain swisstopo DHM25/200 (une fois pour toutes).
+
+Principe : le relief fin (pente, orientation, ombres portees) dit combien de soleil recoit chaque maille ;
+les modeles ICON-CH1 (1 km, 33 h) et ICON-CH2 (2 km, 5 jours) de MeteoSuisse donnent le rayonnement, la
+chaleur cedee par le sol, la neige et le profil de l'air. Une parcelle d'air partant de chaque maille,
+rechauffee selon la chaleur recue, monte jusqu'a rejoindre un air aussi chaud qu'elle : c'est le sommet du
+thermique. Sa force est la vitesse convective w* = (g/T x flux x epaisseur)^(1/3).
+Dependances : numpy, scipy, eccodes, pillow.
+"""
+import base64
+import concurrent.futures as cf
+import datetime as dt
+import json
+import math
+import os
+import shutil
+import struct
+import sys
+import threading
+import time
+import urllib.request
+import zlib
+
+import numpy as np
+
+API = 'https://data.geo.admin.ch/api/stac/v1'
+COLL = {'ch1': 'ch.meteoschweiz.ogd-forecasting-icon-ch1', 'ch2': 'ch.meteoschweiz.ogd-forecasting-icon-ch2'}
+SPAN = {'ch1': 33, 'ch2': 120}      # portee en heures
+EVERY = {'ch1': 3, 'ch2': 6}        # un calcul toutes les n heures
+NLEV = 54                           # niveaux du modele gardes depuis le sol (jusque vers 7500 m)
+CS = 200.0                          # maille de la grille fine (m)
+MARGIN = 20000                      # relief pris en compte autour de la zone pour les ombres portees (m)
+ZL = np.arange(300.0, 6600.0, 100.0)  # altitudes du profil d'air (m)
+NA = 36                             # directions d'horizon
+WIND_LEVELS = [1500, 2000, 2500, 3000, 3500, 4000]
+WIND_STEP, WIND_OFF = 20, 10        # une fleche tous les 4 km
+SUN_MIN = 12.0                      # hauteur minimale du soleil pour calculer une heure (degres)
+LOCAL_HOURS = range(10, 20)         # fin de l'heure, en heure suisse : de 9-10 h a 18-19 h
+BETA_BARE, BETA_SNOW = 0.40, 0.25   # part de l'ecart d'ensoleillement convertie en chaleur sensible
+EXCESS, EXCESS_MAX = 0.9, 3.5       # rechauffement de la parcelle : K par 100 W/m2, plafonne
+FLUX_MIN = 20.0                     # pas de thermique en dessous (W/m2)
+G, CP, RD = 9.80665, 1005.0, 287.05
+
+ZONES = [
+    {'id': 'valais', 'nom': 'Valais', 'e0': 548000, 'e1': 680000, 'n0': 78000, 'n1': 168000,
+     'lieux': [('Sion', 46.233, 7.360), ('Martigny', 46.102, 7.073), ('Brigue', 46.317, 7.988), ('Verbier', 46.096, 7.228),
+               ('Zermatt', 46.020, 7.748), ('Sierre', 46.292, 7.535), ('Monthey', 46.254, 6.955), ('Fiesch', 46.403, 8.135),
+               ('Crans-Montana', 46.310, 7.480), ('Saas-Fee', 46.108, 7.928), ('Leukerbad', 46.379, 7.627),
+               ('Champéry', 46.178, 6.870), ('Visp', 46.294, 7.882), ('Anzère', 46.296, 7.396), ('Nendaz', 46.187, 7.305),
+               ('Grimentz', 46.180, 7.576), ('Évolène', 46.113, 7.495), ('Ovronnaz', 46.199, 7.173), ('Münster', 46.487, 8.263)]},
+]
+
+_lock = threading.Lock()
+STAT = {'octets': 0, 'fichiers': 0}
+
+
+def log(*a):
+    print(*a, flush=True)
+
+
+# ---------------------------------------------------------------- coordonnees et soleil
+def lv03(lat, lon):
+    p = (lat * 3600 - 169028.66) / 10000
+    l = (lon * 3600 - 26782.5) / 10000
+    e = 600072.37 + 211455.93 * l - 10938.51 * l * p - 0.36 * l * p * p - 44.54 * l ** 3
+    n = 200147.07 + 308807.95 * p + 3745.25 * l * l + 76.63 * p * p - 194.56 * l * l * p + 119.79 * p ** 3
+    return e, n
+
+
+def wgs(e, n):
+    y = (e - 600000) / 1e6
+    x = (n - 200000) / 1e6
+    lon = 2.6779094 + 4.728982 * y + 0.791484 * y * x + 0.1306 * y * x * x - 0.0436 * y ** 3
+    lat = 16.9023892 + 3.238272 * x - 0.270978 * y * y - 0.002528 * x * x - 0.0447 * y * y * x - 0.0140 * x ** 3
+    return lat * 100 / 36, lon * 100 / 36
+
+
+def sun(when, lat, lon):
+    """hauteur et azimut du soleil (radians) a l'instant UTC donne"""
+    doy = when.timetuple().tm_yday
+    hour = when.hour + when.minute / 60
+    g = 2 * math.pi / 365 * (doy - 1 + (hour - 12) / 24)
+    decl = (0.006918 - 0.399912 * math.cos(g) + 0.070257 * math.sin(g) - 0.006758 * math.cos(2 * g)
+            + 0.000907 * math.sin(2 * g) - 0.002697 * math.cos(3 * g) + 0.00148 * math.sin(3 * g))
+    eqt = 229.18 * (0.000075 + 0.001868 * math.cos(g) - 0.032077 * math.sin(g) - 0.014615 * math.cos(2 * g) - 0.040849 * math.sin(2 * g))
+    tst = hour * 60 + eqt + 4 * lon
+    ha = math.radians(tst / 4 - 180)
+    la = math.radians(lat)
+    el = math.asin(math.sin(la) * math.sin(decl) + math.cos(la) * math.cos(decl) * math.cos(ha))
+    az = math.atan2(-math.sin(ha) * math.cos(decl), math.cos(la) * math.sin(decl) - math.sin(la) * math.cos(decl) * math.cos(ha))
+    return el, az % (2 * math.pi)
+
+
+# ---------------------------------------------------------------- acces aux donnees MeteoSuisse
+def http(url, data=None, headers=None, timeout=120, tries=4):
+    for i in range(tries):
+        try:
+            req = urllib.request.Request(url, data=data, headers=headers or {})
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return r.read(), r.headers
+        except Exception:
+            if i == tries - 1:
+                raise
+            time.sleep(3 + 4 * i)
+
+
+def iso(t):
+    return t.strftime('%Y-%m-%dT%H:%M:%SZ')
+
+
+def search(model, ref, h, var=None):
+    body = {'collections': [COLL[model]], 'forecast:reference_datetime': iso(ref),
+            'forecast:horizon': 'P%dDT%02dH00M00S' % (h // 24, h % 24), 'forecast:perturbed': False, 'limit': 100}
+    if var:
+        body['forecast:variable'] = var.upper()
+    raw, _ = http(API + '/search', data=json.dumps(body).encode(), headers={'Content-Type': 'application/json'})
+    out = {}
+    for f in json.loads(raw).get('features', []):
+        v = (f.get('properties') or {}).get('forecast:variable')
+        for a in f['assets'].values():
+            if v:
+                out[v.lower()] = a['href']
+    return out
+
+
+_hrefs = {}
+
+
+def href(model, ref, h, var):
+    key = (model, ref, h)
+    with _lock:
+        known = _hrefs.get(key)
+    if known is None:
+        known = search(model, ref, h)
+        with _lock:
+            _hrefs[key] = known
+    if var not in known:
+        known.update(search(model, ref, h, var))
+    if var not in known:
+        raise RuntimeError('champ %s absent (%s, calcul %s, +%d h)' % (var, model, iso(ref), h))
+    return known[var]
+
+
+def download(url, dest, last=None):
+    """telecharge un fichier ; last = nombre de messages a garder en fin de fichier (niveaux du bas)"""
+    start = 0
+    if last:
+        head, hd = http(url, headers={'Range': 'bytes=0-15'})
+        total = int(hd.get('Content-Range', '/0').split('/')[-1] or 0)
+        size = struct.unpack('>Q', head[8:16])[0] if head[:4] == b'GRIB' and len(head) == 16 else 0
+        if size and total and total % size == 0 and total // size > last:
+            start = total - last * size
+    for i in range(4):
+        try:
+            n = 0
+            req = urllib.request.Request(url, headers={'Range': 'bytes=%d-' % start} if start else {})
+            with urllib.request.urlopen(req, timeout=180) as r, open(dest, 'wb') as f:
+                while True:
+                    b = r.read(1 << 20)
+                    if not b:
+                        break
+                    f.write(b)
+                    n += len(b)
+            with _lock:
+                STAT['octets'] += n
+                STAT['fichiers'] += 1
+            return dest
+        except Exception:
+            if i == 3:
+                raise
+            time.sleep(3 + 4 * i)
+
+
+def messages(fn):
+    import eccodes as ec
+    with open(fn, 'rb') as f:
+        while True:
+            g = ec.codes_grib_new_from_file(f)
+            if g is None:
+                return
+            try:
+                yield g
+            finally:
+                ec.codes_release(g)
+
+
+def read2d(fn, geom):
+    import eccodes as ec
+    for g in messages(fn):
+        v = ec.codes_get_values(g)
+        if len(v) != geom.npts:
+            raise RuntimeError('grille inattendue dans %s' % os.path.basename(fn))
+        return v[geom.sel].astype(np.float32)
+    raise RuntimeError('fichier vide : %s' % fn)
+
+
+def read3d(fn, geom):
+    """niveaux du fichier, ranges du sol vers le haut"""
+    import eccodes as ec
+    out = {}
+    for g in messages(fn):
+        v = ec.codes_get_values(g)
+        if len(v) != geom.npts:
+            raise RuntimeError('grille inattendue dans %s' % os.path.basename(fn))
+        out[ec.codes_get(g, 'level')] = v[geom.sel].astype(np.float32)
+    ks = sorted(out, reverse=True)
+    return ks, np.stack([out[k] for k in ks])
+
+
+def latest(model, now):
+    """dernier calcul entierement publie"""
+    t = now.replace(minute=0, second=0, microsecond=0)
+    t -= dt.timedelta(hours=t.hour % EVERY[model])
+    for _ in range(10):
+        try:
+            if search(model, t, SPAN[model], 't_2m'):
+                return t
+        except Exception as e:
+            log('  recherche du calcul %s %s : %s' % (model, iso(t), e))
+        t -= dt.timedelta(hours=EVERY[model])
+    return None
+
+
+class Geom:
+    """mailles du modele autour des zones : position, altitude, hauteur des niveaux"""
+
+    def __init__(self, model, work, box):
+        import eccodes as ec
+        raw, _ = http('%s/collections/%s/assets' % (API, COLL[model]))
+        assets = {a['id']: a['href'] for a in json.loads(raw)['assets']}
+        hfn = download(assets['horizontal_constants_icon-%s-eps.grib2' % model], os.path.join(work, 'h_%s.grib2' % model))
+        d = {}
+        for g in messages(hfn):
+            d[ec.codes_get(g, 'shortName')] = ec.codes_get_values(g)
+        os.remove(hfn)
+        e, n = lv03(d['tlat'], d['tlon'])
+        self.npts = len(e)
+        self.sel = np.where((e > box[0]) & (e < box[1]) & (n > box[2]) & (n < box[3]))[0]
+        self.e, self.n = e[self.sel], n[self.sel]
+        self.hs = d['h'][self.sel].astype(np.float32)
+        self.land = d['lsm'][self.sel].astype(np.float32)
+        vfn = download(assets['vertical_constants_icon-%s-eps.grib2' % model], os.path.join(work, 'v_%s.grib2' % model))
+        ks, hhl = read3d(vfn, self)                    # demi-niveaux, du sol vers le haut
+        ks, hhl = ks[:NLEV + 1], hhl[:NLEV + 1]
+        os.remove(vfn)
+        if len(ks) != NLEV + 1 or float(np.abs(hhl[0] - self.hs).max()) > 1:
+            raise RuntimeError('niveaux verticaux inattendus (%s)' % model)
+        self.top_level = ks[0] - 1                     # numero du niveau plein le plus bas
+        self.zf = (hhl[:-1] + hhl[1:]) / 2             # niveaux pleins, du sol vers le haut
+        log('  %s : %d mailles sur %d, %d niveaux' % (model, len(self.sel), self.npts, len(self.zf)))
+
+
+class Interp:
+    """interpolation lineaire (triangulation) des mailles du modele vers des points"""
+
+    def __init__(self, geom, E, N):
+        from scipy.spatial import Delaunay
+        tri = Delaunay(np.c_[geom.e, geom.n].astype(np.float64))
+        EE, NN = np.meshgrid(E, N)
+        pts = np.c_[EE.ravel(), NN.ravel()]
+        sx = tri.find_simplex(pts)
+        if (sx < 0).any():
+            raise RuntimeError('zone hors du domaine du modele')
+        X = tri.transform[sx, :2]
+        Y = pts - tri.transform[sx, 2]
+        b = np.einsum('ijk,ik->ij', X, Y)
+        self.w = np.c_[b, 1 - b.sum(1)].astype(np.float32).reshape(EE.shape + (3,))
+        self.v = tri.simplices[sx].reshape(EE.shape + (3,))
+
+    def __call__(self, a):
+        return (a[self.v] * self.w).sum(-1)
+
+    def sub(self, rows, cols):
+        o = object.__new__(Interp)
+        o.w, o.v = self.w[rows][:, cols], self.v[rows][:, cols]
+        return o
+
+
+# ---------------------------------------------------------------- relief
+class Terrain:
+    def __init__(self, zone, dem, geom):
+        self.zone = zone
+        self.nx = int(round((zone['e1'] - zone['e0']) / CS))
+        self.ny = int(round((zone['n1'] - zone['n0']) / CS))
+        self.E = zone['e0'] + np.arange(self.nx) * CS            # centres des mailles
+        self.N = zone['n1'] - np.arange(self.ny) * CS
+        m = int(MARGIN / CS)
+        H, W = dem['z'].shape
+        c0 = int(round((self.E[0] - CS / 2 - MARGIN - float(dem['x0'])) / CS))
+        r0 = int(round((float(dem['ytop']) - (self.N[0] + CS / 2 + MARGIN)) / CS))
+        ny, nx = self.ny + 2 * m, self.nx + 2 * m
+        z = np.zeros((ny, nx), np.float32)
+        ra, rb, ca, cb = max(r0, 0), min(r0 + ny, H), max(c0, 0), min(c0 + nx, W)
+        z[ra - r0:rb - r0, ca - c0:cb - c0] = dem['z'][ra:rb, ca:cb]
+        real = z > 0
+        # hors du modele de terrain suisse : relief du modele meteo (1 km), suffisant pour les ombres lointaines
+        WE = self.E[0] + (np.arange(nx) - m) * CS
+        WN = self.N[0] - (np.arange(ny) - m) * CS
+        z = np.where(real, z, Interp(geom, WE, WN)(geom.hs)).astype(np.float32)
+        gy, gx = np.gradient(z, CS)
+        slope = np.arctan(np.hypot(gx, gy))
+        aspect = np.arctan2(-gx, gy)                 # azimut de la pente descendante (0 = nord, vers l'est)
+        hor = np.zeros((NA, self.ny, self.nx), np.float32)
+        core = (slice(m, m + self.ny), slice(m, m + self.nx))
+        for a in range(NA):
+            az = 2 * math.pi * a / NA
+            dx, dy = math.sin(az), math.cos(az)
+            best = np.zeros((ny, nx), np.float32)
+            for s in range(1, m + 1):
+                sx, sy = int(round(dx * s)), int(round(-dy * s))
+                if sx == 0 and sy == 0:
+                    continue
+                sh = np.zeros_like(z)
+                ys0, ys1, xs0, xs1 = max(0, -sy), min(ny, ny - sy), max(0, -sx), min(nx, nx - sx)
+                sh[ys0:ys1, xs0:xs1] = z[ys0 + sy:ys1 + sy, xs0 + sx:xs1 + sx]
+                np.maximum(best, (sh - z) / (math.hypot(sx, sy) * CS), out=best)
+            hor[a] = np.arctan(best[core])
+        self.hor = hor
+        self.z, self.slope, self.aspect = z[core], slope[core], aspect[core]
+        r = real.copy()                              # donnees reelles, et pas au bord du relief de repli
+        r[1:-1, 1:-1] &= real[:-2, 1:-1] & real[2:, 1:-1] & real[1:-1, :-2] & real[1:-1, 2:]
+        self.inside = r[core]
+        self.svf = (np.cos(hor) ** 2).mean(0) * (1 + np.cos(self.slope)) / 2
+        self.lat, self.lon = wgs(float(self.E.mean()), float(self.N.mean()))
+        self.interp = {}
+        ex = 1.5                                     # ombrage du relief pour le fond de carte
+        s2 = np.arctan(ex * np.tan(self.slope))
+        self.shade = np.cos(s2) * math.sin(math.radians(45)) + np.sin(s2) * math.cos(math.radians(45)) * np.cos(math.radians(315) - self.aspect)
+
+    def beam(self, el, az):
+        if el <= 0:
+            return np.zeros_like(self.z), np.zeros(self.z.shape, bool)
+        a = az / (2 * math.pi) * NA
+        i0 = int(a) % NA
+        i1 = (i0 + 1) % NA
+        f = a - int(a)
+        lit = el > (self.hor[i0] * (1 - f) + self.hor[i1] * f)
+        cosi = np.cos(self.slope) * math.sin(el) + np.sin(self.slope) * math.cos(el) * np.cos(az - self.aspect)
+        return np.clip(cosi, 0, 1), lit
+
+    def images(self, folder):
+        from PIL import Image
+        s = np.clip((self.shade - 0.25) / 0.75, 0, 1.25)
+        flat = (math.sin(math.radians(45)) - 0.25) / 0.75
+        s = np.where(self.inside, s, flat + (s - flat) * 0.35)
+        for name, lo, mid, hi in (('relief-clair.webp', 118, 226, 252), ('relief-sombre.webp', 10, 40, 104)):
+            v = np.where(s < flat, lo + (mid - lo) * s / flat, mid + (hi - mid) * (s - flat) / (1.25 - flat))
+            Image.fromarray(np.clip(v, 0, 255).astype(np.uint8), 'L').save(os.path.join(folder, name), 'WEBP', quality=84, method=6)
+        # altitude du sol, au pas de 20 m, pour le detail d'un point
+        open(os.path.join(folder, 'sol.txt'), 'wb').write(pack(np.clip(np.round(self.z / 20), 0, 255).astype(np.uint8).tobytes()))
+
+
+# ---------------------------------------------------------------- atmosphere
+def columns(theta, zf, extra=(), kskip=2):
+    """profils par maille du modele sur les altitudes ZL. Sous le relief du modele, la temperature potentielle
+       est prolongee avec le gradient des 300 premiers metres (borne entre neutre et 8 K/km)."""
+    n = theta.shape[1]
+    out = np.empty((len(ZL), n), np.float32)
+    ex = [np.empty((len(ZL), n), np.float32) for _ in extra]
+    for i in range(n):
+        z = zf[kskip:, i]
+        t = theta[kskip:, i]
+        o = np.interp(ZL, z, t)
+        g = min(max((t[5] - t[0]) / (z[5] - z[0]), 0.0), 0.008)
+        lo = ZL < z[0]
+        o[lo] = t[0] - g * (z[0] - ZL[lo])
+        out[:, i] = o
+        for j, x in enumerate(extra):
+            ex[j][:, i] = np.interp(ZL, zf[:, i], x[:, i])
+    return out, ex
+
+
+def at_height(stack, z):
+    f = np.clip((z - ZL[0]) / (ZL[1] - ZL[0]), 0, len(ZL) - 1.001)
+    k = f.astype(np.int32)
+    f = f - k
+    a = np.take_along_axis(stack, k[None], 0)[0]
+    b = np.take_along_axis(stack, (k + 1)[None], 0)[0]
+    return a * (1 - f) + b * f
+
+
+def by_altitude(I, field, hs, zfine, lo, hi):
+    """descente d'echelle par l'altitude : courbe mediane champ(altitude) des mailles du modele + ecart local"""
+    bands = np.arange(200, 4700, 150.0)
+    med = np.full(len(bands), np.nan)
+    for i, b in enumerate(bands):
+        m = (hs >= b - 150) & (hs < b + 150)
+        if m.sum() >= 15:
+            med[i] = np.median(field[m])
+    ok = ~np.isnan(med)
+    if ok.sum() < 2:
+        return np.clip(I(field), lo, hi)
+    return np.clip(I(field - np.interp(hs, bands[ok], med[ok])) + np.interp(zfine, bands[ok], med[ok]), lo, hi)
+
+
+class Hour:
+    """champs d'une heure de prevision, sur les mailles du modele"""
+
+    def __init__(self, model, ref, h, geom, work, cache):
+        self.model, self.h = model, h
+        jobs = [(v, h, NLEV) for v in ('t', 'u', 'v')]
+        jobs += [(v, h, None) for v in ('ps', 'alb_rad', 'h_snow', 't_2m', 'td_2m', 'clct')]
+        avg = ('ashfl_s', 'aswdir_s', 'aswdifd_s', 'asob_s')
+        jobs += [(v, h, None) for v in avg]
+        if h > 1:
+            jobs += [(v, h - 1, None) for v in avg if (v, h - 1) not in cache]
+
+        def get(job):
+            v, hh, last = job
+            fn = os.path.join(work, '%s_%s_%03d.grib2' % (model, v, hh))
+            return job, download(href(model, ref, hh, v), fn, last=last)
+        files = {}
+        with cf.ThreadPoolExecutor(6) as ex:
+            for job, fn in ex.map(get, jobs):
+                files[job[:2]] = fn
+        try:
+            ks, T = read3d(files[('t', h)], geom)
+            if ks[0] != geom.top_level or len(ks) < NLEV:
+                raise RuntimeError('niveaux inattendus dans le champ T')
+            T = T[:NLEV]
+            U = read3d(files[('u', h)], geom)[1][:NLEV]
+            V = read3d(files[('v', h)], geom)[1][:NLEV]
+            two = {k: read2d(fn, geom) for k, fn in files.items() if k[0] not in ('t', 'u', 'v')}
+        finally:
+            for fn in files.values():
+                if os.path.exists(fn):
+                    os.remove(fn)
+        for v in avg:
+            cache[(v, h)] = two[(v, h)]
+            if h > 1 and (v, h - 1) in two:
+                cache[(v, h - 1)] = two[(v, h - 1)]
+        for k in [k for k in cache if k[1] < h - 1]:
+            del cache[k]
+
+        def hourly(v):                               # moyenne depuis le debut du calcul -> moyenne de la derniere heure
+            return h * cache[(v, h)] - (h - 1) * cache[(v, h - 1)] if h > 1 else cache[(v, h)]
+        self.qh = -hourly('ashfl_s')                 # positif vers le haut
+        self.sdir = np.clip(hourly('aswdir_s'), 0, None)
+        self.sdif = np.clip(hourly('aswdifd_s'), 0, None)
+        self.sob = hourly('asob_s')
+        self.alb = two[('alb_rad', h)] / 100.0
+        self.snow = two[('h_snow', h)]
+        self.t2, self.td, self.clct = two[('t_2m', h)], two[('td_2m', h)], two[('clct', h)]
+        # pression par equilibre hydrostatique depuis le sol (ecart mesure : moins de 0,1 K sur la temperature potentielle)
+        zf = geom.zf
+        p = np.empty_like(T)
+        p[0] = two[('ps', h)] * np.exp(-G * (zf[0] - geom.hs) / (RD * T[0]))
+        for k in range(1, len(T)):
+            p[k] = p[k - 1] * np.exp(-G * (zf[k] - zf[k - 1]) / (RD * 0.5 * (T[k] + T[k - 1])))
+        self.thc, (self.uc, self.vc) = columns(T * (1e5 / p) ** 0.2857, zf, extra=(U, V))
+
+
+def thermals(ter, I, geom, hr, when):
+    """thermiques d'une zone pour l'heure se terminant a `when` (UTC)"""
+    el, az = sun(when - dt.timedelta(minutes=30), ter.lat, ter.lon)
+    cosi, lit = ter.beam(el, az)
+    TH = np.stack([I(hr.thc[k]) for k in range(len(ZL))])
+    dni = np.clip(I(hr.sdir) / max(math.sin(el), 0.07), 0, 1100.0) if el > 0 else np.zeros_like(ter.z)
+    dif = I(hr.sdif)
+    ghi = I(hr.sdir + hr.sdif)
+    alb = by_altitude(I, hr.alb, geom.hs, ter.z, 0.07, 0.85)
+    snow = by_altitude(I, hr.snow, geom.hs, ter.z, 0.0, 10.0)
+    swnet = (1 - alb) * (dni * cosi * lit + dif * ter.svf + alb * ghi * (1 - ter.svf))
+    # chaleur sensible : flux du modele, corrige de l'ecart d'ensoleillement entre la pente reelle et la maille du modele
+    fs = np.clip(snow / 0.10, 0, 1)
+    qh = I(hr.qh) + (BETA_BARE * (1 - fs) + BETA_SNOW * fs) * (swnet - I(hr.sob))
+    from scipy.ndimage import gaussian_filter
+    qhs = gaussian_filter(np.clip(qh, 0, None), 1.5)          # un thermique se nourrit d'un voisinage d'environ 300 m
+    th0 = at_height(TH, ter.z)
+    thp = th0 + np.minimum(EXCESS * qhs / 100.0, EXCESS_MAX)
+    top = np.full(ter.z.shape, ZL[-1], np.float32)
+    done = np.zeros(ter.z.shape, bool)
+    for k in range(1, len(ZL)):
+        hit = (~done) & (ZL[k] > ter.z) & (TH[k] >= thp)
+        if hit.any():
+            f = np.clip((thp - TH[k - 1]) / np.maximum(TH[k] - TH[k - 1], 1e-3), 0, 1)
+            top[hit] = np.maximum(ZL[k - 1] + f * (ZL[k] - ZL[k - 1]), ter.z)[hit]
+            done |= hit
+    depth = np.clip(top - ter.z, 0, None)
+    rho = 1.225 * np.exp(-ter.z / 8500.0)
+    active = (qhs >= FLUX_MIN) & ter.inside & (I(geom.land) >= 0.5)
+    w = np.where(active, (G / th0 * qhs / (rho * CP) * depth) ** (1 / 3), 0)
+    base = I(geom.hs + 125.0 * np.clip(hr.t2 - hr.td, 0, None))   # base des cumulus : condensation de l'air de surface
+    # vent aux altitudes de vol, sur une grille de 4 km
+    rows, cols = np.arange(WIND_OFF, ter.ny, WIND_STEP), np.arange(WIND_OFF, ter.nx, WIND_STEP)
+    Iw = I.sub(rows, cols)
+    zc = ter.z[rows][:, cols]
+    wind = np.full((len(WIND_LEVELS), 2, len(rows), len(cols)), -128, np.int8)
+    for i, lev in enumerate(WIND_LEVELS):
+        k = int(round((lev - ZL[0]) / (ZL[1] - ZL[0])))
+        ok = lev >= zc + 100
+        for j, c in enumerate((hr.uc, hr.vc)):
+            wind[i, j] = np.where(ok, np.clip(np.round(Iw(c[k]) * 3.6), -127, 127), -128).astype(np.int8)
+    return {'w': w, 'top': np.where(w >= 0.3, top, 0), 'base': base, 'clct': I(hr.clct), 'wind': wind,
+            'el': math.degrees(el), 'inside': ter.inside}
+
+
+COARSE_STEP, COARSE_OFF = 5, 2          # base des nuages et nebulosite : grille de 1 km
+
+
+def pack(raw):
+    """octets compresses (zlib) puis ecrits en base 64 : un fichier texte, que tout hebergeur sert et compresse"""
+    return base64.b64encode(zlib.compress(raw, 9))
+
+
+def encode(r):
+    """une heure d'une zone : force (pas de 0,1 m/s, a partir de 0,5), sommet (pas de 50 m depuis 300 m),
+       puis base des nuages (pas de 100 m) et nebulosite (pas de 5 %) sur une grille de 1 km, puis le vent"""
+    w = np.where(r['w'] >= 0.5, np.clip(np.round(r['w'] / 0.1), 0, 255), 0).astype(np.uint8)
+    top = np.where(w > 0, np.clip(np.round((r['top'] - 300) / 50), 1, 255), 0).astype(np.uint8)
+    c = (slice(COARSE_OFF, None, COARSE_STEP), slice(COARSE_OFF, None, COARSE_STEP))
+    base = np.clip(np.round(r['base'][c] / 100), 0, 254).astype(np.uint8)
+    cl = np.clip(np.round(r['clct'][c] / 5), 0, 20).astype(np.uint8)
+    return pack(w.tobytes() + top.tobytes() + base.tobytes() + cl.tobytes() + r['wind'].tobytes())
+
+
+def stats(r):
+    ins = r['inside']
+    w = r['w'][ins]
+    return {'a8': round(100 * float((w >= 0.8).mean()), 1), 'a12': round(100 * float((w >= 1.2).mean()), 1),
+            'a16': round(100 * float((w >= 1.6).mean()), 1), 'mx': round(float(np.percentile(w, 99.9)), 2)}
+
+
+# ---------------------------------------------------------------- deroulement
+def plan(now, refs, days):
+    """heures a calculer : [(fin de l'heure UTC, modele, echeance)] et heures hors de portee"""
+    from zoneinfo import ZoneInfo
+    tz = ZoneInfo('Europe/Zurich')
+    today = now.astimezone(tz).date()
+    todo, missing = [], []
+    for d in range(days):
+        day = today + dt.timedelta(days=d)
+        for lh in LOCAL_HOURS:
+            valid = dt.datetime(day.year, day.month, day.day, lh, tzinfo=tz).astimezone(dt.timezone.utc)
+            el, _ = sun(valid - dt.timedelta(minutes=30), 46.8, 8.2)
+            if math.degrees(el) < SUN_MIN:
+                continue
+            for model in ('ch1', 'ch2'):
+                ref = refs.get(model)
+                if ref is None:
+                    continue
+                h = int(round((valid - ref).total_seconds() / 3600))
+                if 1 <= h <= SPAN[model]:
+                    todo.append((valid, model, h))
+                    break
+            else:
+                missing.append(valid)
+    return todo, missing
+
+
+def run(out, prev=None, days=5, limit=None, work=None):
+    t0 = time.time()
+    now = dt.datetime.now(dt.timezone.utc)
+    here = os.path.dirname(os.path.abspath(__file__))
+    work = work or os.path.join(out, '_travail')
+    dst = os.path.join(out, 'para')
+    if os.path.exists(dst):
+        shutil.rmtree(dst)
+    os.makedirs(dst)
+    os.makedirs(work, exist_ok=True)
+    refs = {m: latest(m, now) for m in COLL}
+    log('calculs MeteoSuisse : ' + ', '.join('%s %s' % (m, iso(r) if r else 'introuvable') for m, r in refs.items()))
+    todo, missing = plan(now, refs, days)
+    old = {}
+    if prev:
+        try:
+            for e in json.load(open(os.path.join(prev, 'index.json'), encoding='utf-8')).get('heures', []):
+                if set(e['z']) == {z['id'] for z in ZONES} and all(os.path.exists(os.path.join(prev, *z['f'].split('/'))) for z in e['z'].values()):
+                    old[e['t']] = e
+        except Exception as e:
+            log('  publication precedente illisible (%s)' % e)
+    past = [x for x in todo if x[0] <= now and iso(x[0]) in old]     # deja calculees avec une prevision plus fraiche
+    todo = [x for x in todo if x not in past]
+    missing += [x[0] for x in past]
+    if limit:
+        todo = todo[:limit]
+    if not todo:
+        log('ECHEC para : aucune heure a calculer')
+        return 1
+    dem = np.load(os.path.join(here, 'para_relief.npz'))
+    box = (min(z['e0'] for z in ZONES) - MARGIN - 8000, max(z['e1'] for z in ZONES) + MARGIN + 8000,
+           min(z['n0'] for z in ZONES) - MARGIN - 8000, max(z['n1'] for z in ZONES) + MARGIN + 8000)
+    models = sorted({m for _, m, _ in todo})
+    geoms = {m: Geom(m, work, box) for m in models}
+    terr = []
+    for z in ZONES:
+        t = Terrain(z, dem, geoms[models[0]])
+        t.interp = {m: Interp(geoms[m], t.E, t.N) for m in models}
+        os.makedirs(os.path.join(dst, z['id']))
+        t.images(os.path.join(dst, z['id']))
+        terr.append(t)
+    log('relief pret (%d zone%s) en %.0f s' % (len(terr), 's' if len(terr) > 1 else '', time.time() - t0))
+    hours, fails = [], 0
+    for model in models:
+        cache = {}
+        for valid, _, h in sorted((x for x in todo if x[1] == model), key=lambda x: x[2]):
+            t1 = time.time()
+            try:
+                hr = Hour(model, refs[model], h, geoms[model], work, cache)
+                entry = {'t': iso(valid), 'src': model, 'run': iso(refs[model]), 'z': {}}
+                for t in terr:
+                    r = thermals(t, t.interp[model], geoms[model], hr, valid)
+                    name = '%s/%s.txt' % (t.zone['id'], valid.strftime('%Y%m%d%H'))
+                    open(os.path.join(dst, *name.split('/')), 'wb').write(encode(r))
+                    entry['z'][t.zone['id']] = dict(stats(r), f=name)
+                hours.append(entry)
+                s = entry['z'][ZONES[0]['id']]
+                log('  %s  %s +%3d h  %s : w* >= 0,8 sur %4.1f %%, >= 1,2 sur %4.1f %%, max %.1f m/s  (%.0f s)'
+                    % (iso(valid)[:16], model, h, ZONES[0]['nom'], s['a8'], s['a12'], s['mx'], time.time() - t1))
+            except Exception as e:
+                fails += 1
+                cache.clear()
+                log('  %s  %s +%d h : ECHEC %s: %s' % (iso(valid)[:16], model, h, type(e).__name__, str(e)[:200]))
+    # heures deja passees ou hors de portee des calculs : reprises de la publication precedente
+    kept = 0
+    for v in missing:
+        e = old.get(iso(v))
+        if e:
+            for z in e['z'].values():
+                shutil.copy(os.path.join(prev, *z['f'].split('/')), os.path.join(dst, *z['f'].split('/')))
+            hours.append(e)
+            kept += 1
+    shutil.rmtree(work, ignore_errors=True)
+    if not hours:
+        log('ECHEC para : aucune heure calculee')
+        return 1
+    hours.sort(key=lambda e: e['t'])
+    zones = []
+    for t in terr:
+        z = t.zone
+        zones.append({'id': z['id'], 'nom': z['nom'], 'e0': float(t.E[0]), 'n0': float(t.N[0]), 'nx': t.nx, 'ny': t.ny,
+                      'lieux': [[n] + [int(round(c)) for c in lv03(la, lo)] for n, la, lo in z['lieux']]})
+    index = {'v': 1, 'gen': iso(now), 'cs': CS, 'zones': zones, 'heures': hours,
+             'couches': {'w': 0.1, 'top': [300, 50], 'base': 100, 'nuages': 5, 'pas': COARSE_STEP, 'debut': COARSE_OFF,
+                         'ny': len(range(COARSE_OFF, terr[0].ny, COARSE_STEP)), 'nx': len(range(COARSE_OFF, terr[0].nx, COARSE_STEP))},
+             'vent': {'niveaux': WIND_LEVELS, 'pas': WIND_STEP, 'debut': WIND_OFF,
+                      'ny': len(range(WIND_OFF, terr[0].ny, WIND_STEP)), 'nx': len(range(WIND_OFF, terr[0].nx, WIND_STEP))}}
+    json.dump(index, open(os.path.join(dst, 'index.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+    size = sum(os.path.getsize(os.path.join(r, f)) for r, _, fs in os.walk(dst) for f in fs)
+    log('OK para : %d heures calculees (%s), %d reprises, %d echecs ; %.1f Go telecharges en %d fichiers ; %.1f Mo publies ; %.0f min'
+        % (len(hours) - kept, ', '.join('%s %d' % (m, sum(1 for e in hours if e['src'] == m)) for m in models), kept, fails,
+           STAT['octets'] / 1e9, STAT['fichiers'], size / 1e6, (time.time() - t0) / 60))
+    return 0 if fails <= len(hours) else 1
+
+
+def relief(src, dst):
+    with open(src) as f:
+        hd = {}
+        for _ in range(6):
+            k, v = f.readline().split()
+            hd[k.upper()] = float(v)
+        z = np.array(f.read().split(), dtype=np.float32)
+    ncol, nrow = int(hd['NCOLS']), int(hd['NROWS'])
+    z = z.reshape(nrow, ncol)
+    z[z < -9000] = 0
+    np.savez_compressed(dst, z=np.round(z).astype(np.int16), x0=hd['XLLCORNER'], ytop=hd['YLLCORNER'] + nrow * hd['CELLSIZE'], cs=hd['CELLSIZE'])
+    log('relief : %d x %d mailles, %.1f Mo' % (ncol, nrow, os.path.getsize(dst) / 1e6))
+    return 0
+
+
+def main(a):
+    if len(a) == 3 and a[0] == 'relief':
+        return relief(a[1], a[2])
+    if len(a) >= 2 and a[0] == 'run':
+        opt = {'prev': None, 'jours': '5', 'max': None, 'travail': None}
+        i = 2
+        while i < len(a):
+            k = a[i].lstrip('-')
+            if k not in opt or i + 1 >= len(a):
+                print(__doc__)
+                return 2
+            opt[k] = a[i + 1]
+            i += 2
+        return run(a[1], prev=opt['prev'], days=int(opt['jours']), limit=int(opt['max']) if opt['max'] else None, work=opt['travail'])
+    print(__doc__)
+    return 2
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))

@@ -28,7 +28,7 @@
   --bg:#f1f3f5; --panel:#ffffff; --raise:#f5f7f9; --ink:#16212b; --muted:#586774; --line:#dbe1e7; --line2:#c2ccd5;
   --snow:#0b6ea3; --on-snow:#ffffff; --warn:#a84a05; --paper:#ffffff; --sel:#ffffff;
   --bar:#15273a; --on-bar:#ffffff; --bar-muted:#b5c2ce; --bar-hi:#27405a;
-  --s1:#cfe5f4; --s2:#9dcbe9; --s3:#5ea7d8; --s4:#2b82bd; --s5:#0a5687; --r1:#f3deb5; --r2:#e8bd70; --r3:#d9912b; --r4:#a8650a;
+  --s1:#cfe5f4; --s2:#9dcbe9; --s3:#5ea7d8; --s4:#2b82bd; --s5:#0a5687; --r1:#f3deb5; --r2:#e8bd70; --r3:#d9912b; --r4:#a8650a; --th1:#fbd3b9; --th2:#f8a877; --th3:#f47230; --th4:#cf5414; --th5:#9a3a0a; --th6:#5e2104; --tp1:#cce3fd; --tp2:#9dc8f7; --tp3:#6aabf1; --tp4:#338ced; --tp5:#1b64be; --tp6:#0e3d7e;
   --d0:#cdd5dc; --d1:#c5f07a; --d2:#ffe94a; --d3:#ff9d1c; --d4:#e23b34; --d5:#6d0b0b; --on-d:#1a1a1a; --on-d-hi:#ffffff;
   --body:"Source Sans 3","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
   --display:"Source Sans 3","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
@@ -38,14 +38,14 @@
     --bg:#0d1217; --panel:#151b22; --raise:#1a222b; --ink:#e4e9ee; --muted:#93a1ae; --line:#27313b; --line2:#3b4753;
     --snow:#5ab9e8; --on-snow:#04202f; --warn:#f2a65e; --d0:#3a4752; --sel:#2c3947;
     --bar:#121920; --on-bar:#e9eef2; --bar-muted:#93a1ae; --bar-hi:#232e3a; color-scheme:dark;
-    --s1:#16384f; --s2:#1f5a82; --s3:#2f7fb6; --s4:#3d98d4; --s5:#8ccaf2; --r1:#47340f; --r2:#7d5a18; --r3:#c98a2c; --r4:#f0c070;
+    --s1:#16384f; --s2:#1f5a82; --s3:#2f7fb6; --s4:#3d98d4; --s5:#8ccaf2; --r1:#47340f; --r2:#7d5a18; --r3:#c98a2c; --r4:#f0c070; --th1:#5a2a10; --th2:#8a3f14; --th3:#c2571a; --th4:#ef7a2e; --th5:#f9a45f; --th6:#fdd6ad; --tp1:#12365f; --tp2:#1b4f8a; --tp3:#2b6fb8; --tp4:#4a90dc; --tp5:#7fb4ee; --tp6:#b9d8fa;
   }
 }
 :root[data-theme="dark"]{
   --bg:#0d1217; --panel:#151b22; --raise:#1a222b; --ink:#e4e9ee; --muted:#93a1ae; --line:#27313b; --line2:#3b4753;
   --snow:#5ab9e8; --on-snow:#04202f; --warn:#f2a65e; --d0:#3a4752; --sel:#2c3947;
   --bar:#121920; --on-bar:#e9eef2; --bar-muted:#93a1ae; --bar-hi:#232e3a; color-scheme:dark;
-  --s1:#16384f; --s2:#1f5a82; --s3:#2f7fb6; --s4:#3d98d4; --s5:#8ccaf2; --r1:#47340f; --r2:#7d5a18; --r3:#c98a2c; --r4:#f0c070;
+  --s1:#16384f; --s2:#1f5a82; --s3:#2f7fb6; --s4:#3d98d4; --s5:#8ccaf2; --r1:#47340f; --r2:#7d5a18; --r3:#c98a2c; --r4:#f0c070; --th1:#5a2a10; --th2:#8a3f14; --th3:#c2571a; --th4:#ef7a2e; --th5:#f9a45f; --th6:#fdd6ad; --tp1:#12365f; --tp2:#1b4f8a; --tp3:#2b6fb8; --tp4:#4a90dc; --tp5:#7fb4ee; --tp6:#b9d8fa;
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -276,6 +276,23 @@ details ul,.card ul{margin:0;padding-left:18px;display:flex;flex-direction:colum
 .rz button{width:40px;height:40px;border-radius:6px;border:1px solid var(--line2);background:var(--panel);color:var(--ink);font:600 20px/1 var(--body);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center}
 .rz button svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .rz button.fv{color:var(--snow)}
+.tabs a[hidden]{display:none}
+.pmap{max-width:980px}
+.pmap canvas{display:block;width:100%;border-radius:6px;border:1px solid var(--line);background:var(--raise)}
+.pdays{flex:none;max-width:none}
+.phours{display:flex;gap:3px;align-items:flex-end}
+.phours button{flex:1 1 0;min-width:0;max-width:64px;background:none;border:1px solid transparent;border-radius:6px;padding:5px 2px 3px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--muted);font:600 13px var(--body)}
+.phours button[aria-pressed="true"]{border-color:var(--line2);background:var(--sel);color:var(--ink)}
+.phours .pb{display:flex;align-items:flex-end;height:44px;width:100%;max-width:26px}
+.phours .pb i{display:block;width:100%;min-height:3px;border-radius:3px 3px 0 0;background:var(--line2)}
+.ppt{border:1px solid var(--line2);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;font-size:15px;line-height:1.45}
+.ppt .pph{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ppt .pph button{width:36px;height:36px;border-radius:6px;border:1px solid var(--line2);background:var(--panel);color:var(--ink);font:600 18px/1 var(--body);cursor:pointer}
+.ppt table{border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.ppt th,.ppt td{padding:3px 14px 3px 0;text-align:left;white-space:nowrap}
+.ppt thead th{font:600 13px var(--body);color:var(--muted)}
+.ppt tr.on td{font-weight:700}
+.ppt i{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-1px;margin-right:5px}
 .rwrap canvas.drag{cursor:grabbing}
 .rscale{position:relative;height:18px;font-size:12.5px;color:var(--muted);margin-top:-4px}
 .rscale span{position:absolute;top:0;white-space:nowrap}
@@ -360,7 +377,7 @@ table.ft{border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nu
   <div class="ttl"><div><h1>Radar neige</h1><span class="age" id="age"></span></div>
     <div class="acts"><a class="ib" id="bsearch" href="#recherche" aria-label="Rechercher une station ou un lieu" title="Rechercher une station ou un lieu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20.5 20.5L16 16"/></svg></a><button type="button" class="ib" id="brefresh" aria-label="Actualiser les données" title="Actualiser les données"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4v6h-6"/><path d="M20.3 14.5A8.5 8.5 0 1 1 18.2 6L21 10"/></svg></button><button type="button" class="ib" id="btheme" aria-label="Changer de thème" title="Changer de thème"></button></div></div>
   <nav class="tabs" aria-label="Vues">
-    <a href="#favoris" data-v="favoris">Favoris</a><a href="#freeride" data-v="freeride">Freeride</a><a href="#radar" data-v="radar">Radar</a><a href="#avalanches" data-v="avalanches">Avalanches</a><a href="#infos" data-v="infos">Infos</a>
+    <a href="#favoris" data-v="favoris">Favoris</a><a href="#freeride" data-v="freeride">Freeride</a><a href="#radar" data-v="radar">Radar</a><a href="#avalanches" data-v="avalanches">Avalanches</a><a href="#vol" data-v="vol" hidden>Vol</a><a href="#infos" data-v="infos">Infos</a>
   </nav>
 </div></header>
 <main class="wrap">
@@ -372,6 +389,7 @@ table.ft{border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nu
   <section class="view" id="v-station" hidden></section>
   <section class="view" id="v-recherche" hidden></section>
   <section class="view" id="v-avalanches" hidden></section>
+  <section class="view" id="v-vol" hidden></section>
   <section class="view" id="v-infos" hidden></section>
 </main>
 <div class="lb" id="lb" hidden><header><b id="lbt"></b><span><button type="button" id="lbz">Agrandir</button><button type="button" id="lbx">Fermer</button></span></header><div><img id="lbi" alt="Profil de neige SLF"></div></div>
@@ -412,7 +430,7 @@ function favPts(){var a=[];FAVS.forEach(function(x){
 function favsChanged(){renderFreeride();renderAval();renderFav();RDRAW.forEach(function(x){x.f()})}
 function favBtn(o){var on=isFav(o);return '<button type="button" class="favb" id="bfav" aria-pressed="'+on+'">'+(on?'★ Favori':'☆ Ajouter aux favoris')+'</button>'}
 var ROM={VS:1,VD:1,FR:1,NE:1,JB:1,'BE/VD':1};
-var VIEWS=['favoris','freeride','radar','avalanches','infos'];
+var VIEWS=['favoris','freeride','radar','avalanches','vol','infos'];
 var SORTS=[['score','neige fraîche + prévue'],['hn','tombée en 72 h'],['f3','prévue sur 3 jours'],['hs','neige au sol'],['dg','danger le plus bas']];
 var CITIES=[['Genève',46.204,6.143],['Lausanne',46.52,6.633],['Sion',46.233,7.36],['Berne',46.948,7.447],['Zurich',47.377,8.54],['Lugano',46.004,8.951],['Coire',46.85,9.53],['Bâle',47.56,7.59],['Martigny',46.102,7.073],['Brigue',46.317,7.988],['Fribourg',46.806,7.162],['Neuchâtel',46.99,6.93],['Lucerne',47.05,8.31]];
 var CH_CITIES={'Genève':1,'Sion':1,'Berne':1,'Zurich':1,'Lugano':1,'Coire':1,'Bâle':1};
@@ -1062,6 +1080,149 @@ function renderRadar(){
   radarOn=false;
   $('#v-radar').innerHTML='<div><h2>Radar des précipitations</h2><p class="sub">Les précipitations des dernières 24 heures mesurées par le radar de MétéoSuisse, puis la prévision heure par heure jusqu’à 72 heures. Bleu : neige à l’altitude choisie. Orange : pluie. Points : stations de la sélection.</p></div><div class="blk"><div class="rdr" id="rdr-ch"></div></div>'}
 
+/* ---------- vol libre : thermiques sur une grille de 200 m (fichiers para/, calcules sur GitHub) ---------- */
+var PARA=null,PARAP=null,PBIN={},PSOL={},paraOn=false;
+function toLv03(lat,lon){var p=(lat*3600-169028.66)/10000,l=(lon*3600-26782.5)/10000;
+  return [600072.37+211455.93*l-10938.51*l*p-0.36*l*p*p-44.54*l*l*l,200147.07+308807.95*p+3745.25*l*l+76.63*p*p-194.56*l*l*p+119.79*p*p*p]}
+function loadPara(mode){if(!PARAP)PARAP=get('para/index.json',mode).then(function(j){if(!j||j.v!==1||!j.heures||!j.heures.length||!j.zones||!j.zones.length)throw new Error('vide');
+    if(new Date(j.heures[j.heures.length-1].t).toLocaleDateString('en-CA',{timeZone:'Europe/Zurich'})<today())throw new Error('ancien');PARA=j;return j});return PARAP}
+function inflate(t){if(typeof DecompressionStream==='undefined')return Promise.reject(new Error('navigateur'));
+  var s=atob(t.trim()),a=new Uint8Array(s.length);for(var i=0;i<s.length;i++)a[i]=s.charCodeAt(i);
+  return new Response(new Blob([a]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer().then(function(b){return new Uint8Array(b)})}
+function paraBin(f,store){store=store||PBIN;if(!store[f]){var ks=Object.keys(store);if(ks.length>26)delete store[ks[0]];
+    store[f]=fetch('para/'+f,{cache:'no-cache'}).then(function(r){if(!r.ok)throw new Error(f+' '+r.status);return r.text()}).then(inflate);
+    store[f].catch(function(){delete store[f]})}
+  return store[f]}
+function mountPara(el){
+  if(!el)return;
+  var head='<div><h2>Vol libre : thermiques</h2><p class="sub">Où et quand l’air monte, sur une grille de 200 m : relief de swisstopo et prévisions de MétéoSuisse. Modèle expérimental, pas encore comparé à des vols réels : une indication, pas une décision de vol.</p></div>';
+  el.innerHTML=head+'<div class="blk"><p class="sub">Chargement des thermiques…</p></div>';
+  loadPara().then(function(P){
+    if(!el.isConnected)return;
+    var Z=P.zones[0],N=Z.nx*Z.ny,C=P.couches,WV=P.vent,CN=C.nx*C.ny,WN=WV.nx*WV.ny,u=++MAPN,HR=P.heures;
+    var zs=function(h){return h.z[Z.id]},num=function(x,d){return x.toFixed(d==null?1:d).replace('.',',')};
+    var days=[],byDay={};
+    HR.forEach(function(h,i){var a=new Date(new Date(h.t)-36e5),k=a.toLocaleDateString('en-CA',{timeZone:'Europe/Zurich'});
+      if(k<today())return;if(!byDay[k]){byDay[k]={d:a,h:[]};days.push(byDay[k])}byDay[k].h.push(i)});
+    if(!days.length)throw new Error('ancien');
+    var now=Date.now(),best=function(D){var c=D.h.filter(function(i){return new Date(HR[i].t)>now});if(!c.length)c=D.h;
+      var b=c[0];c.forEach(function(i){if(zs(HR[i]).mx>zs(HR[b]).mx)b=i});return b};
+    var d0=0;for(var q=0;q<days.length;q++){if(new Date(HR[days[q].h[days[q].h.length-1]].t)>now){d0=q;break}}
+    var st={d:d0,i:best(days[d0]),layer:'w',wind:-1,pt:null},B=null,SOL=null,tok=0;
+    var TW=[5,8,12,16,20,25],TT=[1500,2000,2500,3000,3500];
+    var cw=function(w){return w>=25?6:w>=20?5:w>=16?4:w>=12?3:w>=8?2:w>=5?1:0};
+    var ZI='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',ZO='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>',ZH='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+    el.innerHTML=head+'<div class="blk">'
+      +'<div class="seg pdays" role="group" aria-label="Jour">'+days.map(function(D,i){return '<button type="button" data-d="'+i+'">'+esc(wd(D.d))+' '+D.d.toLocaleDateString('fr-CH',{timeZone:'Europe/Zurich',day:'numeric'})+'</button>'}).join('')+'</div>'
+      +'<div><div class="phours" role="group" aria-label="Heure"></div><p class="sub">Force des meilleurs thermiques, heure par heure (le chiffre est le début de l’heure).</p></div>'
+      +'<div class="ropt"><label class="ctl" for="play'+u+'">Affichage <select id="play'+u+'" class="play"><option value="w">force des thermiques</option><option value="top">sommet des thermiques</option></select></label>'
+      +'<label class="ctl" for="pwind'+u+'">Vent <select id="pwind'+u+'" class="pwind"><option value="-1">masqué</option>'+WV.niveaux.map(function(a,i){return '<option value="'+i+'">à '+a+' m</option>'}).join('')+'</select></label></div>'
+      +'<div class="rtime" aria-live="polite"></div>'
+      +'<div class="rwrap pmap"><canvas role="img" aria-label="Carte des thermiques"></canvas><div class="rz"><button type="button" data-z="in" aria-label="Zoomer" title="Zoomer">'+ZI+'</button><button type="button" data-z="out" aria-label="Dézoomer" title="Dézoomer">'+ZO+'</button><button type="button" data-z="home" aria-label="Vue de départ" title="Vue de départ">'+ZH+'</button></div></div>'
+      +'<div class="rleg"></div><div class="ppt" hidden></div><p class="sub rnote"></p>'
+      +'<p class="sub">Toucher la carte donne le détail du point. Zoom : boutons + et −, deux doigts sur la carte, ou Ctrl et molette sur ordinateur.</p></div>';
+    var cv=el.querySelector('canvas'),ph=el.querySelector('.phours'),pt=el.querySelector('.ppt');
+    var FULL={x0:0,x1:Z.nx,y0:0,y1:Z.ny},v=FULL,raf=0,MINW=36,MK=[];
+    var clampV=function(q){var w=q.x1-q.x0,h=q.y1-q.y0;if(w>=Z.nx*0.999)return FULL;
+      if(w<MINW){var cx=(q.x0+q.x1)/2,cy=(q.y0+q.y1)/2,k=MINW/w;w=MINW;h*=k;q={x0:cx-w/2,x1:cx+w/2,y0:cy-h/2,y1:cy+h/2}}
+      var dx=q.x0<0?-q.x0:q.x1>Z.nx?Z.nx-q.x1:0,dy=q.y0<0?-q.y0:q.y1>Z.ny?Z.ny-q.y1:0;return {x0:q.x0+dx,x1:q.x1+dx,y0:q.y0+dy,y1:q.y1+dy}};
+    var img={},relief=function(dark){var k=dark?'sombre':'clair';if(!img[k]){var im=new Image();im.onload=function(){req()};im.src='para/'+Z.id+'/relief-'+k+'.webp';img[k]=im}return img[k]};
+    var oc=document.createElement('canvas'),ock='';
+    var overlay=function(dark,TH,TP){var key=tok+'|'+st.layer+'|'+dark;if(ock===key)return;ock=key;oc.width=Z.nx;oc.height=Z.ny;
+      var x=oc.getContext('2d'),im=x.createImageData(Z.nx,Z.ny),D=im.data,top=st.layer==='top';
+      for(var k=0;k<N;k++){var w=B[k];if(!w)continue;var c;
+        if(top){if(w<8)continue;var t=C.top[0]+B[N+k]*C.top[1];c=TP[t>=3500?5:t>=3000?4:t>=2500?3:t>=2000?2:t>=1500?1:0]}else c=TH[cw(w)-1];
+        var o=k*4;D[o]=c[0];D[o+1]=c[1];D[o+2]=c[2];D[o+3]=236}
+      x.putImageData(im,0,0)};
+    var wnd=function(lev,j,i){var o=2*N+2*CN+(lev*2)*WN+i*WV.nx+j,a=B[o],b=B[o+WN];if(a===128)return null;return [a>127?a-256:a,b>127?b-256:b]};
+    var hourTxt=function(h){var b=new Date(h.t),a=new Date(b-36e5);return hourOf(a)+' h – '+hourOf(b)+' h'};
+    var draw=function(){
+      if(!cv.isConnected)return;
+      var cs=getComputedStyle(document.documentElement),col=function(x){return cs.getPropertyValue(x).trim()},dark=isDark();
+      var W=cv.clientWidth||el.clientWidth||340,H=Math.round(W*(v.y1-v.y0)/(v.x1-v.x0)),dpr=window.devicePixelRatio||1,sc=W/(v.x1-v.x0);
+      cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cv.style.height=H+'px';
+      var c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle=col('--raise');c.fillRect(0,0,W,H);
+      var THc=['--th1','--th2','--th3','--th4','--th5','--th6'].map(col),TPc=['--tp1','--tp2','--tp3','--tp4','--tp5','--tp6'].map(col);
+      var im=relief(dark);c.imageSmoothingEnabled=true;try{c.imageSmoothingQuality='high'}catch(e){}
+      if(im.complete&&im.naturalWidth)c.drawImage(im,v.x0,v.y0,v.x1-v.x0,v.y1-v.y0,0,0,W,H);
+      if(B){overlay(dark,THc.map(rgbOf),TPc.map(rgbOf));c.imageSmoothingEnabled=sc<3;c.drawImage(oc,v.x0,v.y0,v.x1-v.x0,v.y1-v.y0,0,0,W,H);c.imageSmoothingEnabled=true}
+      var px=function(e){return ((e-Z.e0)/P.cs+0.5-v.x0)*sc},py=function(n){return ((Z.n0-n)/P.cs+0.5-v.y0)*sc};
+      c.textBaseline='middle';
+      var lab=function(x,y,t,bold){c.font=(bold?'600 12px ':'500 11px ')+col('--body');c.lineWidth=3;c.strokeStyle=col('--raise');c.strokeText(t,x,y);c.fillStyle=col('--ink');c.fillText(t,x,y)};
+      if(B&&st.wind>=0){var stp=Math.max(1,Math.ceil(36/(WV.pas*sc)));c.lineCap='round';c.lineJoin='round';
+        for(var i=0;i<WV.ny;i+=stp)for(var j=0;j<WV.nx;j+=stp){var uv=wnd(st.wind,j,i);if(!uv)continue;
+          var X=(WV.debut+j*WV.pas+0.5-v.x0)*sc,Y=(WV.debut+i*WV.pas+0.5-v.y0)*sc;if(X<-20||X>W+20||Y<-20||Y>H+20)continue;
+          var sp=Math.hypot(uv[0],uv[1]);
+          [[4.5,col('--raise')],[1.8,col('--ink')]].forEach(function(s){c.lineWidth=s[0];c.strokeStyle=s[1];c.beginPath();
+            if(sp<3){c.arc(X,Y,2.2,0,6.3)}else{var L=Math.min(30,7+sp*0.75),ux=uv[0]/sp,uy=-uv[1]/sp,x0=X-ux*L/2,y0=Y-uy*L/2,x1=X+ux*L/2,y1=Y+uy*L/2;
+              c.moveTo(x0,y0);c.lineTo(x1,y1);c.moveTo(x1-ux*6-uy*3.5,y1-uy*6+ux*3.5);c.lineTo(x1,y1);c.lineTo(x1-ux*6+uy*3.5,y1-uy*6-ux*3.5)}
+            c.stroke()})}}
+      var LR=[],place=function(x,y,t,bold){c.font=(bold?'600 12px ':'500 11px ')+col('--body');var tw=c.measureText(t).width,C2=[[x+7,y],[x-7-tw,y],[x-tw/2,y-13],[x-tw/2,y+13]];
+        for(var k=0;k<C2.length;k++){var r={x0:C2[k][0]-2,x1:C2[k][0]+tw+2,y0:C2[k][1]-8,y1:C2[k][1]+8};
+          if(r.x0<2||r.x1>W-2||r.y0<1||r.y1>H-1)continue;if(LR.some(function(q){return r.x0<q.x1&&r.x1>q.x0&&r.y0<q.y1&&r.y1>q.y0}))continue;
+          LR.push(r);lab(C2[k][0],C2[k][1],t,bold);return true}return false};
+      MK=[];favPts().forEach(function(f){var p=toLv03(f.lat,f.lon),X=px(p[0]),Y=py(p[1]);if(X<4||X>W-4||Y<4||Y>H-4)return;MK.push({x:X,y:Y,h:f.h,n:f.n})});
+      MK.forEach(function(m){LR.push({x0:m.x-9,x1:m.x+9,y0:m.y-9,y1:m.y+9})});
+      var zoomed=(v.x1-v.x0)<Z.nx*0.6;
+      Z.lieux.forEach(function(L,i){if(!zoomed&&i>=12)return;var x=px(L[1]),y=py(L[2]);if(x<4||x>W-4||y<4||y>H-4)return;
+        if(place(x,y,L[0])){c.fillStyle=col('--ink');c.strokeStyle=col('--raise');c.lineWidth=1.5;c.beginPath();c.arc(x,y,2.4,0,6.3);c.stroke();c.fill()}});
+      MK.forEach(function(m){c.fillStyle=col('--snow');c.strokeStyle=col('--panel');c.lineWidth=2;starPath(c,m.x,m.y,8.5);c.stroke();c.fill();place(m.x+4,m.y,m.n,true)});
+      if(st.pt){var X2=(st.pt.x+0.5-v.x0)*sc,Y2=(st.pt.y+0.5-v.y0)*sc;c.lineWidth=4;c.strokeStyle=col('--raise');c.beginPath();c.arc(X2,Y2,8,0,6.3);c.stroke();c.lineWidth=2;c.strokeStyle=col('--ink');c.beginPath();c.arc(X2,Y2,8,0,6.3);c.stroke()}
+      var h=HR[st.i],s=zs(h),D=days[st.d];
+      el.querySelector('.rtime').textContent=cap(wdl(D.d))+' '+fmtD(D.d)+' · '+hourTxt(h)+' · '+(s.mx>=0.5?'meilleurs thermiques '+num(s.mx)+' m/s':'pas de thermique exploitable');
+      var top=st.layer==='top',cl=top?TPc:THc,tx=top?['moins de 1500'].concat(TT.map(String)):TW.map(function(t){return num(t/10,t%10?1:0)});
+      el.querySelector('.rleg').innerHTML='<span>'+(top?'Altitude du sommet des thermiques (m) :':'Force du thermique (m/s) :')+'</span>'+tx.map(function(t,i){return '<span><i style="background:'+cl[i]+'"></i>'+t+(i===5?' et plus':'')+'</span>'}).join('')
+        +(st.wind>=0?'<span>· Flèches : vent à '+WV.niveaux[st.wind]+' m, plus longues quand il est fort</span>':'')+(MK.length?'<span>· <span style="color:var(--snow)">★</span> favoris</span>':'');
+      el.querySelector('.rnote').textContent=(B?'':'Chargement de la carte… ')+(Date.now()-new Date(P.gen)>20*36e5?'Attention : le dernier calcul des thermiques date du '+fmtDT(P.gen)+', les suivants n’ont pas eu lieu. ':'')+'Cette heure : prévision MétéoSuisse à '+(h.src==='ch1'?'1 km':'2 km')+' du '+fmtDT(h.run)+', affinée sur le relief à 200 m. '+(top?'Le sommet n’est montré que là où le thermique atteint 0,8 m/s. ':'')+'Vario attendu en parapente : environ 1 m/s de moins que la force du thermique. Thermiques calculés le '+fmtDT(P.gen)+'.'};
+    var req=function(){if(raf)return;raf=requestAnimationFrame(function(){raf=0;draw()})};
+    var bars=function(){var D=days[st.d];ph.innerHTML=D.h.map(function(i){var h=HR[i],s=zs(h),k=cw(Math.round(s.mx*10)),a=new Date(new Date(h.t)-36e5);
+        return '<button type="button" data-i="'+i+'" aria-pressed="'+(i===st.i)+'" aria-label="'+hourTxt(h)+', '+num(s.mx)+' m/s" title="'+hourTxt(h)+' : '+num(s.mx)+' m/s"><span class="pb"><i style="height:'+Math.max(6,Math.min(100,Math.round(s.mx/3.5*100)))+'%'+(k?';background:var(--th'+k+')':'')+'"></i></span><span>'+hourOf(a)+'</span></button>'}).join('');
+      [].forEach.call(el.querySelectorAll('.pdays button'),function(b){b.setAttribute('aria-pressed',String(+b.getAttribute('data-d')===st.d))})};
+    var windTxt=function(x,y){var j=Math.max(0,Math.min(WV.nx-1,Math.round((x-WV.debut)/WV.pas))),i=Math.max(0,Math.min(WV.ny-1,Math.round((y-WV.debut)/WV.pas))),a=[];
+      WV.niveaux.forEach(function(lv,k){var uv=wnd(k,j,i);if(!uv)return;var sp=Math.round(Math.hypot(uv[0],uv[1]));a.push(lv+' m : '+(sp<3?'calme':dirTxt((Math.atan2(-uv[0],-uv[1])*180/Math.PI+360)%360)+' '+sp+' km/h'))});return a.join(' · ')};
+    var point=function(){if(!st.pt){pt.hidden=true;return}
+      var k=st.pt.y*Z.nx+st.pt.x,h=HR[st.i],alt=SOL?SOL[k]*20:null,out='<div class="pph"><b>'+(st.pt.h?'<a href="#'+esc(st.pt.h)+'">'+esc(st.pt.n)+'</a>':'Point touché')+(alt?' · sol vers '+alt+' m':'')+'</b><button type="button" aria-label="Fermer le détail">×</button></div>';
+      if(B){var w=B[k]/10,top=C.top[0]+B[N+k]*C.top[1],ci=Math.min(C.ny-1,Math.max(0,Math.round((st.pt.y-C.debut)/C.pas)))*C.nx+Math.min(C.nx-1,Math.max(0,Math.round((st.pt.x-C.debut)/C.pas))),base=B[2*N+ci]*C.base,nb=B[2*N+CN+ci]*C.nuages;
+        out+='<p>'+hourTxt(h)+' : '+(w?'thermique de <b>'+num(w)+' m/s</b> (vario attendu vers '+(w-1>=0?'+':'−')+num(Math.abs(w-1))+' m/s), sommet vers <b>'+top+' m</b>'+(alt&&top>alt?', soit '+(Math.round((top-alt)/50)*50)+' m au-dessus du sol':'')+'. '+(top>base?'Cumulus possibles, base vers '+base+' m.':'Thermique sans nuage (condensation vers '+base+' m).'):'pas de thermique exploitable (moins de 0,5 m/s).')+' Nuages : '+nb+' % du ciel.</p>';
+        var wt=windTxt(st.pt.x,st.pt.y);if(wt)out+='<p class="sub">Vent : '+wt+'.</p>'}
+      out+='<div class="pday"></div>';pt.innerHTML=out;pt.hidden=false;
+      var D=days[st.d],my=st.pt,dd=st.d;
+      Promise.all(D.h.map(function(i){return paraBin(zs(HR[i]).f).catch(function(){return null})})).then(function(a){
+        if(st.pt!==my||st.d!==dd||!cv.isConnected)return;var box=pt.querySelector('.pday');if(!box)return;
+        box.innerHTML='<table><thead><tr><th>Heure</th><th>Force</th><th>Sommet</th></tr></thead><tbody>'+D.h.map(function(i,q){var b=a[q];if(!b)return '';var w=b[k]/10,t=C.top[0]+b[N+k]*C.top[1],cc=cw(b[k]);
+          return '<tr'+(i===st.i?' class="on"':'')+'><td>'+hourTxt(HR[i])+'</td><td>'+(w?'<i style="background:var(--th'+cc+')"></i>'+num(w)+' m/s':'–')+'</td><td>'+(w?t+' m':'–')+'</td></tr>'}).join('')+'</tbody></table>'})};
+    var need=function(){var my=++tok,f=zs(HR[st.i]).f;B=null;bars();req();
+      paraBin(f).then(function(b){if(my!==tok||!cv.isConnected)return;B=b;ock='';draw();point()}).catch(function(e){if(my!==tok||!cv.isConnected)return;
+        el.querySelector('.rnote').textContent=e&&e.message==='navigateur'?'Ce navigateur est trop ancien pour lire la carte des thermiques (mise à jour nécessaire).':'La carte de cette heure n’a pas pu être chargée (connexion ?).'})};
+    var zoomAt=function(x,y,f,dx,dy){var W=cv.clientWidth||1,H=cv.clientHeight||1,w=v.x1-v.x0,h=v.y1-v.y0,gx=v.x0+x/W*w,gy=v.y0+y/H*h,w2=w/f,h2=h/f,x0=gx-(x+(dx||0))/W*w2,y0=gy-(y+(dy||0))/H*h2;
+      v=clampV({x0:x0,x1:x0+w2,y0:y0,y1:y0+h2});req()};
+    el.querySelector('.rz').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var z=b.getAttribute('data-z'),W=cv.clientWidth,H=cv.clientHeight;
+      if(z==='in')zoomAt(W/2,H/2,1.7);else if(z==='out')zoomAt(W/2,H/2,1/1.7);else{v=FULL;req()}});
+    var tp=null,moved=false,drag=null;
+    var two=function(e){var r=cv.getBoundingClientRect(),a=e.touches[0],b=e.touches[1];return {x:(a.clientX+b.clientX)/2-r.left,y:(a.clientY+b.clientY)/2-r.top,d:Math.max(1,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY))}};
+    cv.addEventListener('touchstart',function(e){if(e.touches.length===2){e.preventDefault();tp=two(e);moved=true}},{passive:false});
+    cv.addEventListener('touchmove',function(e){if(e.touches.length===2&&tp){e.preventDefault();var q=two(e);zoomAt(tp.x,tp.y,q.d/tp.d,q.x-tp.x,q.y-tp.y);tp=q}},{passive:false});
+    cv.addEventListener('touchend',function(e){if(e.touches.length<2)tp=null});
+    cv.addEventListener('pointerdown',function(e){moved=false;if(e.pointerType!=='mouse'||e.button!==0)return;drag={x:e.clientX,y:e.clientY};try{cv.setPointerCapture(e.pointerId)}catch(x){}});
+    cv.addEventListener('pointermove',function(e){if(!drag)return;var dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!moved&&Math.abs(dx)+Math.abs(dy)<4)return;moved=true;cv.classList.add('drag');
+      var W=cv.clientWidth||1,w=v.x1-v.x0;v=clampV({x0:v.x0-dx/W*w,x1:v.x1-dx/W*w,y0:v.y0-dy/W*w,y1:v.y1-dy/W*w});drag={x:e.clientX,y:e.clientY};req()});
+    var end=function(){drag=null;cv.classList.remove('drag')};cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+    cv.addEventListener('wheel',function(e){if(!(e.ctrlKey||e.metaKey))return;e.preventDefault();var r=cv.getBoundingClientRect();zoomAt(e.clientX-r.left,e.clientY-r.top,Math.exp(-Math.max(-50,Math.min(50,e.deltaY))/120))},{passive:false});
+    cv.addEventListener('click',function(e){if(moved)return;var r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,W=cv.clientWidth||1,sc=W/(v.x1-v.x0),b=null;
+      MK.forEach(function(m){var d=Math.hypot(m.x-x,m.y-y);if(d<20&&(!b||d<b.d))b={d:d,m:m}});
+      var gx=b?v.x0+b.m.x/sc:v.x0+x/sc,gy=b?v.y0+b.m.y/sc:v.y0+y/sc;
+      st.pt={x:Math.max(0,Math.min(Z.nx-1,Math.floor(gx))),y:Math.max(0,Math.min(Z.ny-1,Math.floor(gy))),h:b?b.m.h:null,n:b?b.m.n:null};
+      if(!SOL)paraBin(Z.id+'/sol.txt',PSOL).then(function(s){SOL=s;if(cv.isConnected)point()}).catch(function(){});
+      draw();point()});
+    pt.addEventListener('click',function(e){if(e.target.closest('button')){st.pt=null;point();req()}});
+    el.querySelector('.pdays').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;st.d=+b.getAttribute('data-d');st.i=best(days[st.d]);need()});
+    ph.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;st.i=+b.getAttribute('data-i');need()});
+    el.querySelector('.play').addEventListener('change',function(e){st.layer=e.target.value;draw()});
+    el.querySelector('.pwind').addEventListener('change',function(e){st.wind=+e.target.value;draw()});
+    RDRAW=RDRAW.filter(function(f){return f.el.isConnected});RDRAW.push({el:cv,f:draw});
+    need();
+  }).catch(function(){el.innerHTML=head+'<div class="blk"><p class="sub">Les thermiques ne sont pas disponibles ici pour le moment.</p></div>'})}
+
 /* ---------- avalanches ---------- */
 function renderAval(){
   var list=current().sort(sorter('score')),T=S.bulletin.texts,v=S.bulletin.valid||{};
@@ -1139,7 +1300,7 @@ function apply(a){
   if(G){var x0=99,x1=-99,y0=99,y1=-99;Object.keys(G).forEach(function(id){G[id].forEach(function(r){for(var i=0;i<r.length;i+=2){if(r[i]<x0)x0=r[i];if(r[i]>x1)x1=r[i];if(r[i+1]<y0)y0=r[i+1];if(r[i+1]>y1)y1=r[i+1]}})});GB={x0:x0-0.05,x1:x1+0.05,y0:y0-0.04,y1:y1+0.04}}
   ALL=build();GMAX=15;
   ALL.forEach(function(o){o.days.slice(0,3).forEach(function(d){if(d.st>GMAX)GMAX=d.st})});
-  RD=null;RDP=null;LXC={};
+  RD=null;RDP=null;LXC={};PARAP=null;PBIN={};PSOL={};paraOn=false;
   setAge();renderAll()}
 function load(mode){
   return Promise.all([get('slf.json',mode),get('meteo.json',mode).catch(function(){return null}),get('regions.json',mode).catch(function(){return null}),get('meteosuisse.json',mode).catch(function(){return null})])}
@@ -1162,7 +1323,8 @@ function show(v){
   VIEWS.concat(['station','recherche']).forEach(function(x){$('#v-'+x).hidden=x!==v});
   if(v==='recherche')$('#bsearch').setAttribute('aria-current','page');else $('#bsearch').removeAttribute('aria-current');
   VIEWS.forEach(function(x){var a=$('.tabs a[data-v="'+x+'"]');if(x===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
-  $('#filters').hidden=v==='infos'||v==='station'||v==='recherche'||v==='favoris';cur=v;
+  $('#filters').hidden=v==='infos'||v==='station'||v==='recherche'||v==='favoris'||v==='vol';cur=v;
+  if(v==='vol'&&!paraOn){paraOn=true;mountPara($('#v-vol'))}
   if(v==='favoris'&&S){var fm=$('#rdr-fav');if(fm&&!fm.getAttribute('data-m'))mountRadar(fm,{alt:2000,fav:true})}
   if(v==='radar'&&S&&!radarOn){radarOn=true;mountRadar($('#rdr-ch'),{alt:2000})}}
 function route(keepY){
@@ -1236,7 +1398,7 @@ document.addEventListener('visibilitychange',function(){if(document.hidden||!S)r
 setInterval(setAge,10*6e4);
 route();
 
-load().then(function(a){apply(a);route()}).catch(function(e){$('#v-freeride').innerHTML='<div class="err"><b>Données indisponibles.</b> Les fichiers de données de la page n’ont pas pu être lus ('+esc(e.message)+'). Demander à Claude de relancer la collecte.</div>'});
+load().then(function(a){apply(a);route();loadPara().then(function(){$('.tabs a[data-v="vol"]').hidden=false;setHdr()}).catch(function(){})}).catch(function(e){$('#v-freeride').innerHTML='<div class="err"><b>Données indisponibles.</b> Les fichiers de données de la page n’ont pas pu être lus ('+esc(e.message)+'). Demander à Claude de relancer la collecte.</div>'});
 })();
 </script>
 
