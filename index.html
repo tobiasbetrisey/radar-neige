@@ -230,6 +230,11 @@ details ul,.card ul{margin:0;padding-left:18px;display:flex;flex-direction:colum
 .res small{display:block;color:var(--muted);font-size:13.5px;line-height:1.35}
 .res .alt{font:600 13px var(--body);border-radius:4px;padding:3px 6px;min-width:62px;text-align:center;background:var(--raise);border:1px solid var(--line);font-variant-numeric:tabular-nums;white-space:nowrap}
 .res .go{color:var(--muted);font-size:20px;line-height:1}
+.favb{margin-top:8px;min-height:40px;padding:0 12px;border-radius:6px;border:1px solid var(--line2);background:var(--panel);color:var(--ink);font:600 15px var(--body);cursor:pointer}
+.favb[aria-pressed="true"]{border-color:var(--snow);color:var(--snow)}
+.star{font-style:normal;color:var(--snow);margin-right:5px}
+.favs{display:flex;flex-direction:column;gap:6px}
+.favs h3{font-size:15px;color:var(--muted)}
 
 /* fiche station ou lieu */
 .back{display:inline-flex;align-items:center;min-height:40px;font-weight:600;color:var(--snow);text-decoration:none}
@@ -340,7 +345,18 @@ var STB={STRONG:'bonne',MEDIUM:'moyenne',WEAK:'faible'}, STC={STRONG:'s1',MEDIUM
 var SIZE={ONE:'petite (1)',TWO:'moyenne (2)',THREE:'grande (3)',FOUR:'très grande (4)',FIVE:'extrêmement grande (5)',UNKNOWN:'taille inconnue'};
 var TRIG={NATURAL:'spontanée',EXPLOSIVE:'déclenchée à l’explosif',PERSON:'déclenchée par une personne',UNKNOWN:'déclenchement inconnu'};
 var SKYT={sun:'ensoleillé',part:'éclaircies',cloud:'nuageux',fog:'brouillard ou stratus'};
-var SCOPES=[['VS','Valais'],['ROM','Romandie'],['CH','Suisse']];
+var SCOPES=[['FAV','Favoris'],['VS','Valais'],['ROM','Romandie'],['CH','Suisse']];
+/* favoris : gardes dans le navigateur de chaque personne (cle s-<station> ou l-<lieu>) */
+var FKEY='radar-neige-favoris',FAVS=[];
+try{var fv0=JSON.parse(localStorage.getItem(FKEY)||'[]');if(Array.isArray(fv0))FAVS=fv0.filter(function(x){return x&&typeof x.k==='string'&&/^(s-[a-z0-9.-]+|l-\d+-\d+)$/.test(x.k)})}catch(e){}
+function favKey(o){return o.place?o.id:'s-'+o.s}
+function isFav(o){var k=favKey(o);return FAVS.some(function(x){return x.k===k})}
+function toggleFav(o){
+  var k=favKey(o),on=!isFav(o);FAVS=FAVS.filter(function(x){return x.k!==k});
+  if(on)FAVS.push(o.place?{k:k,n:o.name,t:o.kind,e:o.top}:{k:k});
+  try{localStorage.setItem(FKEY,JSON.stringify(FAVS))}catch(e){note('Ce navigateur n’enregistre pas les données de la page : le favori sera perdu en fermant la page.',true)}
+  return on}
+function favBtn(o){var on=isFav(o);return '<button type="button" class="favb" id="bfav" aria-pressed="'+on+'">'+(on?'★ Favori':'☆ Ajouter aux favoris')+'</button>'}
 var ROM={VS:1,VD:1,FR:1,NE:1,JB:1,'BE/VD':1};
 var VIEWS=['freeride','radar','avalanches','infos'];
 var SORTS=[['score','neige fraîche + prévue'],['hn','tombée en 72 h'],['f3','prévue sur 3 jours'],['hs','neige au sol'],['dg','danger le plus bas']];
@@ -464,8 +480,8 @@ function regionAt(lat,lon){
     if(ins)return ids[a]}
   return null}
 
-function inScope(o,sc){return sc==='CH'||(sc==='VS'?o.canton==='VS':!!ROM[o.canton])}
-function current(){return ALL.filter(function(o){return inScope(o,state.scope)&&(!state.mp||o.mp)&&(!state.open||M.none||o.m.lifts>0)})}
+function inScope(o,sc){if(sc==='FAV')return isFav(o);return sc==='CH'||(sc==='VS'?o.canton==='VS':!!ROM[o.canton])}
+function current(){var f=state.scope==='FAV';return ALL.filter(function(o){return inScope(o,state.scope)&&(f||!state.mp||o.mp)&&(f||!state.open||M.none||o.m.lifts>0)})}
 function hsOf(o){return (o.hsRef&&o.hsRef.hs)||0}
 function sorter(k){return function(a,b){
   if(k==='hn')return b.hn3-a.hn3||(b.f3||0)-(a.f3||0)||hsOf(b)-hsOf(a);
@@ -490,7 +506,7 @@ function rose(a,lvl){var D=['N','NE','E','SE','S','SW','W','NW'],r=17,s='<svg cl
 function nextSnow(list){var b=null;list.forEach(function(o){o.days.forEach(function(d,i){if(d.st>=1&&(!b||i<b.i||(i===b.i&&d.st>b.st)))b={i:i,st:d.st,dt:d.dt,name:o.name}})});return b}
 function verdict(list){
   var best=list.slice().sort(sorter('score'))[0],t,l;
-  if(!best){t='Aucune station dans cette sélection';l='Élargir le périmètre ou retirer un filtre.'}
+  if(!best){if(state.scope==='FAV'){t='Aucune station en favori';l='Ouvrir la fiche d’une station et toucher « Ajouter aux favoris ». Les favoris restent sur cet appareil.'}else{t='Aucune station dans cette sélection';l='Élargir le périmètre ou retirer un filtre.'}}
   else{var d2=best.days[2]?best.days[2].dt:null,by=d2?' d’ici '+wdl(d2)+' soir':' sur 3 jours';
     if(best.score>=5){t=best.name+' en tête';
       l=(best.hn3>=0.5?n(best.hn3)+' cm tombés en 72 h':'Rien de tombé en 72 h')+', '+(best.f3?'+'+best.f3+' cm prévus'+by:'rien de prévu'+by)+'. Danger d’avalanche '+(best.lvl?best.lvl+best.sub+' ('+DN[best.lvl]+')':'non évalué')+'.'}
@@ -516,9 +532,9 @@ function dcell(d){
 function row(o){
   var d3=o.days.slice(0,3),hn=o.ref?Math.round(o.hn3):null,h1=o.ref&&o.ref.hn1!=null?Math.round(o.ref.hn1):null,hs=o.hsRef?Math.round(o.hsRef.hs):null,m=o.m;
   var sp=d3.some(function(d){return d.st>=0.5})?'<span class="spark" aria-hidden="true">'+d3.map(function(d){return d.st>=0.5?'<i style="height:'+Math.max(3,Math.round(14*Math.min(1,d.st/GMAX)))+'px"></i>':'<i class="z"></i>'}).join('')+'</span>':'';
-  var lab=o.name+' : danger '+(o.lvl?o.lvl+o.sub:'non évalué')+', '+(hn==null?'pas de mesure':hn+' cm tombés en 72 h')+', '+(o.f3==null?'pas de prévision':o.f3+' cm prévus sur 3 jours')+(hs==null?'':', '+hs+' cm au sol');
+  var lab=o.name+(isFav(o)?' (favori)':'')+' : danger '+(o.lvl?o.lvl+o.sub:'non évalué')+', '+(hn==null?'pas de mesure':hn+' cm tombés en 72 h')+', '+(o.f3==null?'pas de prévision':o.f3+' cm prévus sur 3 jours')+(hs==null?'':', '+hs+' cm au sol');
   return '<li><a class="trow" href="#s-'+o.id+'" aria-label="'+esc(lab)+'"><span class="dgc">'+pill(o.lvl,o.sub)+trend(o)+'</span>'
-    +'<span class="nm"><b>'+esc(o.name)+'</b><small>'+esc(o.canton)+' · '+o.base+'–'+o.top+' m'+(o.mp&&!state.mp?' · Magic Pass':'')+'</small></span>'
+    +'<span class="nm"><b>'+(state.scope!=='FAV'&&isFav(o)?'<i class="star" aria-hidden="true">★</i>':'')+esc(o.name)+'</b><small>'+esc(o.canton)+' · '+o.base+'–'+o.top+' m'+(o.mp&&!state.mp?' · Magic Pass':'')+'</small></span>'
     +vcell(h1,'Tombée en 24 h',false,true)+vcell(hn,'Tombée en 72 h')+'<span class="f3">'+vcell(o.f3,'Prévue sur 3 jours',true)+sp+'</span>'
     +dcell(d3[0])+dcell(d3[1])+dcell(d3[2])+vcell(hs,'Neige au sol',false,false,true)
     +(M.none?'':'<span class="v xw'+(m.lifts>0?'':' z')+'" title="Installations ouvertes">'+(m.lifts==null?'–':m.lifts>0?m.lifts+' ouv.':'fermé')+'</span>')+'</a></li>'}
@@ -668,6 +684,9 @@ function kmTxt(d){return d<0.15?'sur place':'à '+(d<10?d.toFixed(1).replace('.'
 function resList(rows){return '<ul class="res">'+rows.join('')+'</ul>'}
 function stRow(o,d){return '<li><a href="#s-'+o.id+'">'+pill(o.lvl,o.sub)+'<span><b>'+esc(o.name)+'</b><small>'+esc(o.canton)+' · '+o.base+'–'+o.top+' m'+(o.mp?' · Magic Pass':'')+(o.f3!=null?' · '+(o.f3>0?'+':'')+o.f3+' cm prévus sur 3 j':'')+(d!=null?' · '+kmTxt(d):'')+'</small></span><span class="go" aria-hidden="true">›</span></a></li>'}
 function plRow(key,name,kind,alt,d){return '<li><a href="#l-'+esc(key)+'"><span class="alt">'+esc(alt)+' m</span><span><b>'+esc(name)+'</b><small>'+esc(kind)+(d!=null?' · '+kmTxt(d):'')+'</small></span><span class="go" aria-hidden="true">›</span></a></li>'}
+function favRow(x){
+  if(x.k.indexOf('l-')===0)return plRow(x.k.slice(2),x.n||'Lieu',x.t||'lieu',+x.e||0,null);
+  var o=null;ALL.forEach(function(y){if('s-'+y.s===x.k)o=y});return o?stRow(o,null):''}
 function plRowI(i,d){return plRow(LX.key[i],LX.nm[i],kindOf(LX,i),LX.e[i],d)}
 function rank(q,full){
   if(full===q)return 0;if(full.indexOf(q)===0)return 1;
@@ -694,7 +713,8 @@ function results(){
         if(!x||typeof x.h!=='string')return '';
         if(/^l-\d+-\d+$/.test(x.h))return plRow(x.h.slice(2),x.n||'Lieu',x.k||'lieu',+x.e||0,null);
         var o=null;ALL.forEach(function(y){if('s-'+y.s===x.h)o=y});return o?stRow(o,null):''}).join('');
-      h+=rc?'<div class="grp"><h3>Consultés récemment</h3>'+resList([rc])+'</div>':'<p class="sub">Saisir au moins deux lettres ou un code postal. Exemples : « Arolla », « 1936 », « Mont Fort », « cabane ».</p>'}
+      var fv=FAVS.map(favRow).join('');if(fv)h+='<div class="grp"><h3>Favoris</h3>'+resList([fv])+'</div>';
+      h+=rc?'<div class="grp"><h3>Consultés récemment</h3>'+resList([rc])+'</div>':fv?'':'<p class="sub">Saisir au moins deux lettres ou un code postal. Exemples : « Arolla », « 1936 », « Mont Fort », « cabane ».</p>'}
     box.innerHTML=h;return}
   var sts=[];
   ALL.forEach(function(o){if(!o.nq){o.nq=norm(o.name);o.aq=norm(o.name+' '+o.s)}var r=rank(q,o.nq);if(r<0&&rank(q,o.aq)>=0)r=4;if(r>=0)sts.push({o:o,r:r})});
@@ -755,7 +775,7 @@ function secNearby(o){
   return h+'</section>'}
 function renderStation(o){
   var per=msPer(o),hrs=msHours(o);
-  var h=(o.place?'<a class="back" href="#recherche">‹ Recherche</a>':'<a class="back" href="#freeride">‹ Toutes les stations</a>')+'<div class="shead"><div><h2>'+esc(o.name)+'</h2><p class="meta">'+meta(o)+'</p></div><div class="dg">'+pill(o.lvl,o.sub)+tomTxt(o)+'</div></div>'+tags(o);
+  var h=(o.place?'<a class="back" href="#recherche">‹ Recherche</a>':'<a class="back" href="#freeride">‹ Toutes les stations</a>')+'<div class="shead"><div><h2>'+esc(o.name)+'</h2><p class="meta">'+meta(o)+'</p>'+favBtn(o)+'</div><div class="dg">'+pill(o.lvl,o.sub)+tomTxt(o)+'</div></div>'+tags(o);
   h+='<div class="sgrid">'+secSnow(o)+secDanger(o)+secHalf(o,per)+secMeasures(o)+(o.place?secNearby(o):'')+secHours(o,hrs)+secTable(o,per)
     +'<section class="blk wide"><h3>Radar des prévisions</h3><div class="rdr" id="rdr-st"></div></section>'+secProfiles(o)+'</div>';
   var v=$('#v-station');v.innerHTML=h;v.setAttribute('data-id',o.id);
@@ -768,6 +788,8 @@ function renderFreeride(){
     h+='<div class="tbl'+(M.none?' nol':'')+'"><div class="trow thead" aria-hidden="true"><span></span><span>Station</span><span class="xw">24 h</span><span>72 h</span><span>3 j</span>'
       +[0,1,2].map(function(i){return '<span class="xw">'+(dd?cap(wd(dd[i].dt)):'')+'</span>'}).join('')+'<span>Sol</span>'+(M.none?'':'<span class="xw">Remontées</span>')+'</div><ol>'+list.map(row).join('')+'</ol></div>';
     h+='<p class="sub">Neige en centimètres. 72 h : tombée, mesurée à la station SLF de référence. 3 j : prévue en haut du domaine d’après MétéoSuisse, avec la répartition par jour. Sol : hauteur de neige à la station de référence. Pastille : degré de danger d’avalanche du bulletin SLF, avec une flèche si le bulletin annonce un changement.</p>'}
+  if(state.scope==='FAV'){var fp=FAVS.filter(function(x){return x.k.indexOf('l-')===0});
+    if(fp.length)h+='<div class="favs"><h3>Lieux favoris</h3>'+resList(fp.map(favRow))+'</div>'}
   $('#v-freeride').innerHTML=h;if($('#sort'))$('#sort').value=state.sort}
 
 /* ---------- carte ---------- */
@@ -901,6 +923,7 @@ function renderInfos(){
   h+='<div class="card"><h3>Neige prévue</h3><p>Estimation tirée des prévisions locales de MétéoSuisse (données ouvertes, 9 jours) : les précipitations de chaque jour sont converties en neige d’après l’isotherme 0 °C, avec une limite pluie-neige prise 300 m plus bas et 1 mm d’eau compté pour 1 cm de neige. La fourchette vient des scénarios bas et haut. Au-delà de 3 à 4 jours, c’est une tendance.</p></div>';
   h+='<div class="card"><h3>Danger et manteau neigeux</h3><p>Le degré, les expositions (rose : secteurs colorés) et les problèmes viennent du bulletin SLF de la région. La lecture en une ligne, par exemple « fragile » dès le degré 3 avec neige ancienne fragile, est une aide et ne remplace pas le bulletin complet. Les profils de neige sont ceux publiés sur White Risk depuis 7 jours ; leurs fiches sont celles du SLF, et l’explication des tests reprend les barèmes usuels (bloc glissant, colonne étendue, compression).</p></div>';
   h+='<div class="card"><h3>Recherche et lieux</h3><p>La loupe cherche une station de ski ou un lieu de prévision de MétéoSuisse : environ 5 800 points, soit les localités (par nom ou code postal), des stations météo, des sommets, des cols et des cabanes. La fiche d’un lieu donne la neige prévue à l’altitude de ce point, le danger d’avalanche de la région où il se trouve et les mesures SLF les plus proches. « Ma position » propose les lieux et les stations les plus proches ; la position reste sur l’appareil, elle n’est ni enregistrée ni transmise.</p></div>';
+  h+='<div class="card"><h3>Favoris</h3><p>Le bouton « Ajouter aux favoris » d’une fiche garde une station ou un lieu. Le choix « Favoris », au-dessus du classement, n’affiche que ces stations, suivies des lieux favoris ; la recherche les propose aussi. Les favoris restent dans le navigateur de chaque personne, sur son appareil : ils ne sont ni partagés ni synchronisés.</p></div>';
   h+='<div class="card"><h3>Actualisation</h3><p>La page affiche la dernière collecte : elle ne peut pas interroger les sources elle-même. La collecte est refaite automatiquement tous les jours peu avant '+schedTxt()+'. Le bouton d’actualisation, en haut à droite, recharge la dernière collecte sans quitter la page ; il ne lance pas de nouvelle collecte. Si une source ne répond pas, ses dernières données valides restent affichées ; au-delà de 14 heures, l’en-tête le signale.</p></div>';
   h+='<div class="card"><h3>Affichage</h3><div class="seg" role="group" aria-label="Thème"><button type="button" data-theme-set="auto">Automatique</button><button type="button" data-theme-set="light">Clair</button><button type="button" data-theme-set="dark">Sombre</button></div><p class="sub">Automatique suit le réglage de l’appareil. Le bouton en haut à droite bascule entre clair et sombre. Le choix est mémorisé sur cet appareil.</p></div>';
   h+='<div class="card"><h3>Sources</h3><ul><li><a href="https://whiterisk.ch/fr/conditions/bulletin">White Risk : bulletin d’avalanches et mesures SLF</a></li><li><a href="https://www.meteosuisse.admin.ch/services-et-publications/service/open-data.html">MétéoSuisse : prévisions locales en données ouvertes</a> (source : MétéoSuisse)</li><li><a href="https://search.ch/meteo/snow">search.ch : bulletins d’enneigement des exploitants</a>'+(M.none?' (lien depuis chaque fiche)':'')+'</li><li><a href="https://www.magicpass.ch/fr/stations">Magic Pass : liste des stations</a></li></ul></div></div>';
@@ -909,7 +932,7 @@ function renderInfos(){
 /* ---------- coquille ---------- */
 function renderFilters(){
   $('#filters').innerHTML='<div class="seg" role="group" aria-label="Périmètre">'+SCOPES.map(function(sc){return '<button type="button" data-scope="'+sc[0]+'" aria-pressed="'+(state.scope===sc[0])+'">'+sc[1]+'</button>'}).join('')+'</div>'
-    +'<div class="tog"><button type="button" data-tog="mp" aria-pressed="'+state.mp+'"><i></i>Magic Pass</button>'+(M&&M.none?'':'<button type="button" data-tog="open" aria-pressed="'+state.open+'"><i></i>Stations ouvertes</button>')+'</div>'}
+    +(state.scope==='FAV'?'':'<div class="tog"><button type="button" data-tog="mp" aria-pressed="'+state.mp+'"><i></i>Magic Pass</button>'+(M&&M.none?'':'<button type="button" data-tog="open" aria-pressed="'+state.open+'"><i></i>Stations ouvertes</button>')+'</div>')}
 function renderAll(){renderFilters();renderFreeride();renderRadar();renderAval();renderInfos();if(cur==='radar')show('radar')}
 function slotH(x){return x[1]>=30?x[0]+1:x[0]}
 function schedTxt(){return SCHED.map(function(x){return slotH(x)+' h'}).join(', ').replace(/, ([^,]*)$/,' et $1')}
@@ -1017,6 +1040,7 @@ document.addEventListener('click',function(e){var b=e.target.closest('button');i
   else if(b.id==='halfall'){halfAll=true;var y=window.scrollY;if(CURO){renderStation(CURO);window.scrollTo(0,y)}}
   else if(b.id==='brefresh')refresh(true);
   else if(b.id==='geo')locate();
+  else if(b.id==='bfav'&&CURO){var on=toggleFav(CURO);b.setAttribute('aria-pressed',String(on));b.textContent=on?'★ Favori':'☆ Ajouter aux favoris';renderFreeride();renderAval()}
   else if(b.id==='lbx')closeLb();
   else if(b.id==='lbz')zoomLb(!$('#lb').classList.contains('zoom'));
   else if(b.hasAttribute('data-img')){$('#lbi').src=b.getAttribute('data-img');$('#lbt').textContent=b.getAttribute('data-t');zoomLb(false);$('#lb').hidden=false;document.body.style.overflow='hidden';$('#lbx').focus()}});
