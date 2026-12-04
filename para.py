@@ -40,6 +40,8 @@ NLEV = 54                           # niveaux du modele gardes depuis le sol (ju
 CS = 200.0                          # maille de la grille fine (m)
 MARGIN = 20000                      # relief pris en compte autour de la zone pour les ombres portees (m)
 ZL = np.arange(300.0, 6600.0, 100.0)  # altitudes du profil d'air (m)
+ZC = np.arange(300.0, 7600.0, 100.0)  # altitudes du profil de nuages (m)
+CLOUD_MIN = 30.0                    # une couche de nuages commence la ou la nebulosite d'un niveau atteint 30 %
 NA = 36                             # directions d'horizon
 WIND_LEVELS = [1500, 2000, 2500, 3000, 3500, 4000]
 WIND_STEP, WIND_OFF = 20, 10        # une fleche tous les 4 km
@@ -58,6 +60,11 @@ ZONES = [
                ('Champéry', 46.178, 6.870), ('Visp', 46.294, 7.882), ('Anzère', 46.296, 7.396), ('Nendaz', 46.187, 7.305),
                ('Grimentz', 46.180, 7.576), ('Évolène', 46.113, 7.495), ('Ovronnaz', 46.199, 7.173), ('Münster', 46.487, 8.263)]},
 ]
+
+# differences de pression : fœhn du sud (Lugano - Kloten) et bise (Kloten - Geneve)
+PRESS = [('KLO', 'Kloten', 47.4797, 8.5361), ('LUG', 'Lugano', 46.0042, 8.9603), ('GVE', 'Genève', 46.2475, 6.1278)]
+SMN = 'ch.meteoschweiz.ogd-smn'
+BAL_MARGIN = 3000                   # balises : stations SwissMetNet de la zone (marge en m)
 
 _lock = threading.Lock()
 STAT = {'octets': 0, 'fichiers': 0}
@@ -244,6 +251,7 @@ class Geom:
         os.remove(hfn)
         e, n = lv03(d['tlat'], d['tlon'])
         self.npts = len(e)
+        self.press = {a: int(np.argmin((d['tlat'] - la) ** 2 + ((d['tlon'] - lo) * math.cos(math.radians(la))) ** 2)) for a, _, la, lo in PRESS}
         self.sel = np.where((e > box[0]) & (e < box[1]) & (n > box[2]) & (n < box[3]))[0]
         self.e, self.n = e[self.sel], n[self.sel]
         self.hs = d['h'][self.sel].astype(np.float32)
@@ -408,7 +416,7 @@ class Hour:
     def __init__(self, model, ref, h, geom, work, cache):
         self.model, self.h = model, h
         jobs = [(v, h, NLEV) for v in ('t', 'u', 'v')]
-        jobs += [(v, h, None) for v in ('ps', 'alb_rad', 'h_snow', 't_2m', 'td_2m', 'clct')]
+        jobs += [(v, h, None) for v in ('ps', 'alb_rad', 'h_snow', 't_2m', 'td_2m', 'clct', 'clch', 'clc')]
         avg = ('ashfl_s', 'aswdir_s', 'aswdifd_s', 'asob_s')
         jobs += [(v, h, None) for v in avg]
         if h > 1:
@@ -429,7 +437,8 @@ class Hour:
             T = T[:NLEV]
             U = read3d(files[('u', h)], geom)[1][:NLEV]
             V = read3d(files[('v', h)], geom)[1][:NLEV]
-            two = {k: read2d(fn, geom) for k, fn in files.items() if k[0] not in ('t', 'u', 'v')}
+            CC = read3d(files[('clc', h)], geom)[1][:NLEV]   # fichier entier : ses messages n'ont pas tous la meme taille
+            two = {k: read2d(fn, geom) for k, fn in files.items() if k[0] not in ('t', 'u', 'v', 'clc')}
         finally:
             for fn in files.values():
                 if os.path.exists(fn):
@@ -449,7 +458,7 @@ class Hour:
         self.sob = hourly('asob_s')
         self.alb = two[('alb_rad', h)] / 100.0
         self.snow = two[('h_snow', h)]
-        self.t2, self.td, self.clct = two[('t_2m', h)], two[('td_2m', h)], two[('clct', h)]
+        self.t2, self.td, self.clct, self.clch = two[('t_2m', h)], two[('td_2m', h)], two[('clct', h)], two[('clch', h)]
         # pression par equilibre hydrostatique depuis le sol (ecart mesure : moins de 0,1 K sur la temperature potentielle)
         zf = geom.zf
         p = np.empty_like(T)
@@ -457,6 +466,44 @@ class Hour:
         for k in range(1, len(T)):
             p[k] = p[k - 1] * np.exp(-G * (zf[k] - zf[k - 1]) / (RD * 0.5 * (T[k] + T[k - 1])))
         self.thc, (self.uc, self.vc) = columns(T * (1e5 / p) ** 0.2857, zf, extra=(U, V))
+        self.cloud = cloud_columns(CC, zf)
+
+
+def cloud_columns(C, zf):
+    """nebulosite (%) de chaque maille du modele aux altitudes ZC ; sous le relief du modele, la valeur du niveau
+       le plus bas (un brouillard de vallee remplit la vallee reelle, plus profonde que celle du modele)"""
+    out = np.empty((len(ZC), C.shape[1]), np.float32)
+    for i in range(C.shape[1]):
+        out[:, i] = np.interp(ZC, zf[:, i], C[:, i], right=0.0)
+    return out
+
+
+def cloud_layers(CL, zg, n=2):
+    """les n couches de nuages les plus basses de chaque maille : base, sommet (m), nebulosite maximale (%),
+       et si la base touche le sol. Un trou de 100 m dans une couche ne la coupe pas en deux."""
+    nz = len(ZC)
+    k = np.arange(nz)[:, None, None]
+    on = (CL >= CLOUD_MIN) & (ZC[:, None, None] >= zg[None] - 50)
+    gap = np.zeros_like(on)
+    gap[1:-1] = on[:-2] & on[2:]
+    on = on | (gap & (ZC[:, None, None] >= zg[None] - 50))
+    start = np.zeros(zg.shape, int)
+    out = []
+    for _ in range(n):
+        cand = on & (k >= start[None])
+        has = cand.any(0)
+        k0 = np.argmax(cand, 0)
+        after = (~on) & (k > k0[None])
+        ends = after.any(0)
+        k1 = np.where(ends, np.argmax(after, 0), nz)          # premier niveau clair au-dessus de la couche
+        inside = (k >= k0[None]) & (k < k1[None])
+        cov = np.where(has, np.where(inside, CL, 0).max(0), 0)
+        ground = has & (ZC[k0] - 50 <= zg + 50)
+        base = np.where(ground, zg, ZC[k0] - 50)
+        top = np.where(ends, ZC[np.minimum(k1, nz - 1)] - 50, ZC[-1] + 100)   # ZC[-1] + 100 : au-dela de la grille
+        out.append({'has': has, 'base': base, 'top': top, 'cov': cov, 'ground': ground})
+        start = np.where(has, k1, nz)
+    return out
 
 
 def thermals(ter, I, geom, hr, when):
@@ -500,11 +547,16 @@ def thermals(ter, I, geom, hr, when):
         ok = lev >= zc + 100
         for j, c in enumerate((hr.uc, hr.vc)):
             wind[i, j] = np.where(ok, np.clip(np.round(Iw(c[k]) * 3.6), -127, 127), -128).astype(np.int8)
+    # couches de nuages sur la grille de 1 km
+    crow, ccol = np.arange(COARSE_OFF, ter.ny, COARSE_STEP), np.arange(COARSE_OFF, ter.nx, COARSE_STEP)
+    Ic = I.sub(crow, ccol)
+    CL = np.stack([Ic(hr.cloud[k]) for k in range(len(ZC))])
+    layers = cloud_layers(CL, ter.z[crow][:, ccol])
     return {'w': w, 'top': np.where(w >= 0.3, top, 0), 'base': base, 'clct': I(hr.clct), 'wind': wind,
-            'el': math.degrees(el), 'inside': ter.inside}
+            'el': math.degrees(el), 'inside': ter.inside, 'layers': layers, 'clch': Ic(hr.clch)}
 
 
-COARSE_STEP, COARSE_OFF = 5, 2          # base des nuages et nebulosite : grille de 1 km
+COARSE_STEP, COARSE_OFF = 5, 2          # nuages : grille de 1 km
 
 
 def pack(raw):
@@ -520,14 +572,92 @@ def encode(r):
     c = (slice(COARSE_OFF, None, COARSE_STEP), slice(COARSE_OFF, None, COARSE_STEP))
     base = np.clip(np.round(r['base'][c] / 100), 0, 254).astype(np.uint8)
     cl = np.clip(np.round(r['clct'][c] / 5), 0, 20).astype(np.uint8)
-    return pack(w.tobytes() + top.tobytes() + base.tobytes() + cl.tobytes() + r['wind'].tobytes())
+    # puis, pour les deux couches les plus basses : base (pas de 50 m ; 1 = au sol ; 0 = pas de couche),
+    # sommet (pas de 50 m) et nebulosite (pas de 5 %) ; enfin la nebulosite des nuages hauts
+    clouds = b''
+    for L in r['layers']:
+        b = np.where(L['has'], np.where(L['ground'], 1, np.clip(np.round(L['base'] / 50), 2, 255)), 0).astype(np.uint8)
+        t = np.where(L['has'], np.clip(np.round(L['top'] / 50), 2, 255), 0).astype(np.uint8)
+        v = np.where(L['has'], np.clip(np.round(L['cov'] / 5), 1, 20), 0).astype(np.uint8)
+        clouds += b.tobytes() + t.tobytes() + v.tobytes()
+    clouds += np.clip(np.round(r['clch'] / 5), 0, 20).astype(np.uint8).tobytes()
+    return pack(w.tobytes() + top.tobytes() + base.tobytes() + cl.tobytes() + r['wind'].tobytes() + clouds)
 
 
 def stats(r):
     ins = r['inside']
     w = r['w'][ins]
     return {'a8': round(100 * float((w >= 0.8).mean()), 1), 'a12': round(100 * float((w >= 1.2).mean()), 1),
-            'a16': round(100 * float((w >= 1.6).mean()), 1), 'mx': round(float(np.percentile(w, 99.9)), 2)}
+            'a16': round(100 * float((w >= 1.6).mean()), 1), 'mx': round(float(np.percentile(w, 99.9)), 2),
+            'cc': int(round(float(r['clct'][ins].mean())))}
+
+
+# ---------------------------------------------------------------- pression et balises
+def pressure(refs, geoms, work):
+    """pression reduite au niveau de la mer (PMSL) prevue a Kloten, Lugano et Geneve : toutes les heures avec le
+       modele de 1 km, puis toutes les 3 heures avec celui de 2 km, jusqu'a 5 jours"""
+    import eccodes as ec
+    jobs, last = [], None
+    if 'ch1' in geoms and refs.get('ch1'):
+        for h in range(1, SPAN['ch1'] + 1):
+            jobs.append(('ch1', h, refs['ch1'] + dt.timedelta(hours=h)))
+        last = jobs[-1][2]
+    if 'ch2' in geoms and refs.get('ch2'):
+        for h in range(3, SPAN['ch2'] + 1, 3):
+            t = refs['ch2'] + dt.timedelta(hours=h)
+            if last is None or t > last:
+                jobs.append(('ch2', h, t))
+
+    def one(job):
+        model, h, t = job
+        fn = download(href(model, refs[model], h, 'pmsl'), os.path.join(work, 'pmsl_%s_%03d.grib2' % (model, h)))
+        try:
+            with open(fn, 'rb') as f:
+                g = ec.codes_grib_new_from_file(f)
+                v = ec.codes_get_values(g)
+                ec.codes_release(g)
+            return job, {a: round(float(v[geoms[model].press[a]]) / 100, 1) for a, _, _, _ in PRESS}
+        finally:
+            os.remove(fn)
+    out = []
+    with cf.ThreadPoolExecutor(6) as ex:
+        for job, vals in ex.map(lambda j: _try(one, j), jobs):
+            if vals:
+                out.append((job, vals))
+    out.sort(key=lambda x: x[0][2])
+    if len(out) < 10:
+        raise RuntimeError('prevision de pression incomplete (%d echeances)' % len(out))
+    return {'st': [[a, nm] for a, nm, _, _ in PRESS], 't': [iso(j[2]) for j, _ in out], 'src': [j[0] for j, _ in out],
+            'runs': {m: iso(r) for m, r in refs.items() if r}, 'v': {a: [v[a] for _, v in out] for a, _, _, _ in PRESS}}
+
+
+def _try(f, x):
+    try:
+        return f(x)
+    except Exception as e:
+        log('  pression : echeance %s ignoree (%s)' % (x[:2], e))
+        return x, None
+
+
+def balises(zones):
+    """stations automatiques de MeteoSuisse (SwissMetNet) qui mesurent le vent, dans les zones"""
+    import csv
+    import io
+    raw, _ = http('%s/collections/%s/assets' % (API, SMN))
+    assets = {a['id']: a['href'] for a in json.loads(raw)['assets']}
+    inv = http(assets['ogd-smn_meta_datainventory.csv'])[0].decode('cp1252', 'replace')   # fichiers en Windows-1252
+    wind = {r['station_abbr'] for r in csv.DictReader(io.StringIO(inv), delimiter=';') if r.get('parameter_shortname') == 'fu3010z0'}
+    meta = http(assets['ogd-smn_meta_stations.csv'])[0].decode('cp1252', 'replace')
+    out = []
+    for r in csv.DictReader(io.StringIO(meta), delimiter=';'):
+        a = r['station_abbr']
+        if a not in wind:
+            continue
+        e, n = float(r['station_coordinates_lv95_east']) - 2e6, float(r['station_coordinates_lv95_north']) - 1e6
+        if any(z['e0'] - BAL_MARGIN <= e <= z['e1'] + BAL_MARGIN and z['n0'] - BAL_MARGIN <= n <= z['n1'] + BAL_MARGIN for z in zones):
+            out.append([a, r['station_name'], int(round(float(r['station_height_masl']))), int(round(e)), int(round(n))])
+    out.sort(key=lambda x: x[0])
+    return out
 
 
 # ---------------------------------------------------------------- deroulement
@@ -629,6 +759,18 @@ def run(out, prev=None, days=5, limit=None, work=None):
                 shutil.copy(os.path.join(prev, *z['f'].split('/')), os.path.join(dst, *z['f'].split('/')))
             hours.append(e)
             kept += 1
+    extra = {}
+    try:
+        t2 = time.time()
+        extra['pression'] = pressure(refs, geoms, work)
+        log('  pression prevue : %d echeances en %.0f s' % (len(extra['pression']['t']), time.time() - t2))
+    except Exception as e:
+        log('  pression prevue indisponible : %s' % e)
+    try:
+        extra['balises'] = balises(ZONES)
+        log('  balises : %d stations SwissMetNet' % len(extra['balises']))
+    except Exception as e:
+        log('  balises indisponibles : %s' % e)
     shutil.rmtree(work, ignore_errors=True)
     if not hours:
         log('ECHEC para : aucune heure calculee')
@@ -639,7 +781,8 @@ def run(out, prev=None, days=5, limit=None, work=None):
         z = t.zone
         zones.append({'id': z['id'], 'nom': z['nom'], 'e0': float(t.E[0]), 'n0': float(t.N[0]), 'nx': t.nx, 'ny': t.ny,
                       'lieux': [[n] + [int(round(c)) for c in lv03(la, lo)] for n, la, lo in z['lieux']]})
-    index = {'v': 1, 'gen': iso(now), 'cs': CS, 'zones': zones, 'heures': hours,
+    index = {'v': 1, 'gen': iso(now), 'cs': CS, 'zones': zones, 'heures': hours, **extra,
+             'nuages3d': {'couches': 2, 'pas': 50, 'seuil': CLOUD_MIN, 'haut': float(ZC[-1])},
              'couches': {'w': 0.1, 'top': [300, 50], 'base': 100, 'nuages': 5, 'pas': COARSE_STEP, 'debut': COARSE_OFF,
                          'ny': len(range(COARSE_OFF, terr[0].ny, COARSE_STEP)), 'nx': len(range(COARSE_OFF, terr[0].nx, COARSE_STEP))},
              'vent': {'niveaux': WIND_LEVELS, 'pas': WIND_STEP, 'debut': WIND_OFF,
