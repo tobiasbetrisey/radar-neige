@@ -1,0 +1,63 @@
+name: Collecte et publication
+
+on:
+  schedule:
+    - cron: '47 5,10,18 * * *'   # 6 h 47, 11 h 47 et 19 h 47 en hiver (heure suisse = UTC + 1)
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: collecte
+  cancel-in-progress: false
+
+jobs:
+  collecte:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Lecteur PDF des profils de neige
+        run: pip install --quiet pypdf
+      - id: pages
+        uses: actions/configure-pages@v5
+      - name: Donnees actuellement en ligne
+        run: python3 -I site.py prev "${{ steps.pages.outputs.base_url }}" prev
+      - name: Collecte MeteoSuisse et SLF
+        id: collecte
+        run: |
+          opt=""
+          if [ -f prev/slf.json ]; then opt="--prev prev/slf.json"; fi
+          if python3 -I radar.py collect out --only meteosuisse,slf $opt; then echo "ok=1" >> "$GITHUB_OUTPUT"; else echo "ok=0" >> "$GITHUB_OUTPUT"; fi
+      - name: Assemblage du site
+        run: python3 -I site.py build out prev site
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
+      - name: Trace de la collecte
+        run: |
+          mkdir trace && cd trace
+          date -u '+%Y-%m-%dT%H:%M:%SZ' > derniere-collecte.txt
+          git init -q -b etat
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -q -m "Collecte du $(cat derniere-collecte.txt)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" etat
+      - name: Echec partiel
+        if: steps.collecte.outputs.ok != '1'
+        run: |
+          echo "::error::Une partie de la collecte a echoue (voir l'etape Collecte). Les dernieres donnees valides restent en ligne."
+          exit 1
