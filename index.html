@@ -79,7 +79,7 @@ h1{font-size:19px;font-weight:700;letter-spacing:.01em}
 @media (prefers-reduced-motion:reduce){.ib.busy svg{animation:none;opacity:.45}}
 .top a:focus-visible,.top button:focus-visible{outline-color:var(--on-bar);outline-offset:-2px}
 .tabs{display:flex}
-.tabs a{flex:1 1 0;display:flex;align-items:center;justify-content:center;min-height:42px;padding:0 6px;font:600 15px var(--body);color:var(--bar-muted);text-decoration:none;border-bottom:3px solid transparent;white-space:nowrap}
+.tabs a{flex:1 1 auto;display:flex;align-items:center;justify-content:center;min-height:42px;padding:0 4px;font:600 15px var(--body);color:var(--bar-muted);text-decoration:none;border-bottom:3px solid transparent;white-space:nowrap}
 .tabs a[aria-current="page"]{color:var(--on-bar);border-bottom-color:var(--on-bar)}
 @media (min-width:700px){.tabs{gap:8px}.tabs a{flex:0 0 auto;padding:0 14px}}
 main.wrap{padding-block:14px 56px;display:flex;flex-direction:column;gap:14px}
@@ -235,6 +235,28 @@ details ul,.card ul{margin:0;padding-left:18px;display:flex;flex-direction:colum
 .star{font-style:normal;color:var(--snow);margin-right:5px}
 .favs{display:flex;flex-direction:column;gap:6px}
 .favs h3{font-size:15px;color:var(--muted)}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px;align-items:start}
+.fcard{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.fhead{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:start}
+.fhead h3{font-size:19px;overflow-wrap:anywhere}
+.fhead h3 a{color:inherit;text-decoration:none}
+.fstar{width:40px;height:40px;border-radius:6px;border:1px solid var(--line2);background:var(--panel);color:var(--snow);font-size:19px;line-height:1;cursor:pointer;padding:0}
+.fdays{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:6px;background:var(--raise)}
+.fd{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 4px;min-width:0;text-align:center}
+.fd+.fd{border-left:1px solid var(--line)}
+.fd .dn{font:600 13px var(--body);color:var(--muted)}
+.fd b{font:700 16px var(--body);font-variant-numeric:tabular-nums}
+.fd b.z{font-weight:400;color:var(--muted)}
+.fd small{font-size:12.5px;color:var(--muted);line-height:1.25;font-variant-numeric:tabular-nums}
+.fd small.hot{color:var(--warn);font-weight:600}
+.fopen{display:flex;align-items:center;justify-content:space-between;min-height:42px;font-weight:600;color:var(--snow);text-decoration:none;border-top:1px solid var(--line);margin:0 -14px -14px;padding:0 14px}
+.rwrap{position:relative}
+.rwrap canvas{touch-action:pan-x pan-y}
+.rz{position:absolute;top:8px;right:8px;display:flex;flex-direction:column;gap:6px}
+.rz button{width:40px;height:40px;border-radius:6px;border:1px solid var(--line2);background:var(--panel);color:var(--ink);font:600 20px/1 var(--body);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center}
+.rz button svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rz button.fv{color:var(--snow)}
+.rwrap canvas.drag{cursor:grabbing}
 
 /* fiche station ou lieu */
 .back{display:inline-flex;align-items:center;min-height:40px;font-weight:600;color:var(--snow);text-decoration:none}
@@ -314,13 +336,14 @@ table.ft{border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nu
   <div class="ttl"><div><h1>Radar neige</h1><span class="age" id="age"></span></div>
     <div class="acts"><a class="ib" id="bsearch" href="#recherche" aria-label="Rechercher une station ou un lieu" title="Rechercher une station ou un lieu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20.5 20.5L16 16"/></svg></a><button type="button" class="ib" id="brefresh" aria-label="Actualiser les données" title="Actualiser les données"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4v6h-6"/><path d="M20.3 14.5A8.5 8.5 0 1 1 18.2 6L21 10"/></svg></button><button type="button" class="ib" id="btheme" aria-label="Changer de thème" title="Changer de thème"></button></div></div>
   <nav class="tabs" aria-label="Vues">
-    <a href="#freeride" data-v="freeride">Freeride</a><a href="#radar" data-v="radar">Radar</a><a href="#avalanches" data-v="avalanches">Avalanches</a><a href="#infos" data-v="infos">Infos</a>
+    <a href="#favoris" data-v="favoris">Favoris</a><a href="#freeride" data-v="freeride">Freeride</a><a href="#radar" data-v="radar">Radar</a><a href="#avalanches" data-v="avalanches">Avalanches</a><a href="#infos" data-v="infos">Infos</a>
   </nav>
 </div></header>
 <main class="wrap">
   <p class="note" id="note" role="status" hidden></p>
   <div class="filters" id="filters"></div>
   <section class="view" id="v-freeride"><p class="sub">Chargement des données…</p></section>
+  <section class="view" id="v-favoris" hidden></section>
   <section class="view" id="v-radar" hidden></section>
   <section class="view" id="v-station" hidden></section>
   <section class="view" id="v-recherche" hidden></section>
@@ -345,7 +368,7 @@ var STB={STRONG:'bonne',MEDIUM:'moyenne',WEAK:'faible'}, STC={STRONG:'s1',MEDIUM
 var SIZE={ONE:'petite (1)',TWO:'moyenne (2)',THREE:'grande (3)',FOUR:'très grande (4)',FIVE:'extrêmement grande (5)',UNKNOWN:'taille inconnue'};
 var TRIG={NATURAL:'spontanée',EXPLOSIVE:'déclenchée à l’explosif',PERSON:'déclenchée par une personne',UNKNOWN:'déclenchement inconnu'};
 var SKYT={sun:'ensoleillé',part:'éclaircies',cloud:'nuageux',fog:'brouillard ou stratus'};
-var SCOPES=[['FAV','Favoris'],['VS','Valais'],['ROM','Romandie'],['CH','Suisse']];
+var SCOPES=[['VS','Valais'],['ROM','Romandie'],['CH','Suisse']];
 /* favoris : gardes dans le navigateur de chaque personne (cle s-<station> ou l-<lieu>) */
 var FKEY='radar-neige-favoris',FAVS=[];
 try{var fv0=JSON.parse(localStorage.getItem(FKEY)||'[]');if(Array.isArray(fv0))FAVS=fv0.filter(function(x){return x&&typeof x.k==='string'&&/^(s-[a-z0-9.-]+|l-\d+-\d+)$/.test(x.k)})}catch(e){}
@@ -353,12 +376,19 @@ function favKey(o){return o.place?o.id:'s-'+o.s}
 function isFav(o){var k=favKey(o);return FAVS.some(function(x){return x.k===k})}
 function toggleFav(o){
   var k=favKey(o),on=!isFav(o);FAVS=FAVS.filter(function(x){return x.k!==k});
-  if(on)FAVS.push(o.place?{k:k,n:o.name,t:o.kind,e:o.top}:{k:k});
-  try{localStorage.setItem(FKEY,JSON.stringify(FAVS))}catch(e){note('Ce navigateur n’enregistre pas les données de la page : le favori sera perdu en fermant la page.',true)}
-  return on}
+  if(on)FAVS.push(o.place?{k:k,n:o.name,t:o.kind,e:o.top,la:o.lat,lo:o.lon}:{k:k});
+  saveFavs();return on}
+function saveFavs(){try{localStorage.setItem(FKEY,JSON.stringify(FAVS))}catch(e){note('Ce navigateur n’enregistre pas les données de la page : les favoris seront perdus en fermant la page.',true)}}
+function bySlug(sl){for(var i=0;i<ALL.length;i++)if(ALL[i].s===sl)return ALL[i];return null}
+/* points des favoris pour les cartes : nom, position et lien vers la fiche */
+function favPts(){var a=[];FAVS.forEach(function(x){
+  if(x.k.indexOf('s-')===0){var o=bySlug(x.k.slice(2));if(o)a.push({n:o.name,lat:o.lat,lon:o.lon,h:'#s-'+o.id})}
+  else{var la=x.la,lo=x.lo;if((la==null||lo==null)&&LX){var i=LX.pos[x.k.slice(2)];if(i!=null){la=LX.la[i];lo=LX.lo[i]}}
+    if(typeof la==='number'&&typeof lo==='number')a.push({n:String(x.n||'Lieu'),lat:la,lon:lo,h:'#'+x.k})}});return a}
+function favsChanged(){renderFreeride();renderAval();renderFav();RDRAW.forEach(function(x){x.f()})}
 function favBtn(o){var on=isFav(o);return '<button type="button" class="favb" id="bfav" aria-pressed="'+on+'">'+(on?'★ Favori':'☆ Ajouter aux favoris')+'</button>'}
 var ROM={VS:1,VD:1,FR:1,NE:1,JB:1,'BE/VD':1};
-var VIEWS=['freeride','radar','avalanches','infos'];
+var VIEWS=['favoris','freeride','radar','avalanches','infos'];
 var SORTS=[['score','neige fraîche + prévue'],['hn','tombée en 72 h'],['f3','prévue sur 3 jours'],['hs','neige au sol'],['dg','danger le plus bas']];
 var CITIES=[['Genève',46.204,6.143],['Lausanne',46.52,6.633],['Sion',46.233,7.36],['Berne',46.948,7.447],['Zurich',47.377,8.54],['Lugano',46.004,8.951],['Coire',46.85,9.53],['Bâle',47.56,7.59],['Martigny',46.102,7.073],['Brigue',46.317,7.988],['Fribourg',46.806,7.162],['Neuchâtel',46.99,6.93],['Lucerne',47.05,8.31]];
 var CH_CITIES={'Genève':1,'Sion':1,'Berne':1,'Zurich':1,'Lugano':1,'Coire':1,'Bâle':1};
@@ -372,10 +402,10 @@ var ICON={
   snow:'<svg class="ico snow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5v19M3.8 7.25l16.4 9.5M20.2 7.25L3.8 16.75M9.6 4.3L12 6.4l2.4-2.1M9.6 19.7L12 17.6l2.4 2.1M4.2 10.5l3-.9-.7-3.1M19.8 13.5l-3 .9.7 3.1M19.8 10.5l-3-.9.7-3.1M4.2 13.5l3 .9-.7 3.1"/></svg>'};
 
 ICON.moon='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.2A8 8 0 1 1 9.8 4a6.4 6.4 0 0 0 10.2 10.2z"/></svg>';
-var state={scope:'CH',mp:true,open:false,sort:'score'}, showAll=false, allProf=false, halfAll=false, cur='freeride', listY=0, radarOn=false;
-try{var sv=JSON.parse(localStorage.getItem('radar-neige-v3')||localStorage.getItem('radar-neige-v2')||'null');
-  if(sv){if(sv.scope)state.scope=sv.scope;state.mp=sv.mp!==false;state.open=sv.open===true;if(SORTS.some(function(x){return x[0]===sv.sort}))state.sort=sv.sort}}catch(e){}
-var save=function(){try{localStorage.setItem('radar-neige-v3',JSON.stringify(state))}catch(e){}};
+var state={scope:'CH',mp:false,open:false,sort:'score'}, showAll=false, allProf=false, halfAll=false, cur='freeride', listY=0, radarOn=false;
+try{var sv=JSON.parse(localStorage.getItem('radar-neige-v4')||'null'),old=!sv;if(old)sv=JSON.parse(localStorage.getItem('radar-neige-v3')||'null');
+  if(sv){if(sv.scope&&sv.scope!=='FAV')state.scope=sv.scope;state.mp=!old&&sv.mp===true;state.open=sv.open===true;if(SORTS.some(function(x){return x[0]===sv.sort}))state.sort=sv.sort}}catch(e){}
+var save=function(){try{localStorage.setItem('radar-neige-v4',JSON.stringify(state))}catch(e){}};
 var S=null,M=null,MS=null,G=null,GB=null,ALL=[],GMAX=15;
 var LX=null,LXP=null,LXERR=false,LXC={},HERE=null,SQ='',CURO=null,placeTok=0,backY={},LOADED=0,busy=false,noteT=null;
 
@@ -773,6 +803,41 @@ function secNearby(o){
   if(ps.length)h+='<p class="eyebrow">Autres lieux de prévision</p>'+resList(ps.map(function(x){return plRowI(x.i,x.km)}));
   if(rs.length)h+='<p class="eyebrow">Stations de ski</p>'+resList(rs.map(function(x){return stRow(x.o,x.km)}));
   return h+'</section>'}
+/* ---------- favoris : tableau de bord ---------- */
+var favTok=0;
+function getPlace(key){return loadIndex().then(function(L){var i=L.pos[key];if(i==null)return null;
+  return loadChunk(Math.floor(i/L.size)).then(function(c){var off=i-c.i0;if(!c.k||c.k[off]!==key||!c.pts[off])return null;return mkPlace(L,i,c.pts[off],c)})}).catch(function(){return null})}
+function fday(d){
+  var kind=d.k==='snow'||d.k==='high'?'snow':d.k==='rain'?'rain':d.sky;
+  return '<div class="fd" title="'+esc(dayTitle(d))+'"><span class="dn">'+cap(wd(d.dt))+'</span>'+ICON[kind]+'<b'+(d.st>=0.5?'':' class="z"')+'>'+(d.st>=0.5?Math.max(1,Math.round(d.st))+' cm':d.k==='rain'?'pluie':'0 cm')+'</b>'
+    +'<small>'+(d.ttx==null?'':(d.est?'≈ ':'')+sg(d.ttn)+' / '+sg(d.ttx)+'°')+'</small>'+(d.gust!=null&&d.gust>=50?'<small class="hot">rafales '+d.gust+' km/h</small>':d.wind!=null?'<small>vent '+d.wind+' km/h</small>':'')+'</div>'}
+function favCard(o){
+  var href=o.place?'#'+o.id:'#s-'+o.id,nx=null;o.days.forEach(function(d,i){if(!nx&&i>=3&&d.st>=1)nx=d});
+  var h='<article class="fcard"><div class="fhead"><div><h3><a href="'+href+'">'+esc(o.name)+'</a></h3><p class="meta">'+(o.place?esc(o.kind)+' · '+o.top+' m':esc(o.canton)+' · '+o.base+'–'+o.top+' m'+(o.mp?' · Magic Pass':''))+'</p></div>'
+    +'<div class="dg">'+pill(o.lvl,o.sub)+tomTxt(o)+'</div><button type="button" class="fstar" data-unfav="'+esc(favKey(o))+'" aria-label="Retirer '+esc(o.name)+' des favoris" title="Retirer des favoris">★</button></div>';
+  h+='<dl class="nums n4"><div><dt>24 h</dt><dd>'+(o.ref&&o.ref.hn1!=null?n(o.ref.hn1)+'<small>cm</small>':'–')+'</dd><span>mesuré</span></div>'
+    +'<div><dt>72 h</dt><dd>'+(o.ref?n(o.hn3)+'<small>cm</small>':'–')+'</dd><span>mesuré</span></div>'
+    +'<div><dt>3 jours</dt><dd>'+(o.f3!=null?(o.f3>0?'+':'')+o.f3+'<small>cm</small>':'–')+'</dd><span>prévu</span></div>'
+    +'<div><dt>Au sol</dt><dd>'+(o.hsRef?n(o.hsRef.hs)+'<small>cm</small>':'–')+'</dd><span>'+(o.hsRef?o.hsRef.e+' m':'')+'</span></div></dl>';
+  if(o.days.length)h+='<div class="fdays">'+o.days.slice(0,3).map(fday).join('')+'</div>';
+  var pr=probs(o);
+  h+='<p class="sub">'+(o.lvl?'<b>'+esc(o.lab)+'</b>'+(pr?' · '+esc(pr):''):esc(o.lab))+'. '+(nx?'Ensuite, neige possible '+wdl(nx.dt)+' '+fmtD(nx.dt)+' : environ '+n(nx.st)+' cm.':o.days.length>3?'Pas d’autre chute prévue sur 9 jours.':'')+'</p>';
+  return h+'<a class="fopen" href="'+href+'"><span>Fiche détaillée</span><span aria-hidden="true">›</span></a></article>'}
+function renderFav(){
+  var v=$('#v-favoris'),tok=++favTok;if(!S)return;
+  var st=[],pk=[];
+  FAVS.forEach(function(x){if(x.k.indexOf('s-')===0){var o=bySlug(x.k.slice(2));if(o)st.push(o)}else pk.push(x.k.slice(2))});
+  if(!st.length&&!pk.length){v.innerHTML='<div><h2>Mes favoris</h2><p class="sub">Les stations et les lieux que tu suis, réunis sur une page.</p></div><div class="card"><h3>Aucun favori pour l’instant</h3><p>Ouvrir la fiche d’une station ou d’un lieu et toucher « Ajouter aux favoris ». Cette page les réunit ensuite : danger d’avalanche, neige tombée et prévue, carte des prévisions centrée sur eux.</p><p><a href="#freeride">Voir le classement des stations</a> · <a href="#recherche">Chercher un lieu</a></p><p class="sub">Les favoris restent sur cet appareil.</p></div>';return}
+  v.innerHTML='<div id="fsum"></div><div class="fgrid" id="fgrid"></div><section class="blk"><h3>Prévisions autour de mes favoris</h3><div class="rdr" id="rdr-fav"></div></section>';
+  var paint=function(list,wait){if(tok!==favTok)return;
+    list.sort(function(a,b){return b.score-a.score||(b.f3||0)-(a.f3||0)||a.name.localeCompare(b.name)});
+    $('#fsum').innerHTML='<p class="eyebrow">Mes favoris · '+pl(list.length+wait,'favori')+'</p>'+verdict(list);
+    $('#fgrid').innerHTML=list.map(favCard).join('')+(wait?'<p class="sub">Chargement '+(wait>1?'des lieux':'du lieu')+'…</p>':'')};
+  paint(st.slice(),pk.length);
+  if(cur==='favoris')mountRadar($('#rdr-fav'),{alt:2000,fav:true});
+  if(pk.length)Promise.all(pk.map(getPlace)).then(function(pls){if(tok!==favTok)return;var ok=pls.filter(Boolean);paint(st.concat(ok),0);
+    if(ok.length<pk.length)$('#fgrid').insertAdjacentHTML('beforeend','<p class="sub">'+(pk.length-ok.length>1?(pk.length-ok.length)+' lieux favoris sont introuvables':'Un lieu favori est introuvable')+' dans les prévisions actuelles.</p>');
+    RDRAW.forEach(function(x){x.f()})})}
 function renderStation(o){
   var per=msPer(o),hrs=msHours(o);
   var h=(o.place?'<a class="back" href="#recherche">‹ Recherche</a>':'<a class="back" href="#freeride">‹ Toutes les stations</a>')+'<div class="shead"><div><h2>'+esc(o.name)+'</h2><p class="meta">'+meta(o)+'</p>'+favBtn(o)+'</div><div class="dg">'+pill(o.lvl,o.sub)+tomTxt(o)+'</div></div>'+tags(o);
@@ -824,19 +889,33 @@ function mapSVG(list,top){
 var RD=null,RDP=null,RT=[],RDRAW=[];
 var MID=[0,0.2,0.45,0.8,1.25,2,3.2,5,7.5,11,15.5,22];
 function loadRadar(){if(!RDP)RDP=get('radar.json').then(function(j){var c=[];for(var i=0;i<j.mask.length;i++)if(j.mask.charAt(i)==='1')c.push(i);j.cells=c;RD=j;return j});return RDP}
+var MAPN=0;
+function starPath(c,x,y,r){c.beginPath();for(var k=0;k<10;k++){var a=-Math.PI/2+k*Math.PI/5,rr=k%2?r*0.45:r;c.lineTo(x+rr*Math.cos(a),y+rr*Math.sin(a))}c.closePath()}
 function mountRadar(el,opt){
   if(!el)return;
-  el.innerHTML='<p class="sub">Chargement de la carte…</p>';
+  el.setAttribute('data-m','1');el.innerHTML='<p class="sub">Chargement de la carte…</p>';
   loadRadar().then(function(R){
     if(!el.isConnected)return;
-    var t0=Date.parse(R.t0),first=0,N=R.f.length;while(first<N-1&&t0+(first+1)*R.step*36e5<=Date.now())first++;
+    var t0=Date.parse(R.t0),first=0,N=R.f.length,u=++MAPN;while(first<N-1&&t0+(first+1)*R.step*36e5<=Date.now())first++;
     var st={i:first,alt:opt.alt||2000,mode:'anim',timer:null};
-    el.innerHTML=(opt.fixed?'':'<div class="ropt"><label class="ctl" for="ralt">Neige à <select id="ralt">'+[1500,2000,2500,3000].map(function(a){return '<option value="'+a+'"'+(a===st.alt?' selected':'')+'>'+a+' m</option>'}).join('')+'</select></label><label class="ctl" for="rmode">Affichage <select id="rmode"><option value="anim">par tranche de 3 h</option><option value="sum">cumul sur 72 h</option></select></label></div>')
-      +'<div class="rtime" aria-live="polite"></div><canvas role="img" aria-label="Carte des précipitations prévues"></canvas>'
+    var ZI='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',ZO='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>',ZH='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+    el.innerHTML=(opt.fixed?'':'<div class="ropt"><label class="ctl" for="ralt'+u+'">Neige à <select id="ralt'+u+'" class="ralt">'+[1500,2000,2500,3000].map(function(a){return '<option value="'+a+'"'+(a===st.alt?' selected':'')+'>'+a+' m</option>'}).join('')+'</select></label><label class="ctl" for="rmode'+u+'">Affichage <select id="rmode'+u+'" class="rmode"><option value="anim">par tranche de 3 h</option><option value="sum">cumul sur 72 h</option></select></label></div>')
+      +'<div class="rtime" aria-live="polite"></div><div class="rwrap"><canvas role="img" aria-label="Carte des précipitations prévues"></canvas><div class="rz"><button type="button" data-z="in" aria-label="Zoomer" title="Zoomer">'+ZI+'</button><button type="button" data-z="out" aria-label="Dézoomer" title="Dézoomer">'+ZO+'</button><button type="button" data-z="home" aria-label="Vue de départ" title="Vue de départ">'+ZH+'</button>'+(opt.fav||opt.center?'':'<button type="button" data-z="fav" class="fv" aria-label="Centrer sur mes favoris" title="Centrer sur mes favoris">★</button>')+'</div></div>'
       +'<div class="rctl"><button type="button" class="rplay">Lecture</button><input type="range" min="'+first+'" max="'+(N-1)+'" step="1" value="'+first+'" aria-label="Échéance de la prévision"></div>'
-      +'<div class="rleg"></div><p class="sub rnote"></p>';
-    var cv=el.querySelector('canvas'),sl=el.querySelector('input[type=range]'),pb=el.querySelector('.rplay');
-    var KX=Math.cos(46.8*Math.PI/180),v=opt.center?{x0:opt.center[1]-0.85,x1:opt.center[1]+0.85,y0:opt.center[0]-0.5,y1:opt.center[0]+0.5}:{x0:R.x0,x1:R.x0+R.nx*R.dx,y0:R.y0,y1:R.y0+R.ny*R.dy};
+      +'<div class="rleg"></div><p class="sub rnote"></p><p class="sub">Zoom : boutons + et −, deux doigts sur la carte, ou Ctrl et molette sur ordinateur. Toucher un favori ouvre sa fiche.</p>';
+    var cv=el.querySelector('canvas'),sl=el.querySelector('input[type=range]'),pb=el.querySelector('.rplay'),fz=el.querySelector('[data-z="fav"]');
+    var KX=Math.cos(46.8*Math.PI/180),E={x0:R.x0,x1:R.x0+R.nx*R.dx,y0:R.y0,y1:R.y0+R.ny*R.dy},ASP=(E.y1-E.y0)/((E.x1-E.x0)*KX),MINW=0.22;
+    var clampV=function(q){var w=q.x1-q.x0,h=q.y1-q.y0;
+      if(w>=(E.x1-E.x0)*0.999)return {x0:E.x0,x1:E.x1,y0:E.y0,y1:E.y1};
+      if(w<MINW){var cx=(q.x0+q.x1)/2,cy=(q.y0+q.y1)/2,k=MINW/w;w=MINW;h*=k;q={x0:cx-w/2,x1:cx+w/2,y0:cy-h/2,y1:cy+h/2}}
+      var dx=q.x0<E.x0?E.x0-q.x0:q.x1>E.x1?E.x1-q.x1:0,dy=q.y0<E.y0?E.y0-q.y0:q.y1>E.y1?E.y1-q.y1:0;
+      return {x0:q.x0+dx,x1:q.x1+dx,y0:q.y0+dy,y1:q.y1+dy}};
+    var fit=function(b,minW){var cx=(b.x0+b.x1)/2,cy=(b.y0+b.y1)/2,w=Math.max(minW,(b.x1-b.x0)*1.3+0.1),h=(b.y1-b.y0)*1.3+0.07;
+      if(h>w*KX*ASP)w=h/(KX*ASP);h=w*KX*ASP;return clampV({x0:cx-w/2,x1:cx+w/2,y0:cy-h/2,y1:cy+h/2})};
+    var fitFav=function(){var fp=favPts();if(!fp.length)return clampV(E);
+      var b={x0:99,x1:-99,y0:99,y1:-99};fp.forEach(function(f){b.x0=Math.min(b.x0,f.lon);b.x1=Math.max(b.x1,f.lon);b.y0=Math.min(b.y0,f.lat);b.y1=Math.max(b.y1,f.lat)});return fit(b,0.9)};
+    var V0=opt.center?fit({x0:opt.center[1],x1:opt.center[1],y0:opt.center[0],y1:opt.center[0]},1.7):opt.fav?fitFav():clampV(E),v=V0,raf=0,MK=[];
+    if(fz)fz.hidden=!favPts().length;
     var val=function(fi,k){var f=R.f[fi],lv=parseInt(f[0].charAt(k),36);if(!lv)return null;var lim=parseInt(f[1].charAt(k),36)*100,mm=MID[lv],fr=Math.max(0,Math.min(1,(st.alt-lim+100)/200));return [mm*fr,mm*(1-fr)]};
     var draw=function(){
       if(!el.isConnected)return;
@@ -848,27 +927,63 @@ function mountRadar(el,opt){
       c.fillStyle=col('--raise');c.fillRect(0,0,W,H);
       var SN=['--s1','--s2','--s3','--s4','--s5'].map(col),RN=['--r1','--r2','--r3','--r4'].map(col),sum=st.mode==='sum';
       var TS=sum?[1,5,10,20,40]:[0.1,0.5,1.5,3,6],TR=sum?[1,5,15,30]:[0.1,1,3,6],cw=R.dx/(v.x1-v.x0)*W+0.7,ch=R.dy/(v.y1-v.y0)*H+0.7,any=false;
-      R.cells.forEach(function(ci,k){var sn=0,rn=0,q,a,lv=0;
+      R.cells.forEach(function(ci,k){var sn=0,rn=0,q,a,lv=0,X=px(R.x0+(ci%R.nx)*R.dx),Y=py(R.y0+(R.ny-Math.floor(ci/R.nx))*R.dy);
+        if(X>W||Y>H||X+cw<0||Y+ch<0)return;
         if(sum){for(var fi=first;fi<N;fi++){q=val(fi,k);if(q){sn+=q[0];rn+=q[1]}}}else{q=val(st.i,k);if(q){sn=q[0];rn=q[1]}}
         if(sn>=rn){for(a=0;a<5;a++)if(sn>=TS[a])lv=a+1;if(!lv)return;c.fillStyle=SN[lv-1]}
         else{for(a=0;a<4;a++)if(rn>=TR[a])lv=a+1;if(!lv)return;c.fillStyle=RN[lv-1]}
-        any=true;c.fillRect(px(R.x0+(ci%R.nx)*R.dx)-0.35,py(R.y0+(R.ny-Math.floor(ci/R.nx))*R.dy)-0.35,cw,ch)});
+        any=true;c.fillRect(X-0.35,Y-0.35,cw,ch)});
       if(G){c.strokeStyle=col('--muted');c.globalAlpha=0.4;c.lineWidth=0.6;c.beginPath();Object.keys(G).forEach(function(id){G[id].forEach(function(r){for(var i=0;i<r.length;i+=2){var X=px(r[i]),Y=py(r[i+1]);if(i)c.lineTo(X,Y);else c.moveTo(X,Y)}c.closePath()})});c.stroke();c.globalAlpha=1}
-      c.font='500 11px '+col('--body');c.textBaseline='middle';
+      c.textBaseline='middle';
       var lab=function(x,y,t,bold){c.font=(bold?'600 12px ':'500 11px ')+col('--body');c.lineWidth=3;c.strokeStyle=col('--raise');c.strokeText(t,x,y);c.fillStyle=col('--ink');c.fillText(t,x,y)};
-      var MX=opt.center?px(opt.center[1]):-999,MY=opt.center?py(opt.center[0]):-999;
-      CITIES.forEach(function(ct){if(!opt.center&&!CH_CITIES[ct[0]])return;var x=px(ct[2]),y=py(ct[1]);if(x<6||x>W-50||y<8||y>H-8)return;if(Math.abs(y-MY)<16&&x>MX-80&&x<MX+90)return;c.fillStyle=col('--ink');c.beginPath();c.arc(x,y,1.8,0,6.3);c.fill();lab(x+5,y,ct[0])});
-      if(opt.center){var X=px(opt.center[1]),Y=py(opt.center[0]);c.fillStyle=col('--ink');c.strokeStyle=col('--panel');c.lineWidth=2;c.beginPath();c.arc(X,Y,6,0,6.3);c.fill();c.stroke();lab(X+10,Y-1,opt.name||'',true)}
-      else{c.fillStyle=col('--ink');c.globalAlpha=0.55;current().forEach(function(o){c.beginPath();c.arc(px(o.lon),py(o.lat),1.7,0,6.3);c.fill()});c.globalAlpha=1}
+      var zoomed=(v.x1-v.x0)<(E.x1-E.x0)*0.6,MX=opt.center?px(opt.center[1]):-999,MY=opt.center?py(opt.center[0]):-999,fp=favPts(),busy=[];
+      fp.forEach(function(f){busy.push([px(f.lon),py(f.lat)])});if(opt.center)busy.push([MX,MY]);
+      CITIES.forEach(function(ct){if(!zoomed&&!opt.center&&!CH_CITIES[ct[0]])return;var x=px(ct[2]),y=py(ct[1]);if(x<6||x>W-50||y<8||y>H-8)return;
+        if(busy.some(function(b){return Math.abs(y-b[1])<16&&x>b[0]-80&&x<b[0]+100}))return;c.fillStyle=col('--ink');c.beginPath();c.arc(x,y,1.8,0,6.3);c.fill();lab(x+5,y,ct[0])});
+      if(!opt.center&&!opt.fav){c.fillStyle=col('--ink');c.globalAlpha=0.55;current().forEach(function(o){c.beginPath();c.arc(px(o.lon),py(o.lat),1.7,0,6.3);c.fill()});c.globalAlpha=1}
+      if(opt.center){c.fillStyle=col('--ink');c.strokeStyle=col('--panel');c.lineWidth=2;c.beginPath();c.arc(MX,MY,6,0,6.3);c.fill();c.stroke();lab(MX+10,MY-1,opt.name||'',true)}
+      MK=[];var LR=[],seen={};
+      fp.forEach(function(f){var X=px(f.lon),Y=py(f.lat);if(X<-8||X>W+8||Y<-8||Y>H+8)return;if(opt.center&&Math.abs(X-MX)<2&&Math.abs(Y-MY)<2)return;
+        MK.push({x:X,y:Y,h:f.h,n:f.n});c.fillStyle=col('--snow');c.strokeStyle=col('--panel');c.lineWidth=2;starPath(c,X,Y,8.5);c.stroke();c.fill()});
+      c.font='600 12px '+col('--body');
+      if(opt.center)LR.push({x0:MX+8,x1:MX+12+c.measureText(opt.name||'').width,y0:MY-9,y1:MY+7});
+      /* etiquettes : a droite, sinon a gauche, au-dessus ou au-dessous, jamais sur une autre etiquette ni sur un marqueur */
+      MK.forEach(function(m){var key=m.n+'|'+Math.round(m.x/14)+'|'+Math.round(m.y/14);if(seen[key])return;seen[key]=1;
+        var tw=c.measureText(m.n).width,C=[[m.x+11,m.y],[m.x-11-tw,m.y],[m.x-tw/2,m.y-16],[m.x-tw/2,m.y+16]];
+        for(var i=0;i<C.length;i++){var r={x0:C[i][0]-2,x1:C[i][0]+tw+2,y0:C[i][1]-8,y1:C[i][1]+8};
+          if(r.x0<2||r.x1>W-2||r.y0<1||r.y1>H-1)continue;
+          if(LR.some(function(q){return r.x0<q.x1&&r.x1>q.x0&&r.y0<q.y1&&r.y1>q.y0}))continue;
+          if(MK.some(function(q){return q.x>r.x0-7&&q.x<r.x1+7&&q.y>r.y0-7&&q.y<r.y1+7}))continue;
+          LR.push(r);lab(C[i][0],C[i][1],m.n,true);return}});
       var a0=new Date(t0+st.i*R.step*36e5),a1=new Date(t0+(st.i+1)*R.step*36e5);
       el.querySelector('.rtime').textContent=sum?'Cumul jusqu’à '+wdl(new Date(t0+N*R.step*36e5))+' '+hourOf(new Date(t0+N*R.step*36e5))+' h':cap(wdl(a0))+' '+fmtD(a0)+' · '+hourOf(a0)+' h – '+hourOf(a1)+' h';
-      el.querySelector('.rleg').innerHTML='<span>Neige à '+st.alt+' m ('+(sum?'cm':'cm par 3 h')+') :</span>'+TS.map(function(t,i){return '<span><i style="background:'+SN[i]+'"></i>'+String(t).replace('.',',')+(i===4?'+':'')+'</span>'}).join('')+'<span>· Pluie (mm) :</span>'+TR.map(function(t,i){return '<span><i style="background:'+RN[i]+'"></i>'+String(t).replace('.',',')+(i===3?'+':'')+'</span>'}).join('');
+      el.querySelector('.rleg').innerHTML='<span>Neige à '+st.alt+' m ('+(sum?'cm':'cm par 3 h')+') :</span>'+TS.map(function(t,i){return '<span><i style="background:'+SN[i]+'"></i>'+String(t).replace('.',',')+(i===4?'+':'')+'</span>'}).join('')+'<span>· Pluie (mm) :</span>'+TR.map(function(t,i){return '<span><i style="background:'+RN[i]+'"></i>'+String(t).replace('.',',')+(i===3?'+':'')+'</span>'}).join('')+(fp.length?'<span>· <span style="color:var(--snow)">★</span> favoris</span>':'');
       el.querySelector('.rnote').textContent=(any?'':(sum?'Aucune précipitation prévue sur 72 heures. ':'Aucune précipitation prévue sur cette tranche. '))+'Prévisions MétéoSuisse du '+fmtRun(R.run)+', interpolées sur une grille de 5 km : une tendance, pas une mesure radar.';
+      if(fz)fz.hidden=!fp.length;
       sl.disabled=sum;pb.disabled=sum};
+    var req=function(){if(raf)return;raf=requestAnimationFrame(function(){raf=0;draw()})};
+    /* zoom de facteur f autour d'un point de la carte (pixels), avec deplacement eventuel du point */
+    var zoomAt=function(x,y,f,dx,dy){var W=cv.clientWidth||1,H=cv.clientHeight||1,w=v.x1-v.x0,h=v.y1-v.y0,lon=v.x0+x/W*w,lat=v.y1-y/H*h,w2=w/f,h2=h/f,x0=lon-(x+(dx||0))/W*w2,y1=lat+(y+(dy||0))/H*h2;
+      v=clampV({x0:x0,x1:x0+w2,y0:y1-h2,y1:y1});req()};
+    el.querySelector('.rz').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var z=b.getAttribute('data-z'),W=cv.clientWidth,H=cv.clientHeight;
+      if(z==='in')zoomAt(W/2,H/2,1.7);else if(z==='out')zoomAt(W/2,H/2,1/1.7);else if(z==='home'){v=V0;req()}else if(z==='fav'){v=fitFav();req()}});
+    var tp=null,moved=false,drag=null;
+    var two=function(e){var r=cv.getBoundingClientRect(),a=e.touches[0],b=e.touches[1];return {x:(a.clientX+b.clientX)/2-r.left,y:(a.clientY+b.clientY)/2-r.top,d:Math.max(1,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY))}};
+    cv.addEventListener('touchstart',function(e){if(e.touches.length===2){e.preventDefault();tp=two(e);moved=true}},{passive:false});
+    cv.addEventListener('touchmove',function(e){if(e.touches.length===2&&tp){e.preventDefault();var q=two(e);zoomAt(tp.x,tp.y,q.d/tp.d,q.x-tp.x,q.y-tp.y);tp=q}},{passive:false});
+    cv.addEventListener('touchend',function(e){if(e.touches.length<2)tp=null});
+    cv.addEventListener('pointerdown',function(e){moved=false;if(e.pointerType!=='mouse'||e.button!==0)return;drag={x:e.clientX,y:e.clientY};try{cv.setPointerCapture(e.pointerId)}catch(x){}});
+    cv.addEventListener('pointermove',function(e){if(!drag)return;var dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!moved&&Math.abs(dx)+Math.abs(dy)<4)return;moved=true;cv.classList.add('drag');
+      var W=cv.clientWidth||1,H=cv.clientHeight||1,w=v.x1-v.x0,h=v.y1-v.y0;v=clampV({x0:v.x0-dx/W*w,x1:v.x1-dx/W*w,y0:v.y0+dy/H*h,y1:v.y1+dy/H*h});drag={x:e.clientX,y:e.clientY};req()});
+    var end=function(){drag=null;cv.classList.remove('drag')};cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+    cv.addEventListener('wheel',function(e){if(!(e.ctrlKey||e.metaKey))return;e.preventDefault();var r=cv.getBoundingClientRect();zoomAt(e.clientX-r.left,e.clientY-r.top,Math.exp(-Math.max(-50,Math.min(50,e.deltaY))/120))},{passive:false});
+    cv.addEventListener('dblclick',function(e){var r=cv.getBoundingClientRect();zoomAt(e.clientX-r.left,e.clientY-r.top,2)});
+    cv.addEventListener('click',function(e){if(moved)return;var r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,b=null;
+      MK.forEach(function(m){var d=Math.hypot(m.x-x,m.y-y);if(d<22&&(!b||d<b.d))b={d:d,h:m.h}});if(b)location.hash=b.h});
     var stop=function(){if(st.timer){clearInterval(st.timer);st.timer=null;pb.textContent='Lecture'}};
     sl.addEventListener('input',function(){stop();st.i=+sl.value;draw()});
     pb.addEventListener('click',function(){if(st.timer){stop();return}pb.textContent='Pause';st.timer=setInterval(function(){if(!el.isConnected){stop();return}st.i=st.i>=N-1?first:st.i+1;sl.value=st.i;draw()},850);RT.push(st.timer)});
-    var ra=el.querySelector('#ralt'),rm=el.querySelector('#rmode');
+    var ra=el.querySelector('.ralt'),rm=el.querySelector('.rmode');
     if(ra)ra.addEventListener('change',function(){st.alt=+ra.value;draw()});
     if(rm)rm.addEventListener('change',function(){stop();st.mode=rm.value;draw()});
     RDRAW=RDRAW.filter(function(f){return f.el.isConnected});RDRAW.push({el:el,f:draw});
@@ -919,11 +1034,11 @@ function renderInfos(){
   var h='<div><h2>Données et méthode</h2></div><div class="tags"><span class="tag">Bulletin SLF <b>'+fmtDT(v.startTime)+' → '+fmtDT(v.endTime)+'</b></span><span class="tag">Mesures SLF <b>'+fmtDT(tmax)+'</b></span><span class="tag">Prévisions MétéoSuisse <b>'+(MS?fmtRun(MS.run):'indisponibles')+'</b></span>'+(M.none?'':'<span class="tag">Exploitants <b>'+fmtDT(M.gen)+'</b></span>')+'<span class="tag">Collecte <b>'+fmtDT(S.gen)+'</b></span></div>';
   h+='<div class="cols"><div class="card"><h3>Lire une station</h3><p><b>Tombée 72 h</b> : neige fraîche mesurée par la station SLF de référence, la plus proche du haut du domaine en distance et en altitude, à moins de 20 km. <b>Prévue 3 j</b> : neige attendue en haut du domaine aujourd’hui et les deux jours suivants, d’après MétéoSuisse. <b>Au sol</b> : hauteur de neige à la station de référence. La ligne « SLF » donne la neige annoncée par le bulletin d’avalanches jusqu’à sa fin de validité. Le classement par défaut additionne tombée et prévue.</p></div>';
   h+='<div class="card"><h3>Les 3 jours</h3><p>Pour chaque jour : temps en montagne, centimètres de neige prévus en haut du domaine, températures minimale et maximale en haut, vent moyen de 7 h à 17 h. Les rafales sont signalées dès 50 km/h. « ≈ » indique une température estimée d’après l’isotherme 0 °C, faute de point de prévision en montagne.</p></div>';
-  h+='<div class="card"><h3>Radar des prévisions</h3><p>Carte animée des précipitations prévues sur 72 heures, par tranche de 3 heures. Elle est calculée à partir des prévisions de MétéoSuisse pour environ 5 800 lieux, interpolées sur une grille de 5 km. Ce n’est pas une image radar mesurée : la page n’est actualisée que '+['','une','deux','trois','quatre'][SCHED.length]+' fois par jour.</p></div>';
+  h+='<div class="card"><h3>Radar des prévisions</h3><p>Carte animée des précipitations prévues sur 72 heures, par tranche de 3 heures. Elle est calculée à partir des prévisions de MétéoSuisse pour environ 5 800 lieux, interpolées sur une grille de 5 km. Elle se zoome avec les boutons + et −, à deux doigts sur téléphone ou avec Ctrl et la molette. Ce n’est pas une image radar mesurée : la page n’est actualisée que '+['','une','deux','trois','quatre'][SCHED.length]+' fois par jour.</p></div>';
   h+='<div class="card"><h3>Neige prévue</h3><p>Estimation tirée des prévisions locales de MétéoSuisse (données ouvertes, 9 jours) : les précipitations de chaque jour sont converties en neige d’après l’isotherme 0 °C, avec une limite pluie-neige prise 300 m plus bas et 1 mm d’eau compté pour 1 cm de neige. La fourchette vient des scénarios bas et haut. Au-delà de 3 à 4 jours, c’est une tendance.</p></div>';
   h+='<div class="card"><h3>Danger et manteau neigeux</h3><p>Le degré, les expositions (rose : secteurs colorés) et les problèmes viennent du bulletin SLF de la région. La lecture en une ligne, par exemple « fragile » dès le degré 3 avec neige ancienne fragile, est une aide et ne remplace pas le bulletin complet. Les profils de neige sont ceux publiés sur White Risk depuis 7 jours ; leurs fiches sont celles du SLF, et l’explication des tests reprend les barèmes usuels (bloc glissant, colonne étendue, compression).</p></div>';
   h+='<div class="card"><h3>Recherche et lieux</h3><p>La loupe cherche une station de ski ou un lieu de prévision de MétéoSuisse : environ 5 800 points, soit les localités (par nom ou code postal), des stations météo, des sommets, des cols et des cabanes. La fiche d’un lieu donne la neige prévue à l’altitude de ce point, le danger d’avalanche de la région où il se trouve et les mesures SLF les plus proches. « Ma position » propose les lieux et les stations les plus proches ; la position reste sur l’appareil, elle n’est ni enregistrée ni transmise.</p></div>';
-  h+='<div class="card"><h3>Favoris</h3><p>Le bouton « Ajouter aux favoris » d’une fiche garde une station ou un lieu. Le choix « Favoris », au-dessus du classement, n’affiche que ces stations, suivies des lieux favoris ; la recherche les propose aussi. Les favoris restent dans le navigateur de chaque personne, sur son appareil : ils ne sont ni partagés ni synchronisés.</p></div>';
+  h+='<div class="card"><h3>Favoris</h3><p>Le bouton « Ajouter aux favoris » d’une fiche garde une station ou un lieu. L’onglet Favoris les réunit en tableau de bord, avec la carte des prévisions centrée sur eux ; ils sont aussi marqués d’une étoile sur la carte de l’onglet Radar et proposés par la recherche. Les favoris restent dans le navigateur de chaque personne, sur son appareil : ils ne sont ni partagés ni synchronisés.</p></div>';
   h+='<div class="card"><h3>Actualisation</h3><p>La page affiche la dernière collecte : elle ne peut pas interroger les sources elle-même. La collecte est refaite automatiquement tous les jours peu avant '+schedTxt()+'. Le bouton d’actualisation, en haut à droite, recharge la dernière collecte sans quitter la page ; il ne lance pas de nouvelle collecte. Si une source ne répond pas, ses dernières données valides restent affichées ; au-delà de 14 heures, l’en-tête le signale.</p></div>';
   h+='<div class="card"><h3>Affichage</h3><div class="seg" role="group" aria-label="Thème"><button type="button" data-theme-set="auto">Automatique</button><button type="button" data-theme-set="light">Clair</button><button type="button" data-theme-set="dark">Sombre</button></div><p class="sub">Automatique suit le réglage de l’appareil. Le bouton en haut à droite bascule entre clair et sombre. Le choix est mémorisé sur cet appareil.</p></div>';
   h+='<div class="card"><h3>Sources</h3><ul><li><a href="https://whiterisk.ch/fr/conditions/bulletin">White Risk : bulletin d’avalanches et mesures SLF</a></li><li><a href="https://www.meteosuisse.admin.ch/services-et-publications/service/open-data.html">MétéoSuisse : prévisions locales en données ouvertes</a> (source : MétéoSuisse)</li><li><a href="https://search.ch/meteo/snow">search.ch : bulletins d’enneigement des exploitants</a>'+(M.none?' (lien depuis chaque fiche)':'')+'</li><li><a href="https://www.magicpass.ch/fr/stations">Magic Pass : liste des stations</a></li></ul></div></div>';
@@ -933,7 +1048,7 @@ function renderInfos(){
 function renderFilters(){
   $('#filters').innerHTML='<div class="seg" role="group" aria-label="Périmètre">'+SCOPES.map(function(sc){return '<button type="button" data-scope="'+sc[0]+'" aria-pressed="'+(state.scope===sc[0])+'">'+sc[1]+'</button>'}).join('')+'</div>'
     +(state.scope==='FAV'?'':'<div class="tog"><button type="button" data-tog="mp" aria-pressed="'+state.mp+'"><i></i>Magic Pass</button>'+(M&&M.none?'':'<button type="button" data-tog="open" aria-pressed="'+state.open+'"><i></i>Stations ouvertes</button>')+'</div>')}
-function renderAll(){renderFilters();renderFreeride();renderRadar();renderAval();renderInfos();if(cur==='radar')show('radar')}
+function renderAll(){renderFilters();renderFreeride();renderRadar();renderAval();renderInfos();renderFav();if(cur==='radar')show('radar')}
 function slotH(x){return x[1]>=30?x[0]+1:x[0]}
 function schedTxt(){return SCHED.map(function(x){return slotH(x)+' h'}).join(', ').replace(/, ([^,]*)$/,' et $1')}
 function nextRun(){
@@ -980,7 +1095,8 @@ function show(v){
   VIEWS.concat(['station','recherche']).forEach(function(x){$('#v-'+x).hidden=x!==v});
   if(v==='recherche')$('#bsearch').setAttribute('aria-current','page');else $('#bsearch').removeAttribute('aria-current');
   VIEWS.forEach(function(x){var a=$('.tabs a[data-v="'+x+'"]');if(x===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
-  $('#filters').hidden=v==='infos'||v==='station'||v==='recherche';cur=v;
+  $('#filters').hidden=v==='infos'||v==='station'||v==='recherche'||v==='favoris';cur=v;
+  if(v==='favoris'&&S){var fm=$('#rdr-fav');if(fm&&!fm.getAttribute('data-m'))mountRadar(fm,{alt:2000,fav:true})}
   if(v==='radar'&&S&&!radarOn){radarOn=true;mountRadar($('#rdr-ch'),{alt:2000})}}
 function route(keepY){
   var h=(location.hash||'').replace('#',''),m=/^s-(\d+)$/.exec(h),l=/^l-(\d+-\d+)$/.exec(h);
@@ -1040,7 +1156,8 @@ document.addEventListener('click',function(e){var b=e.target.closest('button');i
   else if(b.id==='halfall'){halfAll=true;var y=window.scrollY;if(CURO){renderStation(CURO);window.scrollTo(0,y)}}
   else if(b.id==='brefresh')refresh(true);
   else if(b.id==='geo')locate();
-  else if(b.id==='bfav'&&CURO){var on=toggleFav(CURO);b.setAttribute('aria-pressed',String(on));b.textContent=on?'★ Favori':'☆ Ajouter aux favoris';renderFreeride();renderAval()}
+  else if(b.hasAttribute('data-unfav')){var uk=b.getAttribute('data-unfav');FAVS=FAVS.filter(function(x){return x.k!==uk});saveFavs();favsChanged()}
+  else if(b.id==='bfav'&&CURO){var on=toggleFav(CURO);b.setAttribute('aria-pressed',String(on));b.textContent=on?'★ Favori':'☆ Ajouter aux favoris';favsChanged()}
   else if(b.id==='lbx')closeLb();
   else if(b.id==='lbz')zoomLb(!$('#lb').classList.contains('zoom'));
   else if(b.hasAttribute('data-img')){$('#lbi').src=b.getAttribute('data-img');$('#lbt').textContent=b.getAttribute('data-t');zoomLb(false);$('#lb').hidden=false;document.body.style.overflow='hidden';$('#lbx').focus()}});
