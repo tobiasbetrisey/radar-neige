@@ -1,0 +1,1036 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="description" content="Neige fraîche, prévisions sur 3 jours et danger d’avalanche pour les stations Magic Pass.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Radar neige">
+<meta name="theme-color" content="#15273a" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121920" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+</head>
+<body>
+<title>Radar neige Magic Pass</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap">
+<style>
+/* layout: barre d'application sombre (titre, actions, onglets), puis un classement en tableau, une ligne par station.
+   Fiches en panneaux discrets. Une seule famille de caracteres, chiffres tabulaires, angles peu arrondis. */
+:root{
+  --bg:#f1f3f5; --panel:#ffffff; --raise:#f5f7f9; --ink:#16212b; --muted:#586774; --line:#dbe1e7; --line2:#c2ccd5;
+  --snow:#0b6ea3; --on-snow:#ffffff; --warn:#a84a05; --paper:#ffffff; --sel:#ffffff;
+  --bar:#15273a; --on-bar:#ffffff; --bar-muted:#b5c2ce; --bar-hi:#27405a;
+  --s1:#cfe5f4; --s2:#9dcbe9; --s3:#5ea7d8; --s4:#2b82bd; --s5:#0a5687; --r1:#f3deb5; --r2:#e8bd70; --r3:#d9912b; --r4:#a8650a;
+  --d0:#cdd5dc; --d1:#c5f07a; --d2:#ffe94a; --d3:#ff9d1c; --d4:#e23b34; --d5:#6d0b0b; --on-d:#1a1a1a; --on-d-hi:#ffffff;
+  --body:"Source Sans 3","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --display:"Source Sans 3","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0d1217; --panel:#151b22; --raise:#1a222b; --ink:#e4e9ee; --muted:#93a1ae; --line:#27313b; --line2:#3b4753;
+    --snow:#5ab9e8; --on-snow:#04202f; --warn:#f2a65e; --d0:#3a4752; --sel:#2c3947;
+    --bar:#121920; --on-bar:#e9eef2; --bar-muted:#93a1ae; --bar-hi:#232e3a; color-scheme:dark;
+    --s1:#16384f; --s2:#1f5a82; --s3:#2f7fb6; --s4:#3d98d4; --s5:#8ccaf2; --r1:#47340f; --r2:#7d5a18; --r3:#c98a2c; --r4:#f0c070;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0d1217; --panel:#151b22; --raise:#1a222b; --ink:#e4e9ee; --muted:#93a1ae; --line:#27313b; --line2:#3b4753;
+  --snow:#5ab9e8; --on-snow:#04202f; --warn:#f2a65e; --d0:#3a4752; --sel:#2c3947;
+  --bar:#121920; --on-bar:#e9eef2; --bar-muted:#93a1ae; --bar-hi:#232e3a; color-scheme:dark;
+  --s1:#16384f; --s2:#1f5a82; --s3:#2f7fb6; --s4:#3d98d4; --s5:#8ccaf2; --r1:#47340f; --r2:#7d5a18; --r3:#c98a2c; --r4:#f0c070;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.45 var(--body)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bar)}
+h1,h2,h3,h4{font-family:var(--body);font-weight:600;line-height:1.2;margin:0;text-wrap:balance}
+p{margin:0}
+a{color:var(--snow)}
+button,select,input{font-family:var(--body)}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--snow);outline-offset:2px}
+.wrap{max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.sub{color:var(--muted);font-size:14px;line-height:1.4}
+
+/* barre d'application */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bar);color:var(--on-bar);border-bottom:1px solid var(--bar-hi);transition:transform .22s ease}
+.top.hid{transform:translateY(-100%)}
+.hdr-off .thead{top:env(safe-area-inset-top,0px)}
+@media (prefers-reduced-motion:reduce){.top,.thead{transition:none}}
+.top .wrap{padding-block:4px 0;display:flex;flex-direction:column}
+.ttl{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:46px}
+.ttl>div:first-child{display:flex;flex-direction:column;min-width:0}
+h1{font-size:19px;font-weight:700;letter-spacing:.01em}
+.age{font-size:12.5px;line-height:1.35;color:var(--bar-muted)}
+.age.warn{align-self:flex-start;background:var(--d3);color:var(--on-d);border-radius:3px;padding:0 5px;font-weight:600}
+.acts{display:flex;gap:2px;flex:none;margin-right:-8px}
+.ib{width:42px;height:42px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;border:0;background:transparent;color:var(--on-bar);cursor:pointer;padding:0}
+.ib:hover,.ib[aria-current="page"]{background:var(--bar-hi)}
+.ib svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.ib.busy svg{animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.ib.busy svg{animation:none;opacity:.45}}
+.top a:focus-visible,.top button:focus-visible{outline-color:var(--on-bar);outline-offset:-2px}
+.tabs{display:flex}
+.tabs a{flex:1 1 0;display:flex;align-items:center;justify-content:center;min-height:42px;padding:0 6px;font:600 15px var(--body);color:var(--bar-muted);text-decoration:none;border-bottom:3px solid transparent;white-space:nowrap}
+.tabs a[aria-current="page"]{color:var(--on-bar);border-bottom-color:var(--on-bar)}
+@media (min-width:700px){.tabs{gap:8px}.tabs a{flex:0 0 auto;padding:0 14px}}
+main.wrap{padding-block:14px 56px;display:flex;flex-direction:column;gap:14px}
+.view{display:flex;flex-direction:column;gap:14px}
+.view[hidden],.filters[hidden],.note[hidden]{display:none}
+.note{background:var(--panel);border:1px solid var(--line2);border-radius:6px;padding:9px 12px;font-size:15px}
+.note.warn{border-color:var(--warn);color:var(--warn);font-weight:600}
+
+/* filtres */
+.filters{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;flex:1 1 260px;max-width:380px;background:var(--raise);border:1px solid var(--line2);border-radius:6px;padding:2px;gap:2px}
+.seg button{font:600 15px var(--body);color:var(--muted);background:none;border:0;border-radius:4px;min-height:38px;padding:0 8px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--sel);color:var(--ink);box-shadow:0 0 0 1px var(--line2)}
+.tog{display:flex;gap:0 18px;flex-wrap:wrap}
+.tog button{font:400 15.5px var(--body);min-height:42px;padding:0;border:0;background:none;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.tog i{width:18px;height:18px;border-radius:3px;border:1.5px solid var(--muted);background:var(--panel);display:inline-flex;align-items:center;justify-content:center;flex:none}
+.tog button[aria-pressed="true"] i{border-color:var(--snow);background:var(--snow)}
+.tog button[aria-pressed="true"] i::after{content:"";width:9px;height:5px;margin-top:-2px;border-left:2px solid var(--on-snow);border-bottom:2px solid var(--on-snow);transform:rotate(-45deg)}
+label.ctl{display:inline-flex;gap:8px;align-items:center;font-size:15px;min-height:42px;color:var(--muted)}
+select{font:15px var(--body);color:var(--ink);background:var(--panel);border:1px solid var(--line2);border-radius:6px;min-height:40px;padding:0 6px;max-width:100%}
+
+/* resume et classement */
+.verdict{display:flex;flex-direction:column;gap:4px}
+.verdict h2{font-size:21px;font-weight:700}
+.lead{font-size:16px;max-width:72ch}
+h2{font-size:21px;font-weight:700}
+.eyebrow{font:600 13.5px var(--body);color:var(--muted)}
+.tbar{display:flex;align-items:center;justify-content:space-between;gap:0 12px;flex-wrap:wrap}
+.tbar .cnt{font-size:14.5px;color:var(--muted)}
+.tbl{background:var(--panel);border:1px solid var(--line);border-radius:8px;--cols:38px minmax(0,1fr) 38px 52px 42px}
+.tbl ol{list-style:none;margin:0;padding:0}
+.trow{display:grid;grid-template-columns:var(--cols);gap:0 8px;align-items:center;padding:8px 12px}
+.thead{font:600 13px var(--body);color:var(--muted);background:var(--raise);border-bottom:1px solid var(--line);border-radius:8px 8px 0 0;padding-block:7px;position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--hdr,93px));z-index:2;transition:top .22s ease}
+.thead span{text-align:right}
+.thead span:nth-child(2){text-align:left}
+a.trow{color:var(--ink);text-decoration:none;border-top:1px solid var(--line);min-height:60px}
+.tbl li:first-child a.trow{border-top:0}
+.tbl li:last-child a.trow{border-radius:0 0 8px 8px}
+a.trow:hover{background:var(--raise)}
+a.trow:focus-visible{outline-offset:-2px}
+.dgc{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.dgc small{font:600 12px var(--body);color:var(--muted);white-space:nowrap}
+.dgc small.up{color:var(--warn)}
+.trow .nm{min-width:0}
+.trow .nm b{display:block;font-weight:600;font-size:16px;line-height:1.25;overflow-wrap:anywhere}
+.trow .nm small{display:block;font-size:13px;color:var(--muted);line-height:1.3}
+.trow .v{text-align:right;font-size:16.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.trow .v.z{color:var(--muted)}
+.trow .v.k{font-weight:700}
+.trow .f3{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.spark{display:flex;align-items:flex-end;gap:2px;height:14px}
+.spark i{display:block;width:6px;background:var(--snow);border-radius:1.5px 1.5px 0 0}
+.spark i.z{background:var(--line2);height:2px;border-radius:0}
+.xw{display:none}
+.dcell{align-items:center;justify-content:flex-end;gap:6px;text-align:right;font-variant-numeric:tabular-nums}
+.dcell b{display:block;font-weight:600;font-size:15px;line-height:1.2}
+.dcell b.z{font-weight:400;color:var(--muted)}
+.dcell small{display:block;font-size:12.5px;color:var(--muted);white-space:nowrap}
+.dcell .ico{width:22px;height:22px;flex:none}
+@media (min-width:880px){
+  .tbl{--cols:44px minmax(0,1.5fr) 44px 44px 60px repeat(3,minmax(0,1fr)) 48px 84px}
+  .tbl.nol{--cols:44px minmax(0,1.5fr) 44px 44px 60px repeat(3,minmax(0,1fr)) 48px}
+  .trow{gap:0 12px;padding-inline:14px}
+  .thead .xw,.v.xw{display:block}
+  .dcell.xw{display:flex}
+}
+.pill{display:inline-block;min-width:36px;text-align:center;font:700 14.5px/1.3 var(--body);border-radius:4px;padding:3px 6px;color:var(--on-d);background:var(--d0)}
+.pill.l0{color:var(--ink)}.pill.l1{background:var(--d1)}.pill.l2{background:var(--d2)}.pill.l3{background:var(--d3)}
+.pill.l4{background:var(--d4);color:var(--on-d-hi)}.pill.l5{background:var(--d5);color:var(--on-d-hi)}
+.meta{font-size:14px;color:var(--muted);line-height:1.35}
+.mp{color:var(--ink);font-weight:600}
+.dg{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.up{font-size:13px;font-weight:600;white-space:nowrap}
+.ico{width:26px;height:26px;color:var(--muted);fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ico.snow{color:var(--snow)}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0}
+.nums>div{min-width:0;display:flex;flex-direction:column;gap:1px}
+.nums dt{font:400 13.5px var(--body);color:var(--muted)}
+.nums dd{margin:0;font:700 27px/1.15 var(--body);font-variant-numeric:tabular-nums;white-space:nowrap}
+.nums dd small{font:400 14px var(--body);color:var(--muted);margin-left:3px}
+.nums span{font-size:13px;color:var(--muted);line-height:1.3}
+.risk{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center}
+.rose{width:42px;height:46px;flex:none}
+.rose path{stroke:var(--panel);stroke-width:1.2}
+.rose .off{fill:var(--line)}
+.rose .on{fill:var(--d0)}.rose .on.l1{fill:var(--d1)}.rose .on.l2{fill:var(--d2)}.rose .on.l3{fill:var(--d3)}.rose .on.l4{fill:var(--d4)}.rose .on.l5{fill:var(--d5)}
+.rose text{font:600 7px var(--body);fill:var(--muted);text-anchor:middle}
+.risk b{display:block;font-weight:600;line-height:1.3}
+.risk span{font-size:14px;color:var(--muted);line-height:1.35}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:13.5px;border:1px solid var(--line2);border-radius:4px;padding:2px 7px;color:var(--muted)}
+.tag b{color:var(--ink);font-weight:600}
+details summary{cursor:pointer;font-weight:600;color:var(--snow);min-height:44px;display:flex;align-items:center}
+details .dt{display:flex;flex-direction:column;gap:8px;font-size:15px;padding-bottom:4px}
+details h4,.card h4{font:600 14px var(--body);color:var(--muted);margin:8px 0 0}
+details ul,.card ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
+.more{font:600 15px var(--body);min-height:44px;border-radius:6px;border:1px solid var(--line2);background:var(--panel);color:var(--ink);cursor:pointer;width:100%}
+
+/* carte de Suisse */
+.map{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:8px}
+.map svg{display:block;width:100%;height:auto}
+.rg{stroke:var(--panel);stroke-width:.5;fill:var(--d0);fill-opacity:.6}
+.rg.l1{fill:var(--d1)}.rg.l2{fill:var(--d2)}.rg.l3{fill:var(--d3)}.rg.l4{fill:var(--d4)}.rg.l5{fill:var(--d5)}
+.cty{font:500 8.5px var(--body);fill:var(--ink);paint-order:stroke;stroke:var(--panel);stroke-width:2.4px;stroke-linejoin:round}
+.cdot{fill:var(--ink)}
+.dot{fill:var(--ink);fill-opacity:.6;stroke:var(--panel);stroke-width:.6}
+.ld{stroke:var(--ink);stroke-width:1.3}
+.mk{fill:var(--ink);stroke:var(--panel);stroke-width:2}
+.mkt{font:700 13px var(--body);fill:var(--bg);text-anchor:middle;dominant-baseline:central}
+.legend{display:flex;flex-wrap:wrap;gap:6px 10px;font-size:13.5px;color:var(--muted);align-items:center}
+
+/* avalanches, infos */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.card h3{font-size:17.5px}
+.card p,.card li{max-width:72ch}
+.card.alert{border-color:var(--d4);border-width:2px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px;align-items:start}
+.dist{display:flex;gap:2px;height:26px}
+.dist span{display:flex;align-items:center;padding-left:8px;border-radius:3px;font:700 14px var(--body);color:var(--on-d);background:var(--d0);min-width:0;overflow:hidden;white-space:nowrap}
+.dist .l0{color:var(--ink)}.dist .l1{background:var(--d1)}.dist .l2{background:var(--d2)}.dist .l3{background:var(--d3)}.dist .l4{background:var(--d4);color:var(--on-d-hi)}.dist .l5{background:var(--d5);color:var(--on-d-hi)}
+.lvl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;padding:10px 0;border-top:1px solid var(--line)}
+.lvl b{font-weight:600}
+.rows{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.rows li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:15px;max-width:none}
+.rows li:first-child{border-top:0}
+.rows small{display:block;color:var(--muted);font-size:13.5px}
+.stab{font:600 13px var(--body);border-radius:4px;padding:3px 6px;min-width:76px;text-align:center;background:var(--d0);color:var(--ink)}
+.stab.s1{background:var(--d1);color:var(--on-d)}.stab.s2{background:var(--d2);color:var(--on-d)}.stab.s3{background:var(--d3);color:var(--on-d)}
+.kv{display:flex;flex-wrap:wrap;gap:6px 8px;font-size:14px}
+.err{background:var(--panel);border:2px solid var(--d4);border-radius:8px;padding:14px 16px}
+
+/* recherche */
+.sbar{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;max-width:760px}
+@media (min-width:560px){.sbar{grid-template-columns:minmax(0,1fr) auto}}
+.sbar input{font:16px var(--body);min-height:46px;border-radius:6px;border:1px solid var(--line2);background:var(--panel);color:var(--ink);padding:0 12px;width:100%;-webkit-appearance:none;appearance:none}
+.sbar button{min-height:46px;border-radius:6px;border:1px solid var(--line2);background:var(--panel);color:var(--ink);font:600 15px var(--body);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 16px}
+.sbar button svg{width:20px;height:20px;fill:none;stroke:var(--snow);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sgroups{display:flex;flex-direction:column;gap:16px;max-width:760px}
+.grp{display:flex;flex-direction:column;gap:6px;min-width:0}
+.grp h3{font-size:15px;color:var(--muted)}
+.res{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.blk .res{background:none;border:0;border-radius:0;margin:-4px 0}
+.res a{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;min-height:54px;padding:7px 12px;color:var(--ink);text-decoration:none;border-top:1px solid var(--line)}
+.res a:focus-visible{outline-offset:-2px}
+.blk .res a{padding-inline:0}
+.res li:first-child a{border-top:0}
+.res b{display:block;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+.res small{display:block;color:var(--muted);font-size:13.5px;line-height:1.35}
+.res .alt{font:600 13px var(--body);border-radius:4px;padding:3px 6px;min-width:62px;text-align:center;background:var(--raise);border:1px solid var(--line);font-variant-numeric:tabular-nums;white-space:nowrap}
+.res .go{color:var(--muted);font-size:20px;line-height:1}
+
+/* fiche station ou lieu */
+.back{display:inline-flex;align-items:center;min-height:40px;font-weight:600;color:var(--snow);text-decoration:none}
+.shead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start}
+.shead h2{font-size:26px}
+.sgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}
+@media (min-width:900px){.sgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.sgrid .wide{grid-column:1/-1}}
+.blk{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.blk h3{font-size:17.5px}
+.nums.n4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.nums.n4 dd{font-size:25px}
+.c9{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:2px}
+.c9>div{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
+.c9 .plot{position:relative;height:92px;width:100%;border-bottom:1px solid var(--line2)}
+.c9 .plot i{position:absolute;bottom:0;left:50%;width:20px;margin-left:-10px;background:var(--snow);border-radius:4px 4px 0 0}
+.c9 .plot u{position:absolute;left:50%;width:2px;margin-left:-1px;background:var(--muted)}
+.c9 b{font:700 16px/1.2 var(--body);font-variant-numeric:tabular-nums}
+.c9 b.z{color:var(--muted);font-weight:400}
+.c9 span{font-size:13px;color:var(--muted);line-height:1.2}
+.evo{display:flex;gap:6px;flex-wrap:wrap}
+.evo>div{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px;border-radius:6px;border:1px solid var(--line);min-width:52px}
+.evo>div.now{border-color:var(--ink);border-width:2px}
+.evo>div.fut{border-style:dashed;border-color:var(--line2)}
+.evo span{font-size:12.5px;color:var(--muted)}
+.half{display:grid;grid-template-columns:auto auto 26px auto minmax(0,1fr);gap:6px 8px;align-items:center}
+.half .dl{font:600 14px var(--body);grid-row:span 2;align-self:start;padding-top:3px}
+.half .dl.one{grid-row:span 1}
+.half .jn{font-size:13.5px;color:var(--muted)}
+.half .tp{font-size:14.5px;font-variant-numeric:tabular-nums;text-align:right;min-width:34px}
+.half .ico{width:22px;height:22px}
+.hb{display:flex;align-items:center;gap:6px;min-width:0}
+.hb i{display:block;height:14px;background:var(--snow);border-radius:0 4px 4px 0;flex:none;min-width:2px}
+.hb i.rain{background:var(--r3)}
+.hb b{font:600 14.5px var(--body);white-space:nowrap;font-variant-numeric:tabular-nums}
+.hb b.z{color:var(--muted);font-weight:400}
+.half hr{grid-column:1/-1;border:0;border-top:1px solid var(--line);margin:2px 0;width:100%}
+.scroll{overflow-x:auto;margin:0 -14px;padding:0 14px 4px}
+table.ft{border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.ft th,.ft td{padding:5px 7px;text-align:center;white-space:nowrap;border-top:1px solid var(--line)}
+.ft thead th{border-top:0;font:600 13px var(--body);color:var(--muted)}
+.ft tbody th{position:sticky;left:-14px;background:var(--panel);text-align:left;font-weight:400;color:var(--muted);padding-left:14px;z-index:1}
+.ft td.d0,.ft th.d0{border-left:1px solid var(--line2)}
+.ft .ico{width:20px;height:20px;vertical-align:middle}
+.ft td b{font-weight:700}
+.ft td.hot{color:var(--warn);font-weight:600}
+.rdr{display:flex;flex-direction:column;gap:8px}
+.rdr canvas{display:block;width:100%;border-radius:6px;border:1px solid var(--line);background:var(--raise)}
+.rctl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center}
+.rctl button{min-width:74px;min-height:42px;border-radius:6px;border:1px solid var(--line2);background:var(--panel);color:var(--ink);font:600 15px var(--body);cursor:pointer}
+.rctl input{width:100%;min-height:42px;accent-color:var(--snow)}
+.rtime{font:600 17px var(--body)}
+.rleg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--muted);align-items:center}
+.rleg i{display:inline-block;width:14px;height:14px;border-radius:2px;vertical-align:-2px;margin-right:2px}
+.ropt{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center}
+.prof{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding-top:12px;border-top:1px solid var(--line)}
+.prof:first-of-type{border-top:0;padding-top:0}
+.prof .ph{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center}
+.prof .ph b{display:block;font-weight:600;line-height:1.25}
+.prof ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:15px}
+.thumb{display:block;width:100%;padding:0;border:1px solid var(--line2);border-radius:6px;overflow:hidden;background:var(--paper);cursor:zoom-in;position:relative}
+.thumb img{display:block;width:100%;height:230px;object-fit:cover;object-position:top}
+.thumb span{position:absolute;right:8px;bottom:8px;background:var(--ink);color:var(--bg);font:600 13.5px var(--body);padding:5px 10px;border-radius:4px}
+.lb{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column}
+.lb header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:calc(8px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line)}
+.lb header b{font:600 17px var(--body);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb button{min-height:42px;padding:0 14px;border-radius:6px;border:1px solid var(--line2);background:var(--panel);color:var(--ink);font:600 15px var(--body);cursor:pointer}
+.lb header span{display:flex;gap:8px;flex:none}
+.lb div{flex:1;min-height:0;overflow:auto;background:var(--paper);display:flex;align-items:flex-start;justify-content:center;padding-bottom:env(safe-area-inset-bottom,0px)}
+.lb img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;cursor:zoom-in}
+.lb.zoom div{display:block}
+.lb.zoom img{max-width:none;max-height:none;width:240%;cursor:zoom-out}
+.lb[hidden]{display:none}
+</style>
+<script>try{var t=localStorage.getItem('radar-neige-theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+
+<header class="top"><div class="wrap">
+  <div class="ttl"><div><h1>Radar neige</h1><span class="age" id="age"></span></div>
+    <div class="acts"><a class="ib" id="bsearch" href="#recherche" aria-label="Rechercher une station ou un lieu" title="Rechercher une station ou un lieu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20.5 20.5L16 16"/></svg></a><button type="button" class="ib" id="brefresh" aria-label="Actualiser les données" title="Actualiser les données"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4v6h-6"/><path d="M20.3 14.5A8.5 8.5 0 1 1 18.2 6L21 10"/></svg></button><button type="button" class="ib" id="btheme" aria-label="Changer de thème" title="Changer de thème"></button></div></div>
+  <nav class="tabs" aria-label="Vues">
+    <a href="#freeride" data-v="freeride">Freeride</a><a href="#radar" data-v="radar">Radar</a><a href="#avalanches" data-v="avalanches">Avalanches</a><a href="#infos" data-v="infos">Infos</a>
+  </nav>
+</div></header>
+<main class="wrap">
+  <p class="note" id="note" role="status" hidden></p>
+  <div class="filters" id="filters"></div>
+  <section class="view" id="v-freeride"><p class="sub">Chargement des données…</p></section>
+  <section class="view" id="v-radar" hidden></section>
+  <section class="view" id="v-station" hidden></section>
+  <section class="view" id="v-recherche" hidden></section>
+  <section class="view" id="v-avalanches" hidden></section>
+  <section class="view" id="v-infos" hidden></section>
+</main>
+<div class="lb" id="lb" hidden><header><b id="lbt"></b><span><button type="button" id="lbz">Agrandir</button><button type="button" id="lbx">Fermer</button></span></header><div><img id="lbi" alt="Profil de neige SLF"></div></div>
+<script id="cfg" type="application/json">{"resorts":{"anzere":{"n":"Anzère","c":"VS","mp":1,"t":2420},"blatten-belalp":{"n":"Belalp","c":"VS","mp":1,"t":3100},"eischoll":{"n":"Eischoll","c":"VS","mp":1,"t":2200},"arolla-espace-dent-blanche":{"n":"Arolla","c":"VS","mp":1,"t":3000},"evolene-espace-dent-blanche":{"n":"Evolène","c":"VS","mp":1,"t":2680},"la-forclaz-espace-dent-blanche":{"n":"La Forclaz (Hérens)","c":"VS","mp":1,"t":2200},"grimentz-zinal-anniviers":{"n":"Grimentz-Zinal","c":"VS","mp":1,"t":2900},"staldenried-gspon":{"n":"Gspon","c":"VS","mp":1,"t":2250},"jeizinen":{"n":"Jeizinen","c":"VS","mp":1,"t":2200,"b":1530},"lauchernalp-loetschental":{"n":"Lauchernalp","c":"VS","mp":1,"t":3111,"b":1420},"les-marecottes-la-creusaz":{"n":"Les Marécottes","c":"VS","mp":1,"t":2200},"leukerbad":{"n":"Loèche-les-Bains","c":"VS","mp":1,"t":2610},"buerchen-moosalpregion":{"n":"Moosalp (Bürchen)","c":"VS","mp":1,"t":2500},"nax-mont-noble":{"n":"Nax - Mont-Noble","c":"VS","mp":1,"t":2640},"ovronnaz":{"n":"Ovronnaz","c":"VS","mp":1,"t":2500},"rosswald":{"n":"Rosswald","c":"VS","mp":1,"t":2600},"saas-almagell":{"n":"Saas-Almagell","c":"VS","mp":1,"t":2400},"saas-fee":{"n":"Saas-Fee","c":"VS","mp":1,"t":3600},"st-luc-chandolin":{"n":"St-Luc / Chandolin","c":"VS","mp":1,"t":3000},"unterbaech-brandalp-ginals":{"n":"Unterbäch","c":"VS","mp":1,"t":2400},"vercorin":{"n":"Vercorin","c":"VS","mp":1,"t":2370},"visperterminen":{"n":"Visperterminen","c":"VS","mp":1,"t":2300},"verbier":{"n":"Verbier","c":"VS","mp":0,"t":3330},"nendaz-4-vallees":{"n":"Nendaz","c":"VS","mp":0,"t":3330},"thyon-4-vallees":{"n":"Thyon - Veysonnaz","c":"VS","mp":0,"t":2700},"zermatt-matterhorn":{"n":"Zermatt","c":"VS","mp":0,"t":3883},"crans-montana":{"n":"Crans-Montana","c":"VS","mp":0,"t":2927},"portes-du-soleil-champery-les-crosets-champoussin-morgins":{"n":"Portes du Soleil (CH)","c":"VS","mp":0,"t":2277},"aletsch-arena":{"n":"Aletsch Arena","c":"VS","mp":0,"t":2869},"graechen":{"n":"Grächen","c":"VS","mp":0,"t":2868},"la-fouly":{"n":"La Fouly","c":"VS","mp":0,"t":2200},"champex-lac":{"n":"Champex-Lac","c":"VS","mp":0,"t":2194},"les-diablerets-glacier-3000":{"n":"Glacier 3000","c":"VD","mp":1,"t":2971},"villars-gryon":{"n":"Villars - Gryon - Diablerets","c":"VD","mp":1,"t":2120},"les-mosses-les-mosses-lecherette":{"n":"Les Mosses - La Lécherette","c":"VD","mp":1,"t":1900},"leysin-les-mosses-lecherette":{"n":"Leysin","c":"VD","mp":1,"t":2200},"blonay-les-pleiades":{"n":"Les Pléiades","c":"VD","mp":1,"t":1360,"b":1200},"rochers-de-naye-caux":{"n":"Rochers-de-Naye","c":"VD","mp":1,"t":2042},"st-cergue":{"n":"Saint-Cergue","c":"VD","mp":1,"t":1170},"sainte-croix-les-rasses":{"n":"Sainte-Croix / Les Rasses","c":"VD","mp":1,"t":1583},"la-dole-jura-sur-leman":{"n":"La Dôle (Jura sur Léman)","c":"VD","mp":1,"t":1678},"charmey.ch":{"n":"Charmey","c":"FR","mp":1,"t":1630},"jaun-gastlosen":{"n":"Jaun","c":"FR","mp":1,"t":1570},"la-berra-la-roche":{"n":"La Berra","c":"FR","mp":1,"t":1719},"les-paccots-la-veveyse":{"n":"Les Paccots","c":"FR","mp":1,"t":1500},"moleson-s-gruyeres":{"n":"Moléson","c":"FR","mp":1,"t":2002},"rathvel-s-chatel-st-denis":{"n":"Rathvel","c":"FR","mp":1,"t":1496},"schwarzsee-fr":{"n":"Schwarzsee","c":"FR","mp":1,"t":1750},"les-bugnenets-savagnieres":{"n":"Bugnenets - Savagnières","c":"NE","mp":1,"t":1460},"neuchatel-le-paquier-cret-du-puy":{"n":"Crêt-du-Puy","c":"NE","mp":1,"t":1260,"b":1000},"val-de-travers-la-robella":{"n":"La Robella","c":"NE","mp":1,"t":1450},"tramelan":{"n":"Tramelan","c":"JB","mp":1,"t":1228},"pres-d-orvin-chasseral":{"n":"Prés-d'Orvin","c":"JB","mp":1,"t":1250},"ferienregion-gstaad":{"n":"Gstaad","c":"BE/VD","mp":1,"t":2156},"meiringen-hasliberg":{"n":"Meiringen-Hasliberg","c":"BE","mp":1,"t":2433},"brienz-axalp":{"n":"Axalp","c":"BE","mp":1,"t":2000},"beatenberg-niederhorn":{"n":"Niederhorn","c":"BE","mp":1,"t":1950},"oey-diemtigen-diemtigtal-wiriehorn":{"n":"Wiriehorn","c":"BE","mp":1,"t":1860},"bergbahnen-diemtigtal":{"n":"Grimmialp (Diemtigtal)","c":"BE","mp":1,"t":1870},"jaunpass-boltigen":{"n":"Jaunpass","c":"BE","mp":1,"t":1680},"kiental-ramslauenen":{"n":"Kiental","c":"BE","mp":1,"t":1500},"gurnigel-gantrisch":{"n":"Gantrisch Gurnigel","c":"BE","mp":1,"t":1590},"adelboden":{"n":"Adelboden","c":"BE","mp":0,"t":2362},"lenk-im-simmental":{"n":"Lenk","c":"BE","mp":0,"t":2100},"grindelwald-wengen":{"n":"Grindelwald - Wengen","c":"BE","mp":0,"t":2500},"muerren-schilthorn":{"n":"Mürren - Schilthorn","c":"BE","mp":0,"t":2970},"klewenalp-stockhuette":{"n":"Klewenalp-Stockhütte","c":"NW","mp":1,"t":1920},"melchsee-frutt":{"n":"Melchsee-Frutt","c":"OW","mp":1,"t":2255},"soerenberg":{"n":"Sörenberg","c":"LU","mp":1,"t":2350},"marbach-marbachegg-escholzmatt":{"n":"Marbachegg","c":"LU","mp":1,"t":1500},"sattel-hochstuckli":{"n":"Sattel-Hochstuckli","c":"SZ","mp":1,"t":1570},"engelberg-titlis":{"n":"Engelberg - Titlis","c":"OW","mp":0,"t":3020},"andermatt-andermatt-oberalp-sedrun":{"n":"Andermatt","c":"UR","mp":0,"t":2962},"laax-flims-laax-falera":{"n":"Laax","c":"GR","mp":0,"t":3018},"davos-klosters-parsenn":{"n":"Davos - Parsenn","c":"GR","mp":0,"t":2844},"arosa-lenzerheide":{"n":"Arosa - Lenzerheide","c":"GR","mp":0,"t":2865},"engadin-st.moritz":{"n":"St. Moritz","c":"GR","mp":0,"t":3057}},"region":{"anzere":"CH-4121","blatten-belalp":"CH-4214","eischoll":"CH-4221","arolla-espace-dent-blanche":"CH-4123","evolene-espace-dent-blanche":"CH-4122","la-forclaz-espace-dent-blanche":"CH-4123","grimentz-zinal-anniviers":"CH-4124","jeizinen":"CH-4215","staldenried-gspon":"CH-4221","lauchernalp-loetschental":"CH-4211","les-marecottes-la-creusaz":"CH-4111","leukerbad":"CH-4211","buerchen-moosalpregion":"CH-4221","nax-mont-noble":"CH-4122","ovronnaz":"CH-4114","rosswald":"CH-4231","saas-fee":"CH-4223","saas-almagell":"CH-4223","st-luc-chandolin":"CH-4124","unterbaech-brandalp-ginals":"CH-4221","vercorin":"CH-4122","visperterminen":"CH-4221","nendaz-4-vallees":"CH-4115","verbier":"CH-4115","thyon-4-vallees":"CH-4115","zermatt-matterhorn":"CH-4222","crans-montana":"CH-4121","portes-du-soleil-champery-les-crosets-champoussin-morgins":"CH-1312","aletsch-arena":"CH-4214","graechen":"CH-4221","la-fouly":"CH-4113","champex-lac":"CH-4113","les-diablerets-glacier-3000":"CH-1114","villars-gryon":"CH-1114","les-mosses-les-mosses-lecherette":"CH-1113","leysin-les-mosses-lecherette":"CH-1113","blonay-les-pleiades":"CH-1111","rochers-de-naye-caux":"CH-1111","st-cergue":"CH-8111","sainte-croix-les-rasses":"CH-8113","la-dole-jura-sur-leman":null,"charmey.ch":"CH-1121","jaun-gastlosen":"CH-1121","la-berra-la-roche":"CH-1122","les-paccots-la-veveyse":"CH-1111","moleson-s-gruyeres":"CH-1121","rathvel-s-chatel-st-denis":"CH-9111","schwarzsee-fr":"CH-1121","les-bugnenets-savagnieres":"CH-8211","neuchatel-le-paquier-cret-du-puy":"CH-8211","tramelan":"CH-8214","val-de-travers-la-robella":"CH-8114","pres-d-orvin-chasseral":"CH-8213","meiringen-hasliberg":"CH-1244","ferienregion-gstaad":"CH-1222","brienz-axalp":"CH-1241","beatenberg-niederhorn":"CH-1213","oey-diemtigen-diemtigtal-wiriehorn":"CH-1228","bergbahnen-diemtigtal":"CH-1221","jaunpass-boltigen":"CH-1121","kiental-ramslauenen":"CH-1231","gurnigel-gantrisch":"CH-1211","adelboden":"CH-1226","lenk-im-simmental":"CH-1224","grindelwald-wengen":"CH-1242","klewenalp-stockhuette":"CH-2124","muerren-schilthorn":"CH-1233","melchsee-frutt":"CH-2123","soerenberg":"CH-2121","marbach-marbachegg-escholzmatt":"CH-1212","sattel-hochstuckli":"CH-2131","engelberg-titlis":"CH-2122","andermatt-andermatt-oberalp-sedrun":"CH-2223","laax-flims-laax-falera":"CH-5124","davos-klosters-parsenn":"CH-5123","arosa-lenzerheide":"CH-5122","engadin-st.moritz":"CH-7114"},"fallback":{"anzere":[46.295,7.394],"blatten-belalp":[46.359,7.984],"eischoll":[46.294,7.783],"la-forclaz-espace-dent-blanche":[46.085,7.522],"arolla-espace-dent-blanche":[46.025,7.483],"evolene-espace-dent-blanche":[46.121,7.477],"grimentz-zinal-anniviers":[46.176,7.573],"staldenried-gspon":[46.225,7.902],"lauchernalp-loetschental":[46.402,7.778],"les-marecottes-la-creusaz":[46.111,7.006],"leukerbad":[46.38,7.626],"buerchen-moosalpregion":[46.281,7.818],"ovronnaz":[46.205,7.161],"nax-mont-noble":[46.231,7.43],"rosswald":[46.314,8.026],"saas-almagell":[46.092,7.958],"saas-fee":[46.106,7.928],"st-luc-chandolin":[46.22,7.603],"unterbaech-brandalp-ginals":[46.284,7.801],"vercorin":[46.254,7.534],"visperterminen":[46.259,7.904],"verbier":[46.094,7.234],"nendaz-4-vallees":[46.181,7.292],"thyon-4-vallees":[46.197,7.343],"zermatt-matterhorn":[46.02,7.748],"crans-montana":[46.313,7.486],"portes-du-soleil-champery-les-crosets-champoussin-morgins":[46.177,6.871],"aletsch-arena":[46.392,8.064],"graechen":[46.197,7.842],"champex-lac":[46.029,7.117],"la-fouly":[45.933,7.098],"les-diablerets-glacier-3000":[46.354,7.206],"villars-gryon":[46.299,7.054],"les-mosses-les-mosses-lecherette":[46.397,7.102],"leysin-les-mosses-lecherette":[46.346,7.016],"blonay-les-pleiades":[46.465,6.895],"rochers-de-naye-caux":[46.432,6.925],"st-cergue":[46.447,6.157],"sainte-croix-les-rasses":[46.822,6.501],"la-dole-jura-sur-leman":[46.48,6.057],"charmey.ch":[46.618,7.168],"jaun-gastlosen":[46.611,7.275],"la-berra-la-roche":[46.687,7.155],"moleson-s-gruyeres":[46.563,7.036],"les-paccots-la-veveyse":[46.53,6.907],"rathvel-s-chatel-st-denis":[46.529,6.878],"schwarzsee-fr":[46.671,7.29],"les-bugnenets-savagnieres":[47.127,7.006],"neuchatel-le-paquier-cret-du-puy":[47.093,6.982],"val-de-travers-la-robella":[46.886,6.551],"tramelan":[47.223,7.1],"pres-d-orvin-chasseral":[47.161,7.214],"ferienregion-gstaad":[46.468,7.282],"meiringen-hasliberg":[46.745,8.197],"brienz-axalp":[46.719,8.037],"oey-diemtigen-diemtigtal-wiriehorn":[46.613,7.534],"beatenberg-niederhorn":[46.692,7.786],"bergbahnen-diemtigtal":[46.66,7.579],"kiental-ramslauenen":[46.586,7.724],"jaunpass-boltigen":[46.591,7.338],"gurnigel-gantrisch":[46.812,7.48],"adelboden":[46.493,7.559],"lenk-im-simmental":[46.453,7.437],"grindelwald-wengen":[46.623,8.036],"muerren-schilthorn":[46.563,7.896],"klewenalp-stockhuette":[46.966,8.473],"melchsee-frutt":[46.803,8.279],"soerenberg":[46.821,8.034],"marbach-marbachegg-escholzmatt":[46.85,7.896],"sattel-hochstuckli":[47.079,8.636],"engelberg-titlis":[46.821,8.406],"andermatt-andermatt-oberalp-sedrun":[46.633,8.592],"laax-flims-laax-falera":[46.82,9.264],"davos-klosters-parsenn":[46.808,9.838],"arosa-lenzerheide":[46.784,9.679],"engadin-st.moritz":[46.483,9.833],"jeizinen":[46.328,7.722]},"alt":{"anzere":[1500,2420],"blatten-belalp":[1322,3100],"eischoll":[1230,2200],"la-forclaz-espace-dent-blanche":[1700,2200],"arolla-espace-dent-blanche":[2000,3000],"evolene-espace-dent-blanche":[1380,2680],"grimentz-zinal-anniviers":[1572,2900],"staldenried-gspon":[1154,2250],"lauchernalp-loetschental":[1420,3111],"les-marecottes-la-creusaz":[1100,2200],"leukerbad":[1411,2610],"buerchen-moosalpregion":[1480,2500],"ovronnaz":[1350,2500],"nax-mont-noble":[1300,2640],"rosswald":[1800,2600],"saas-almagell":[1670,2400],"saas-fee":[1800,3600],"st-luc-chandolin":[1650,3000],"unterbaech-brandalp-ginals":[1221,2400],"vercorin":[1330,2370],"visperterminen":[1340,2300],"verbier":[1500,3330],"nendaz-4-vallees":[1350,3330],"thyon-4-vallees":[1800,2700],"zermatt-matterhorn":[1620,3883],"crans-montana":[1500,2927],"portes-du-soleil-champery-les-crosets-champoussin-morgins":[1050,2277],"aletsch-arena":[1950,2869],"graechen":[1619,2868],"champex-lac":[1466,2194],"la-fouly":[1600,2200],"les-diablerets-glacier-3000":[1200,2971],"villars-gryon":[1250,2120],"les-mosses-les-mosses-lecherette":[1450,1900],"leysin-les-mosses-lecherette":[1263,2200],"blonay-les-pleiades":[1200,1360],"rochers-de-naye-caux":[1000,2042],"st-cergue":[1044,1170],"sainte-croix-les-rasses":[1200,1583],"la-dole-jura-sur-leman":[1228,1678],"charmey.ch":[900,1630],"jaun-gastlosen":[1050,1570],"la-berra-la-roche":[1040,1719],"moleson-s-gruyeres":[1100,2002],"les-paccots-la-veveyse":[1061,1500],"rathvel-s-chatel-st-denis":[1265,1496],"schwarzsee-fr":[1050,1750],"les-bugnenets-savagnieres":[1030,1460],"neuchatel-le-paquier-cret-du-puy":[1000,1260],"val-de-travers-la-robella":[800,1450],"tramelan":[925,1228],"pres-d-orvin-chasseral":[1000,1250],"ferienregion-gstaad":[1050,2156],"meiringen-hasliberg":[1175,2433],"brienz-axalp":[1400,2000],"oey-diemtigen-diemtigtal-wiriehorn":[1200,1860],"beatenberg-niederhorn":[1200,1950],"bergbahnen-diemtigtal":[1200,1870],"kiental-ramslauenen":[1000,1500],"jaunpass-boltigen":[850,1680],"gurnigel-gantrisch":[1340,1590],"adelboden":[1353,2362],"lenk-im-simmental":[1068,2100],"grindelwald-wengen":[1050,2500],"muerren-schilthorn":[1650,2970],"klewenalp-stockhuette":[1284,1920],"melchsee-frutt":[1920,2255],"soerenberg":[1166,2350],"marbach-marbachegg-escholzmatt":[884,1500],"sattel-hochstuckli":[790,1570],"engelberg-titlis":[1050,3020],"andermatt-andermatt-oberalp-sedrun":[1444,2962],"laax-flims-laax-falera":[1050,3018],"davos-klosters-parsenn":[1560,2844],"arosa-lenzerheide":[1800,2865],"engadin-st.moritz":[1822,3057],"jeizinen":[1530,2200]},"nos":["jeizinen"]}</script>
+<script>
+(function(){
+"use strict";
+var C=JSON.parse(document.getElementById('cfg').textContent), CFG=C.resorts, REGION=C.region, FB=C.fallback, ALT=C.alt||{}, NOS=C.nos||[];
+var $=function(s){return document.querySelector(s)};
+var get=function(f,mode){return fetch(f,{cache:mode||'no-cache'}).then(function(r){if(!r.ok)throw new Error(f+' '+r.status);return r.json()})};
+var SCHED=[[6,56],[11,56],[19,56]]; /* heures suisses de la collecte planifiee */
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
+var DL={low:1,moderate:2,considerable:3,high:4,very_high:5};
+var DN=['non évalué','faible','limité','marqué','fort','très fort'];
+var SUB={minus:'-',neutral:'=',plus:'+'};
+var PB={new_snow:'neige fraîche',wind_slab:'neige soufflée',persistent_weak_layers:'neige ancienne fragile',wet_snow:'neige mouillée',gliding_snow:'neige glissante',no_distinct_avalanche_problem:'pas de problème marqué',favourable_situation:'situation favorable'};
+var STB={STRONG:'bonne',MEDIUM:'moyenne',WEAK:'faible'}, STC={STRONG:'s1',MEDIUM:'s2',WEAK:'s3'};
+var SIZE={ONE:'petite (1)',TWO:'moyenne (2)',THREE:'grande (3)',FOUR:'très grande (4)',FIVE:'extrêmement grande (5)',UNKNOWN:'taille inconnue'};
+var TRIG={NATURAL:'spontanée',EXPLOSIVE:'déclenchée à l’explosif',PERSON:'déclenchée par une personne',UNKNOWN:'déclenchement inconnu'};
+var SKYT={sun:'ensoleillé',part:'éclaircies',cloud:'nuageux',fog:'brouillard ou stratus'};
+var SCOPES=[['VS','Valais'],['ROM','Romandie'],['CH','Suisse']];
+var ROM={VS:1,VD:1,FR:1,NE:1,JB:1,'BE/VD':1};
+var VIEWS=['freeride','radar','avalanches','infos'];
+var SORTS=[['score','neige fraîche + prévue'],['hn','tombée en 72 h'],['f3','prévue sur 3 jours'],['hs','neige au sol'],['dg','danger le plus bas']];
+var CITIES=[['Genève',46.204,6.143],['Lausanne',46.52,6.633],['Sion',46.233,7.36],['Berne',46.948,7.447],['Zurich',47.377,8.54],['Lugano',46.004,8.951],['Coire',46.85,9.53],['Bâle',47.56,7.59],['Martigny',46.102,7.073],['Brigue',46.317,7.988],['Fribourg',46.806,7.162],['Neuchâtel',46.99,6.93],['Lucerne',47.05,8.31]];
+var CH_CITIES={'Genève':1,'Sion':1,'Berne':1,'Zurich':1,'Lugano':1,'Coire':1,'Bâle':1};
+var CLOUD='<path d="M7 18.5h10a4 4 0 0 0 .7-7.94A5.5 5.5 0 0 0 7.1 11.6 3.5 3.5 0 0 0 7 18.5z"/>';
+var ICON={
+  sun:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M18.7 5.3L17 7M7 17l-1.7 1.7"/></svg>',
+  part:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.5" cy="8" r="3"/><path d="M8.5 2.2v1.5M2.7 8h1.5M4.4 3.9l1.1 1.1M12.6 3.9l-1.1 1.1"/><path d="M9 20h8.5a3.5 3.5 0 0 0 .6-6.95A4.8 4.8 0 0 0 9.2 13.9 3.1 3.1 0 0 0 9 20z"/></svg>',
+  cloud:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">'+CLOUD+'</svg>',
+  fog:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M6.5 12h13M4 16h14M8 20h10"/></svg>',
+  rain:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14.5h10a4 4 0 0 0 .7-7.94A5.5 5.5 0 0 0 7.1 7.6 3.5 3.5 0 0 0 7 14.5z"/><path d="M8.5 17.5l-1 3M12.5 17.5l-1 3M16.5 17.5l-1 3"/></svg>',
+  snow:'<svg class="ico snow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5v19M3.8 7.25l16.4 9.5M20.2 7.25L3.8 16.75M9.6 4.3L12 6.4l2.4-2.1M9.6 19.7L12 17.6l2.4 2.1M4.2 10.5l3-.9-.7-3.1M19.8 13.5l-3 .9.7 3.1M19.8 10.5l-3-.9.7-3.1M4.2 13.5l3 .9-.7 3.1"/></svg>'};
+
+ICON.moon='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.2A8 8 0 1 1 9.8 4a6.4 6.4 0 0 0 10.2 10.2z"/></svg>';
+var state={scope:'CH',mp:true,open:false,sort:'score'}, showAll=false, allProf=false, halfAll=false, cur='freeride', listY=0, radarOn=false;
+try{var sv=JSON.parse(localStorage.getItem('radar-neige-v3')||localStorage.getItem('radar-neige-v2')||'null');
+  if(sv){if(sv.scope)state.scope=sv.scope;state.mp=sv.mp!==false;state.open=sv.open===true;if(SORTS.some(function(x){return x[0]===sv.sort}))state.sort=sv.sort}}catch(e){}
+var save=function(){try{localStorage.setItem('radar-neige-v3',JSON.stringify(state))}catch(e){}};
+var S=null,M=null,MS=null,G=null,GB=null,ALL=[],GMAX=15;
+var LX=null,LXP=null,LXERR=false,LXC={},HERE=null,SQ='',CURO=null,placeTok=0,backY={},LOADED=0,busy=false,noteT=null;
+
+function lv03(y,x){var yp=(y-600000)/1e6,xp=(x-200000)/1e6;
+  var lon=(2.6779094+4.728982*yp+0.791484*yp*xp+0.1306*yp*xp*xp-0.0436*yp*yp*yp)*100/36;
+  var lat=(16.9023892+3.238272*xp-0.270978*yp*yp-0.002528*xp*xp-0.0447*yp*yp*xp-0.0140*xp*xp*xp)*100/36;
+  return [lat,lon]}
+function km(a,b,c,d){var r=Math.PI/180,x=(d-b)*r*Math.cos((a+c)/2*r),y=(c-a)*r;return Math.sqrt(x*x+y*y)*6371}
+function fmtDT(iso){if(!iso)return '?';var d=new Date(iso);return d.toLocaleString('fr-CH',{timeZone:'Europe/Zurich',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}
+function fmtD(d){return d.toLocaleDateString('fr-CH',{timeZone:'Europe/Zurich',day:'2-digit',month:'2-digit'})}
+function wd(d){return d.toLocaleDateString('fr-CH',{timeZone:'Europe/Zurich',weekday:'short'}).replace('.','')}
+function wdl(d){return d.toLocaleDateString('fr-CH',{timeZone:'Europe/Zurich',weekday:'long'})}
+function fmtRun(r){return r?fmtDT(r.slice(0,4)+'-'+r.slice(4,6)+'-'+r.slice(6,8)+'T'+r.slice(8,10)+':'+r.slice(10,12)+':00Z'):'?'}
+function fmtMm(v){return v<10?v.toFixed(1).replace('.',','):String(Math.round(v))}
+function cap(s){return s.charAt(0).toUpperCase()+s.slice(1)}
+function n(v){return v==null?'–':String(Math.round(v))}
+function sg(v){var r=Math.round(v);return r<0?'−'+(-r):String(r)}
+function today(){return new Date().toLocaleDateString('en-CA',{timeZone:'Europe/Zurich'})}
+function pl(k,w){return k+' '+w+(k>1?'s':'')}
+function hourOf(d){return +d.toLocaleString('en-GB',{timeZone:'Europe/Zurich',hour:'2-digit',hour12:false})}
+function chill(t,v){if(t==null)return null;if(v==null||v<5||t>10)return t;var p=Math.pow(v,0.16);return 13.12+0.6215*t-11.37*p+0.3965*t*p}
+function dirTxt(d){return d==null?'':['N','NE','E','SE','S','SO','O','NO'][Math.round(d/45)%8]}
+function byId(id){for(var i=0;i<ALL.length;i++)if(ALL[i].id===id)return ALL[i];return null}
+
+/* Previsions MeteoSuisse (meteosuisse.json). Par jour : [t min, t max, pictogramme, precip mm, precip q90, isotherme 0 min, max,
+   limite pluie-neige, neige haut cm, q10, q90, neige station cm, t min montagne, t max montagne, pictogramme montagne,
+   heures de soleil, vent moyen 7-17 h, rafale max, direction] */
+function skyOf(dt,sun,sym){
+  if(sun==null)return sym===1?'sun':(sym===2||sym===3||sym===26)?'part':(sym===27||sym===28)?'fog':'cloud';
+  var doy=Math.floor((dt-new Date(Date.UTC(dt.getUTCFullYear(),0,0)))/864e5),len=12.2-3.8*Math.cos(2*Math.PI*(doy+10)/365),f=sun/Math.max(4,len-1);
+  if((sym===27||sym===28)&&f<0.25)return 'fog';
+  return f>=0.6?'sun':f>=0.25?'part':'cloud'}
+function msDays(r,top,ctx){
+  if(!r||!r.d||!ctx||!ctx.days)return [];
+  var t0=today(),out=[];
+  ctx.days.forEach(function(day,i){var x=r.d[i];if(!x||day<t0||x[8]==null)return;
+    var st=x[8]||0,sb=x[11]||0,rr=x[3]||0,wet=rr>=0.5||st>=0.5,est=x[12]==null,dt=new Date(day+'T12:00:00Z'),sym=x[14]!=null?x[14]:x[2];
+    out.push({dt:dt,tn:x[0],tx:x[1],rr:rr,line:x[7],st:st,lo:x[9]||0,hi:x[10]||0,sb:sb,est:est,
+      ttn:est?(x[5]==null?null:(x[5]-top)*0.0065):x[12],ttx:est?(x[6]==null?null:(x[6]-top)*0.0065):x[13],
+      sun:x[15],wind:x[16],gust:x[17],sky:skyOf(dt,x[15],sym),
+      k:!wet?'dry':sb>=0.5?'snow':st>=0.5?'high':'rain'})});
+  return out}
+
+/* demi-journees : [neige haut, q10, q90, neige station, precip mm, probabilite, limite, t min, t max, vent, rafale, direction, nebulosite %, soleil h]
+   tranches de 3 h : [neige haut, precip mm, probabilite, limite, temperature, vent, rafale, nebulosite %, soleil min] */
+function msPer(o){
+  var r=o.ms;if(!r||!r.p||!o.ctx||!o.ctx.per)return [];
+  var t0=today(),yd=new Date(Date.now()-864e5).toLocaleDateString('en-CA',{timeZone:'Europe/Zurich'}),hr=hourOf(new Date()),out=[];
+  o.ctx.per.forEach(function(k,i){var x=r.p[i];if(!x)return;var day=k.slice(0,10),night=k.charAt(10)==='N';
+    if(day<t0&&!(night&&day===yd&&hr<6))return;
+    if(day===t0&&!night&&hr>=18)return;
+    var st=x[0]||0,rr=x[4]||0;
+    out.push({dt:new Date(day+'T12:00:00Z'),night:night,st:st,lo:x[1]||0,hi:x[2]||0,sb:x[3]||0,rr:rr,prob:x[5],line:x[6],tn:x[7],tx:x[8],wind:x[9],gust:x[10],wdir:x[11],cloud:x[12],sun:x[13],
+      k:st>=0.5?'snow':rr>=0.5?'rain':'dry'})});
+  return out}
+function msHours(o){
+  var r=o.ms;if(!r||!r.h||!o.ctx||!o.ctx.h0)return [];
+  var t0=Date.parse(o.ctx.h0),now=Date.now(),out=[];
+  r.h.forEach(function(x,j){var a=t0+j*3*36e5;if(a+3*36e5<=now)return;var d=new Date(a),h=hourOf(d),st=x[0]||0,rr=x[1]||0;
+    out.push({t:d,h:h,night:h<7||h>=18,st:st,rr:rr,prob:x[2],line:x[3],temp:x[4],wind:x[5],gust:x[6],cloud:x[7],k:st>=0.3?'snow':rr>=0.3?'rain':'dry'})});
+  return out}
+function pico(p){if(p.k==='snow')return 'snow';if(p.k==='rain')return 'rain';var c=p.cloud;if(c==null)return p.night?'moon':'sun';return c>=75?'cloud':c>=35?(p.night?'cloud':'part'):(p.night?'moon':'sun')}
+
+/* complete une station ou un lieu : mesures SLF proches, region de danger, previsions, profil le plus proche */
+function enrich(o,regId){
+  var reg=S.bulletin.regions, endDay=((S.bulletin.valid||{}).endTime||'').slice(0,10), top=o.top, target=o.base+0.7*(top-o.base);
+  var near=S.stations.map(function(s){var x=Object.assign({},s);x.km=km(o.lat,o.lon,s.lat,s.lon);return x}).filter(function(s){return s.km<=20}).sort(function(a,b){return a.km-b.km});
+  var sc=function(x){return x.km+(x.e<target?(target-x.e)/50:(x.e-target)/150)+(x.hn3==null?5:0)};
+  var pick=function(a){return a.slice().sort(function(x,y){return sc(x)-sc(y)})[0]||null};
+  var ref=pick(near.filter(function(s){return s.hn1!=null||s.hn3!=null}));
+  var hsRef=(ref&&ref.hs!=null)?ref:pick(near.filter(function(s){return s.hs!=null}));
+  var R=(regId&&reg[regId])||null, w=null, fc=null;
+  if(R&&R.w&&R.w.length){w=R.w.slice().sort(function(a,b){return a.e<b.e?-1:1})[R.w.length-1];
+    if(w.ns&&w.ns.length){var ns=w.ns.slice().sort(function(a,b){return a[0]-b[0]}),lo=ns[0],hi=ns[ns.length-1];
+      fc=top>=hi[0]?hi[1]:(top<=lo[0]?lo[1]:lo[1]+(hi[1]-lo[1])*(top-lo[0])/(hi[0]-lo[0]));fc=Math.round(fc)}}
+  var days=msDays(o.ms,top,o.ctx),f3=0;days.slice(0,3).forEach(function(d){f3+=d.st});
+  var hn3=ref?(ref.hn3!=null?ref.hn3:(ref.hn1||0)):0;
+  var lvl=R&&R.d?DL[R.d]:0, tom=null;
+  if(R&&R.ev){tom=R.ev.filter(function(e){return e[0]>endDay}).sort(function(a,b){return a[0]<b[0]?-1:1})[0]||null}
+  var pwl=!!(R&&R.p&&R.p.some(function(p){return p.t==='persistent_weak_layers'}));
+  var lab=o.place&&!R?'Hors des régions du bulletin d’avalanches':!lvl?'Trop peu de neige ou non évalué':lvl>=4?'Critique : hors-piste déconseillé':lvl===3?(pwl?'Fragile, couche faible profonde':'Délicat, choix prudent des pentes'):lvl===2?(pwl?'Localement fragile':'Plutôt stable, plaques locales'):'Généralement stable';
+  var pr=null;S.profiles.forEach(function(p){var d=km(o.lat,o.lon,p.lat,p.lon);if(d<=30&&(!pr||d<pr.km))pr={p:p,km:d}});
+  o.near=near;o.ref=ref;o.hsRef=hsRef;o.R=R;o.w=w;o.fc=fc;o.days=days;o.f3=days.length?Math.round(f3):null;o.hn3=hn3;o.score=Math.round(hn3+f3);
+  o.lvl=lvl;o.sub=R&&R.sub?SUB[R.sub]||'':'';o.tom=tom;o.pwl=pwl;o.lab=lab;o.pr=pr;
+  return o}
+function build(){
+  var rows=[];
+  M.resorts.forEach(function(r,ix){
+    var c=CFG[r.s];if(!c)return;
+    var ll=r.cy?lv03(r.cy,r.cx):FB[r.s];if(!ll)return;
+    var base=c.b||r.ab||1000, top=Math.max(c.t||0,r.at||0)||base+500;
+    rows.push(enrich({id:ix,s:r.s,name:c.n,canton:c.c,mp:!!c.mp,base:base,top:top,lat:ll[0],lon:ll[1],ms:MS&&MS.resorts?MS.resorts[r.s]:null,ctx:MS,m:r},REGION[r.s]));
+  });
+  return rows}
+/* region du bulletin qui contient un point (contours simplifies de regions.json) */
+function regionAt(lat,lon){
+  if(!G)return null;var ids=Object.keys(G);
+  for(var a=0;a<ids.length;a++){var rings=G[ids[a]],ins=false;
+    for(var b=0;b<rings.length;b++){var r=rings[b];
+      for(var i=0,j=r.length-2;i<r.length;j=i,i+=2){var xi=r[i],yi=r[i+1],xj=r[j],yj=r[j+1];
+        if((yi>lat)!==(yj>lat)&&lon<(xj-xi)*(lat-yi)/(yj-yi)+xi)ins=!ins}}
+    if(ins)return ids[a]}
+  return null}
+
+function inScope(o,sc){return sc==='CH'||(sc==='VS'?o.canton==='VS':!!ROM[o.canton])}
+function current(){return ALL.filter(function(o){return inScope(o,state.scope)&&(!state.mp||o.mp)&&(!state.open||M.none||o.m.lifts>0)})}
+function hsOf(o){return (o.hsRef&&o.hsRef.hs)||0}
+function sorter(k){return function(a,b){
+  if(k==='hn')return b.hn3-a.hn3||(b.f3||0)-(a.f3||0)||hsOf(b)-hsOf(a);
+  if(k==='f3')return (b.f3||0)-(a.f3||0)||b.hn3-a.hn3||hsOf(b)-hsOf(a);
+  if(k==='hs')return hsOf(b)-hsOf(a)||b.score-a.score;
+  if(k==='dg')return a.lvl-b.lvl||b.score-a.score||hsOf(b)-hsOf(a);
+  return b.score-a.score||(b.f3||0)-(a.f3||0)||hsOf(b)-hsOf(a)}}
+function pill(l,s){return '<span class="pill l'+l+'" title="Degré de danger '+DN[l]+'">'+(l?l+(l<5?s:''):'–')+'</span>'}
+function tomTxt(o){if(!o.tom||!DL[o.tom[1]])return '';var t=DL[o.tom[1]],s=SUB[o.tom[2]]||'';if(t===o.lvl&&s===o.sub)return '';
+  return '<span class="up">'+(t>o.lvl?'↗':t<o.lvl?'↘':'→')+' '+t+s+' le '+o.tom[0].slice(8,10)+'.'+o.tom[0].slice(5,7)+'</span>'}
+function probs(o){if(!o.R||!o.R.p||!o.R.p.length)return '';var seen={};
+  return o.R.p.filter(function(p){if(seen[p.t])return false;seen[p.t]=1;return true}).map(function(p){return (PB[p.t]||p.t)+(p.lo?' dès '+p.lo+' m':p.hi?' sous '+p.hi+' m':'')}).join(' · ')}
+function meta(o){if(o.place)return esc(o.kind)+' · '+o.top+' m · prévisions MétéoSuisse';return o.canton+' · '+o.base+'–'+o.top+' m'+(o.mp?' · <span class="mp">Magic Pass</span>':'')}
+function until(){var e=(S.bulletin.valid||{}).endTime;return e?'d’ici le '+fmtDT(e):'aujourd’hui'}
+function scopeName(){return SCOPES.filter(function(x){return x[0]===state.scope})[0][1]}
+function rose(a,lvl){var D=['N','NE','E','SE','S','SW','W','NW'],r=17,s='<svg class="rose" viewBox="-20 -25 40 44" role="img" aria-label="Expositions concernées : '+(a.length?a.join(', '):'non précisées')+'"><title>Expositions concernées : '+(a.length?a.join(', '):'non précisées')+'</title>';
+  D.forEach(function(d,i){var a0=(i*45-112.5)*Math.PI/180,a1=(i*45-67.5)*Math.PI/180;
+    s+='<path class="'+(a.indexOf(d)>=0?'on l'+lvl:'off')+'" d="M0 0L'+(r*Math.cos(a0)).toFixed(1)+' '+(r*Math.sin(a0)).toFixed(1)+'A'+r+' '+r+' 0 0 1 '+(r*Math.cos(a1)).toFixed(1)+' '+(r*Math.sin(a1)).toFixed(1)+'Z"/>'});
+  return s+'<text x="0" y="-19">N</text></svg>'}
+
+/* ---------- vue freeride ---------- */
+function nextSnow(list){var b=null;list.forEach(function(o){o.days.forEach(function(d,i){if(d.st>=1&&(!b||i<b.i||(i===b.i&&d.st>b.st)))b={i:i,st:d.st,dt:d.dt,name:o.name}})});return b}
+function verdict(list){
+  var best=list.slice().sort(sorter('score'))[0],t,l;
+  if(!best){t='Aucune station dans cette sélection';l='Élargir le périmètre ou retirer un filtre.'}
+  else{var d2=best.days[2]?best.days[2].dt:null,by=d2?' d’ici '+wdl(d2)+' soir':' sur 3 jours';
+    if(best.score>=5){t=best.name+' en tête';
+      l=(best.hn3>=0.5?n(best.hn3)+' cm tombés en 72 h':'Rien de tombé en 72 h')+', '+(best.f3?'+'+best.f3+' cm prévus'+by:'rien de prévu'+by)+'. Danger d’avalanche '+(best.lvl?best.lvl+best.sub+' ('+DN[best.lvl]+')':'non évalué')+'.'}
+    else{var nx=nextSnow(list);
+      t=best.score>0?'Très peu de neige fraîche':'Pas de neige fraîche en vue';
+      l=(best.score>0?'Au mieux '+best.score+' cm cumulés à '+best.name+' (tombés en 72 h et prévus'+by+'). ':'Rien de mesuré sur 72 h et rien de prévu'+by+'. ')
+        +(nx?(nx.i<3?'':'Prochaine neige possible '+wdl(nx.dt)+' '+fmtD(nx.dt)+' : environ '+n(nx.st)+' cm à '+nx.name+'.'):'Aucune chute prévue sur 9 jours.')}}
+  return '<div class="verdict"><h2>'+esc(t)+'</h2><p class="lead">'+esc(l)+'</p></div>'}
+function dayTitle(d){return wdl(d.dt)+' '+fmtD(d.dt)+' : '+(d.st>=0.5?'neige ≈ '+n(d.st)+' cm en haut ('+n(d.lo)+' à '+n(d.hi)+')':d.k==='rain'?'pluie jusqu’en haut':SKYT[d.sky])+(d.sun!=null?', '+fmtMm(d.sun)+' h de soleil':'')+(d.gust!=null?', rafales '+d.gust+' km/h':'')}
+function opening(m){if(!m.season)return '';var a=m.season.split('-')[0].split('.');if(a.length<3)return '';return a[2]+'-'+a[1]+'-'+a[0]>today()?', ouverture le '+a[0]+'.'+a[1]:''}
+function tags(o){var t=[],m=o.m;
+  if(m.lifts!=null)t.push(m.lifts>0?'<span class="tag"><b>'+m.lifts+'</b> '+(m.lifts>1?'installations ouvertes':'installation ouverte')+'</span>':'<span class="tag">Installations fermées'+opening(m)+'</span>');
+  if(o.pr)t.push('<span class="tag">Profil de neige à '+o.pr.km.toFixed(0)+' km : stabilité <b>'+(STB[o.pr.p.st]||'sans test')+'</b></span>');
+  return t.length?'<div class="tags">'+t.join('')+'</div>':''}
+function trend(o){
+  if(!o.tom||!DL[o.tom[1]])return '';var t=DL[o.tom[1]];if(t===o.lvl)return '';
+  return '<small class="'+(t>o.lvl?'up':'')+'" title="Degré '+t+' annoncé pour le '+o.tom[0].slice(8,10)+'.'+o.tom[0].slice(5,7)+'">'+(t>o.lvl?'↗':'↘')+' '+t+'</small>'}
+function vcell(v,lab,sign,wide,plain){return '<span class="v'+(wide?' xw':'')+(v==null||v===0?' z':'')+(v>=5&&!plain?' k':'')+'" title="'+lab+'">'+(v==null?'–':(sign&&v>0?'+':'')+v)+'</span>'}
+function dcell(d){
+  if(!d)return '<span class="xw dcell"></span>';
+  var kind=d.k==='snow'||d.k==='high'?'snow':d.k==='rain'?'rain':d.sky;
+  return '<span class="xw dcell" title="'+esc(dayTitle(d))+'"><span><b'+(d.st>=0.5?'':' class="z"')+'>'+(d.st>=0.5?Math.max(1,Math.round(d.st))+' cm':d.k==='rain'?'pluie':'0 cm')+'</b><small>'+(d.ttx==null?'':(d.est?'≈ ':'')+sg(d.ttn)+' / '+sg(d.ttx)+'°')+'</small></span>'+ICON[kind]+'</span>'}
+function row(o){
+  var d3=o.days.slice(0,3),hn=o.ref?Math.round(o.hn3):null,h1=o.ref&&o.ref.hn1!=null?Math.round(o.ref.hn1):null,hs=o.hsRef?Math.round(o.hsRef.hs):null,m=o.m;
+  var sp=d3.some(function(d){return d.st>=0.5})?'<span class="spark" aria-hidden="true">'+d3.map(function(d){return d.st>=0.5?'<i style="height:'+Math.max(3,Math.round(14*Math.min(1,d.st/GMAX)))+'px"></i>':'<i class="z"></i>'}).join('')+'</span>':'';
+  var lab=o.name+' : danger '+(o.lvl?o.lvl+o.sub:'non évalué')+', '+(hn==null?'pas de mesure':hn+' cm tombés en 72 h')+', '+(o.f3==null?'pas de prévision':o.f3+' cm prévus sur 3 jours')+(hs==null?'':', '+hs+' cm au sol');
+  return '<li><a class="trow" href="#s-'+o.id+'" aria-label="'+esc(lab)+'"><span class="dgc">'+pill(o.lvl,o.sub)+trend(o)+'</span>'
+    +'<span class="nm"><b>'+esc(o.name)+'</b><small>'+esc(o.canton)+' · '+o.base+'–'+o.top+' m'+(o.mp&&!state.mp?' · Magic Pass':'')+'</small></span>'
+    +vcell(h1,'Tombée en 24 h',false,true)+vcell(hn,'Tombée en 72 h')+'<span class="f3">'+vcell(o.f3,'Prévue sur 3 jours',true)+sp+'</span>'
+    +dcell(d3[0])+dcell(d3[1])+dcell(d3[2])+vcell(hs,'Neige au sol',false,false,true)
+    +(M.none?'':'<span class="v xw'+(m.lifts>0?'':' z')+'" title="Installations ouvertes">'+(m.lifts==null?'–':m.lifts>0?m.lifts+' ouv.':'fermé')+'</span>')+'</a></li>'}
+var RBT={1:'rupture en découpant le bloc',2:'rupture en montant sur le bloc',3:'rupture à la flexion des genoux',4:'rupture au premier saut',5:'rupture au 2e ou 3e saut',6:'rupture en sautant sans les skis',7:'pas de rupture'};
+function testTxt(t,hs){
+  var m=/^(RB|ECTP|ECTN|ECTX|ECT|CTN|CT)(\d*)(?:@([\d.]+)cm)?$/.exec(t);if(!m)return 'Test '+esc(t)+'.';
+  var k=m[1],v=m[2]?+m[2]:null,at=m[3]!=null?+m[3]:null;
+  var w=at==null?'':at<1?', au niveau du sol':', à '+n(at)+' cm du sol'+(hs&&hs>at?' ('+Math.round(hs-at)+' cm sous la surface)':'');
+  if(k==='RB'&&v)return '<b>Bloc glissant RB'+v+'</b> : '+(RBT[v]||'niveau '+v)+w+'. '+(v<=3?'Résultat défavorable.':v<=5?'Résultat intermédiaire.':'Résultat favorable.');
+  if(k==='ECTP')return '<b>Colonne étendue ECTP'+(v||'')+'</b> : la rupture se propage dans toute la colonne'+(v?' au '+v+'e coup':'')+w+'. Signe défavorable, surtout avant le 22e coup.';
+  if(k==='ECTN')return '<b>Colonne étendue ECTN'+(v||'')+'</b> : rupture'+(v?' au '+v+'e coup':'')+' sans propagation'+w+'. Signe plutôt favorable.';
+  if(k==='ECTX')return '<b>Colonne étendue ECTX</b> : aucune rupture en 30 coups. Signe favorable.';
+  if(k==='CT'&&v)return '<b>Test de compression CT'+v+'</b> : rupture au '+v+'e coup'+w+' ('+(v<=10?'facile':v<=20?'modérée':'difficile')+').';
+  if(k==='CTN')return '<b>Test de compression CTN</b> : pas de rupture.';
+  return 'Test '+esc(t)+'.'}
+function secSnow(o){
+  var later=0;o.days.slice(3).forEach(function(d){later+=d.st});
+  var h='<section class="blk"><h3>Neige</h3><dl class="nums n4">'
+    +'<div><dt>24 h</dt><dd>'+(o.ref&&o.ref.hn1!=null?n(o.ref.hn1)+'<small>cm</small>':'–')+'</dd><span>mesuré</span></div>'
+    +'<div><dt>72 h</dt><dd>'+(o.ref?n(o.hn3)+'<small>cm</small>':'–')+'</dd><span>mesuré</span></div>'
+    +'<div><dt>3 jours</dt><dd>'+(o.f3!=null?(o.f3>0?'+':'')+o.f3+'<small>cm</small>':'–')+'</dd><span>prévu</span></div>'
+    +'<div><dt>J4 à J9</dt><dd>'+(o.days.length>3?(later>=0.5?'+':'')+Math.round(later)+'<small>cm</small>':'–')+'</dd><span>prévu</span></div></dl>';
+  h+='<p class="sub">'+(o.ref?'Mesures : '+esc(o.ref.l)+', '+o.ref.e+' m, à '+o.ref.km.toFixed(0)+' km'+(o.ref.hn7!=null?' · 7 jours : '+n(o.ref.hn7)+' cm':''):'Pas de station de mesure à moins de 20 km')+(o.hsRef?' · au sol : '+n(o.hsRef.hs)+' cm à '+o.hsRef.e+' m':'')+(o.fc!=null?' · bulletin SLF '+until()+' : '+(o.fc>0?'+':'')+o.fc+' cm':'')+'.</p>';
+  if(o.days.length){var mx=10;o.days.forEach(function(d){mx=Math.max(mx,d.hi,d.st)});
+    h+='<div class="c9" role="img" aria-label="Neige prévue par jour sur 9 jours">'+o.days.map(function(d){var H=92,hb=Math.round(H*d.st/mx),lo=Math.round(H*d.lo/mx),hi=Math.round(H*d.hi/mx);
+      return '<div title="'+esc(dayTitle(d))+'"><div class="plot">'+(hi-lo>=2?'<u style="bottom:'+lo+'px;height:'+(hi-lo)+'px"></u>':'')+(d.st>=0.5?'<i style="height:'+Math.max(3,hb)+'px"></i>':'')+'</div><b'+(d.st>=0.5?'':' class="z"')+'>'+(d.st>=0.5?Math.max(1,Math.round(d.st)):'0')+'</b><span>'+wd(d.dt)+'</span></div>'}).join('')+'</div>';
+    h+='<p class="sub">Centimètres prévus par jour à '+o.top+' m. Trait fin : fourchette entre scénario bas et scénario haut.</p>'}
+  return h+'</section>'}
+function secDanger(o){
+  var R=o.R,T=S.bulletin.texts,p0=R&&R.p&&R.p[0],h='<section class="blk"><h3>Danger d’avalanche</h3>';
+  h+='<div class="risk">'+rose(p0?p0.a:[],o.lvl)+'<div><b>'+(o.lvl?'Degré '+o.lvl+o.sub+' ('+DN[o.lvl]+') · ':'')+o.lab+'</b><span>'+(probs(o)?esc(cap(probs(o))):'Pas de degré de danger publié pour cette région')+'</span></div></div>';
+  if(R&&R.ev&&R.ev.length){var end=((S.bulletin.valid||{}).endTime||'').slice(0,10);
+    h+='<div><p class="eyebrow">Évolution</p><div class="evo">'+R.ev.slice().sort(function(a,b){return a[0]<b[0]?-1:1}).map(function(e){var l=DL[e[1]]||0,dt=new Date(e[0]+'T12:00:00Z'),fut=e[0]>end;
+      return '<div class="'+(fut?'fut':e[0]===end?'now':'')+'"><span>'+wd(dt)+' '+e[0].slice(8,10)+'</span>'+pill(l,SUB[e[2]]||'')+'<span>'+(fut?'prévu':e[0]===end?'en cours':'passé')+'</span></div>'}).join('')+'</div></div>'}
+  if(R&&R.td)R.td.forEach(function(i){if(T[i])h+='<p><b>Tendance.</b> '+esc(T[i])+'</p>'});
+  if(R&&R.d){h+='<details><summary>Lire le bulletin : '+esc(R.n)+'</summary><div class="dt">';var done={};
+    R.p.forEach(function(p){var z=T[p.z]||'',c=T[p.c]||'';if(z&&!done[z]){done[z]=1;h+='<p><b>'+esc(z)+'</b></p>'}if(c&&!done[c]){done[c]=1;h+='<p>'+esc(c)+'</p>'}});
+    if(T[R.sp])h+='<p><b>Manteau neigeux.</b> '+esc(T[R.sp])+'</p>';
+    if(R.w&&R.w.length)h+='<h4>Neige et météo du bulletin</h4><ul>'+R.w.slice().sort(function(a,b){return a.e<b.e?1:-1}).map(function(w){return '<li>Jusqu’au '+fmtDT(w.e)+' : '+(w.ns||[]).map(function(x){return x[1]+' cm à '+x[0]+' m'}).join(', ')+(w.sl?' · limite pluie-neige '+w.sl[0]+'–'+w.sl[1]+' m':'')+(w.wind?' · vent '+w.wind[0]+' km/h '+w.wind[1]:'')+'</li>'}).join('')+'</ul>';
+    h+='</div></details>'}
+  return h+'</section>'}
+function secHalf(o,per){
+  if(!per.length)return '';
+  var mx=5,last='';per.forEach(function(p){mx=Math.max(mx,p.st,p.k==='rain'?p.rr:0)});
+  var h='<section class="blk"><h3>Jour et nuit</h3><div class="half">',list=per.slice(0,halfAll?per.length:10);
+  list.forEach(function(p,i){var dk=fmtD(p.dt),first=dk!==last,nx=list[i+1],two=first&&nx&&fmtD(nx.dt)===dk,t=p.night?p.tn:p.tx,bar='',lab;last=dk;
+    if(first&&i)h+='<hr>';
+    if(first)h+='<span class="dl'+(two?'':' one')+'">'+wd(p.dt)+' '+dk.slice(0,2)+'</span>';
+    if(p.k==='snow'){bar='<i style="width:'+Math.max(2,Math.round(60*p.st/mx))+'%"></i>';lab='<b>'+(p.hi>=p.lo+1?n(p.lo)+'–'+n(p.hi):Math.max(1,Math.round(p.st)))+' cm</b>'}
+    else if(p.k==='rain'){bar='<i class="rain" style="width:'+Math.max(2,Math.round(60*p.rr/mx))+'%"></i>';lab='<b>pluie '+fmtMm(p.rr)+' mm</b>'}
+    else lab='<b class="z">'+(p.hi>=1?'0–'+n(p.hi)+' cm':'0 cm')+'</b>';
+    h+='<span class="jn">'+(p.night?'Nuit':'Jour')+'</span>'+ICON[pico(p)]+'<span class="tp">'+(t==null?'':sg(t)+'°')+'</span><span class="hb">'+bar+lab+'</span>'});
+  h+='</div>';
+  if(!halfAll&&per.length>10)h+='<button type="button" class="more" id="halfall">Afficher les jours suivants</button>';
+  return h+'<p class="sub">'+(o.place?'Neige prévue à '+o.top+' m':'Neige prévue en haut du domaine')+' par demi-journée (jour 6 h–18 h, nuit 18 h–6 h), avec la fourchette basse–haute. Température'+(o.place?'':' en haut')+' : maximum le jour, minimum la nuit.</p></section>'}
+function ftable(cols,head,rows){
+  var h='<div class="scroll"><table class="ft"><thead><tr><th></th>'+cols.map(function(x,i){return '<th'+(x.d0?' class="d0"':'')+'>'+head(x,i)+'</th>'}).join('')+'</tr></thead><tbody>';
+  rows.forEach(function(r){h+='<tr><th>'+r[0]+'</th>'+cols.map(function(x){var c=(x.d0?'d0 ':'')+(r[2]&&r[2](x)?'hot':'');return '<td'+(c?' class="'+c.trim()+'"':'')+'>'+r[1](x)+'</td>'}).join('')+'</tr>'});
+  return h+'</tbody></table></div>'}
+function secHours(o,hrs){
+  if(!hrs.length)return '';
+  hrs.forEach(function(x,i){x.d0=i>0&&x.h<3});
+  return '<section class="blk wide"><h3>Les 72 prochaines heures</h3>'+ftable(hrs,function(x,i){return (i===0||x.d0?wd(x.t)+' ':'')+x.h+' h'},[
+    ['Temps',function(x){return ICON[pico(x)]}],
+    ['Neige',function(x){return x.k==='snow'?'<b>'+fmtMm(x.st)+' cm</b>':x.k==='rain'?'pluie':'–'}],
+    ['Proba.',function(x){return x.prob==null?'':x.prob+' %'}],
+    ['Temp.',function(x){return x.temp==null?'':sg(x.temp)+'°'}],
+    ['Vent',function(x){return x.wind==null?'':x.wind}],
+    ['Rafales',function(x){return x.gust==null?'':x.gust},function(x){return x.gust>=50}],
+    ['Limite',function(x){return x.rr>=0.3&&x.line!=null?x.line+' m':'–'}]])
+    +'<p class="sub">Par tranche de 3 heures, à '+o.top+' m : neige en cm, vent et rafales en km/h, limite pluie-neige. Faire défiler vers la droite.</p></section>'}
+function secTable(o,per){
+  if(!per.length)return '';
+  per.forEach(function(p,i){p.d0=i>0&&!p.night});
+  var rows=[
+    [o.place?'Neige':'Neige haut',function(p){return p.st>=0.5?'<b>'+Math.max(1,Math.round(p.st))+' cm</b>':'0'}],
+    ['Fourchette',function(p){return p.hi>=1?n(p.lo)+'–'+n(p.hi)+' cm':'–'}],
+    ['Station',function(p){return p.sb>=0.5?n(p.sb)+' cm':'0'}],
+    ['Limite',function(p){return p.line==null?'':p.line+' m'}],
+    ['Proba.',function(p){return p.prob==null?'':p.prob+' %'}],
+    ['Précip.',function(p){return p.rr>=0.1?fmtMm(p.rr)+' mm':'0'}],
+    ['Temps',function(p){return ICON[pico(p)]}],
+    [o.place?'Temp.':'T° haut',function(p){return p.tn==null?'':sg(p.tn)+' / '+sg(p.tx)+'°'}],
+    ['Ressenti',function(p){var c=chill(p.tn,p.wind);return c==null?'':sg(c)+'°'}],
+    ['Vent',function(p){return p.wind==null?'':p.wind+' '+dirTxt(p.wdir)}],
+    ['Rafales',function(p){return p.gust==null?'':p.gust},function(p){return p.gust>=50}],
+    ['Nuages',function(p){return p.cloud==null?'':p.cloud+' %'}],
+    ['Soleil',function(p){return p.night||p.sun==null?'–':fmtMm(p.sun)+' h'}]];
+  if(o.place)rows.splice(2,1);
+  return '<section class="blk wide"><h3>Prévision détaillée sur 9 jours</h3>'+ftable(per,function(p){return wd(p.dt)+' '+fmtD(p.dt).slice(0,2)+'<br>'+(p.night?'nuit':'jour')},rows)
+    +'<p class="sub">'+(o.place?'Neige à '+o.top+' m':'Neige en haut et en station')+', fourchette basse–haute, limite pluie-neige, vent et rafales en km/h. Calcul MétéoSuisse du '+fmtRun(o.ctx.run)+'. '
+    +(o.place?'Point de prévision : '+esc(o.name)+' ('+o.top+' m).':(o.ms&&o.ms.t?'Point de montagne : '+esc(o.ms.t[0])+' ('+o.ms.t[1]+' m).':'Pas de point de prévision en montagne à proximité : températures estimées d’après l’isotherme 0 °C.')+' Neige estimée à '+o.top+' m et '+o.base+' m.')+'</p></section>'}
+function profCard(x){
+  var p=x.p,bits=[],li=[];
+  if(p.alt)bits.push(p.alt+' m');if(p.expo)bits.push('exposition '+p.expo);if(p.incl)bits.push('pente '+p.incl+'°');if(p.hs!=null)bits.push('neige '+n(p.hs)+' cm');
+  var h='<div class="prof"><div class="ph"><span class="stab '+(STC[p.st]||'')+'">'+(STB[p.st]||'sans test')+'</span><div><b>'+esc(p.lieu||'Profil de neige')+' · à '+x.km.toFixed(0)+' km</b><span class="sub">'+fmtDT(p.d)+(bits.length?' · '+bits.join(' · '):'')+'</span></div></div>';
+  if(p.st)li.push('Stabilité évaluée par le SLF : <b>'+STB[p.st]+'</b>.');
+  (p.tests||[]).forEach(function(t){li.push(testTxt(t,p.hs))});
+  if(!(p.tests&&p.tests.length)&&p.type==='FLAT')li.push('Profil relevé sur terrain plat, sans test de stabilité : il décrit les couches, pas la facilité de déclenchement.');
+  if(p.rem)li.push('Notes portées sur la fiche : « '+esc(p.rem)+' »');
+  if(li.length)h+='<ul>'+li.map(function(t){return '<li>'+t+'</li>'}).join('')+'</ul>';
+  if(!p.img&&p.id)h+='<p><a href="https://snow-maps-sds.slf.ch/public/sds/profile/v2/'+encodeURIComponent(p.id)+'/fr/pdf" target="_blank" rel="noopener">Ouvrir la fiche du profil (PDF, SLF)</a></p>';
+  if(p.img)h+='<button type="button" class="thumb" data-img="'+esc(p.img)+'" data-t="'+esc(p.lieu||'Profil de neige')+'"><img src="'+esc(p.img)+'" alt="Fiche du profil de neige '+esc(p.lieu||'')+'" loading="lazy"><span>Agrandir la fiche</span></button>';
+  return h+'</div>'}
+function secProfiles(o){
+  var near=S.profiles.map(function(p){return {p:p,km:km(o.lat,o.lon,p.lat,p.lon)}}).filter(function(x){return x.km<=30}).sort(function(a,b){return a.km-b.km}).slice(0,3);
+  var h='<section class="blk wide"><h3>Profils de neige proches</h3>';
+  if(!near.length)return h+'<p>Aucun profil publié à moins de 30 km ces 7 derniers jours.</p></section>';
+  h+=near.map(profCard).join('');
+  h+='<details><summary>Comment lire une fiche de profil</summary><div class="dt"><ul>'
+    +'<li>À gauche, la dureté de chaque couche : la surface hachurée est la résistance au battage, la ligne bleue la dureté à la main. Plus on va vers la gauche, plus la couche est dure, de F (poing) à 4F, 1F, P (crayon) et K (couteau).</li>'
+    +'<li>La ligne rouge est la température de la neige, de la surface (en haut) jusqu’au sol (en bas).</li>'
+    +'<li>Les colonnes de droite décrivent chaque couche : humidité (θ), forme des grains (F), taille en mm (E) et dureté (R). La légende des formes de grains est en tête de fiche.</li>'
+    +'<li>Les flèches numérotées marquent les tests de stabilité, à la hauteur où la rupture s’est produite.</li>'
+    +'<li>Une couche tendre à gros grains anguleux (faces planes, gobelets) sous une couche plus dure est la configuration typique d’une couche fragile.</li>'
+    +'</ul><p class="sub">Un profil vaut pour une pente précise. Il complète le bulletin d’avalanches, il ne le remplace pas.</p></div></details>';
+  return h+'<p class="sub">Fiches et classement de stabilité : SLF, via White Risk.</p></section>'}
+function secMeasures(o){
+  var ns=o.near.filter(function(s){return s.hn1!=null||s.hn3!=null||s.hs!=null}).slice(0,5),m=o.m;
+  var h='<section class="blk"><h3>'+(o.place?'Mesures proches':'Mesures et exploitant')+'</h3>';
+  if(ns.length)h+='<ul class="rows">'+ns.map(function(s){return '<li><span class="stab">'+s.e+' m</span><span>'+esc(s.l)+' · à '+s.km.toFixed(0)+' km<small>24 h '+n(s.hn1)+' cm · 72 h '+n(s.hn3)+' cm · 7 j '+n(s.hn7)+' cm'+(s.hs==null?'':' · au sol '+n(s.hs)+' cm')+'</small></span></li>'}).join('')+'</ul>';
+  else h+='<p class="sub">Aucune station de mesure SLF à moins de 20 km.</p>';
+  if(M.none&&!o.place&&NOS.indexOf(o.s)<0)h+='<p class="sub"><a href="https://search.ch/meteo/snow/'+encodeURIComponent(o.s)+'" target="_blank" rel="noopener">Bulletin de l’exploitant sur search.ch</a> : installations ouvertes et hauteurs de neige annoncées.</p>';
+  if(m.upd||m.hst!=null)h+='<p class="sub">Annoncé par l’exploitant (search.ch, mis à jour le '+esc(m.upd||'?')+') : '+(m.hst==null?'hauteur non communiquée':'neige '+m.hst+' cm en haut, '+(m.hsb==null?'–':m.hsb)+' cm en station')+(m.nst!=null?' · neige fraîche '+m.nst+' cm':'')+(m.last?' · dernière chute '+esc(m.last):'')+(m.season?' · saison '+esc(m.season):'')+'.</p>';
+  return h+'</section>'}
+/* ---------- recherche : stations, lieux de prevision MeteoSuisse (lieux.json), position ---------- */
+var PIN='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3.5M12 18v3.5M2.5 12H6M18 12h3.5"/><circle cx="12" cy="12" r="7"/></svg>';
+function norm(s){s=String(s==null?'':s).toLowerCase();try{s=s.normalize('NFD').replace(/[\u0300-\u036f]/g,'')}catch(e){}return s.replace(/[^a-z0-9]+/g,' ').trim()}
+function kindOf(L,i){var t=L.ty[i],nm=L.nm[i];
+  if(t===2)return (L.z[i]?L.z[i]+' · ':'')+'localité';
+  if(t===1)return 'station météo';
+  return /CAS|SAC|CAI|UTOE|SAV|Cabane|[Hh]ütte|Capanna|Bivouac|Biwak|Refuge|Rifugio|Chamanna|Camona|Berghaus|Hospi/.test(nm)?'cabane':/pass$|joch$|^Col |^Passo |^Pass /i.test(nm)?'col':'sommet ou site'}
+function loadIndex(mode){
+  if(!LXP||mode)LXP=get('lieux.json',mode).then(function(j){j.key=[];j.pos={};j.q=[];
+    for(var i=0;i<j.n;i++){var k=j.ty[i]+'-'+j.id[i];j.key.push(k);if(j.pos[k]==null)j.pos[k]=i;j.q.push(norm(j.nm[i]))}
+    LX=j;LXERR=false;return j}).catch(function(e){LXP=null;LXERR=true;throw e});
+  return LXP}
+function loadChunk(c,mode){
+  if(!LXC[c]||mode)LXC[c]=get('lieux/'+(c<10?'0':'')+c+'.json',mode).catch(function(e){delete LXC[c];throw e});
+  return LXC[c]}
+function nearPlaces(lat,lon,nmax,skip){
+  var a=[];if(!LX)return a;
+  for(var i=0;i<LX.n;i++){if(LX.key[i]===skip)continue;var dla=LX.la[i]-lat,dlo=LX.lo[i]-lon;
+    if(dla>0.35||dla<-0.35||dlo>0.5||dlo<-0.5)continue;a.push({i:i,km:km(lat,lon,LX.la[i],LX.lo[i])})}
+  a.sort(function(x,y){return x.km-y.km});return a.slice(0,nmax)}
+function kmTxt(d){return d<0.15?'sur place':'à '+(d<10?d.toFixed(1).replace('.',','):d.toFixed(0))+' km'}
+function resList(rows){return '<ul class="res">'+rows.join('')+'</ul>'}
+function stRow(o,d){return '<li><a href="#s-'+o.id+'">'+pill(o.lvl,o.sub)+'<span><b>'+esc(o.name)+'</b><small>'+esc(o.canton)+' · '+o.base+'–'+o.top+' m'+(o.mp?' · Magic Pass':'')+(o.f3!=null?' · '+(o.f3>0?'+':'')+o.f3+' cm prévus sur 3 j':'')+(d!=null?' · '+kmTxt(d):'')+'</small></span><span class="go" aria-hidden="true">›</span></a></li>'}
+function plRow(key,name,kind,alt,d){return '<li><a href="#l-'+esc(key)+'"><span class="alt">'+esc(alt)+' m</span><span><b>'+esc(name)+'</b><small>'+esc(kind)+(d!=null?' · '+kmTxt(d):'')+'</small></span><span class="go" aria-hidden="true">›</span></a></li>'}
+function plRowI(i,d){return plRow(LX.key[i],LX.nm[i],kindOf(LX,i),LX.e[i],d)}
+function rank(q,full){
+  if(full===q)return 0;if(full.indexOf(q)===0)return 1;
+  var ws=full.split(' ');
+  if(q.split(' ').every(function(t){return ws.some(function(w){return w.indexOf(t)===0})}))return 2;
+  return full.indexOf(q)>=0?3:-1}
+function recents(){try{var a=JSON.parse(localStorage.getItem('radar-neige-recents')||'[]');return Array.isArray(a)?a:[]}catch(e){return []}}
+function remember(o){try{var h=o.place?o.id:'s-'+o.s,a=recents().filter(function(x){return x&&x.h!==h});
+  a.unshift(o.place?{h:h,n:o.name,k:o.kind,e:o.top}:{h:h});localStorage.setItem('radar-neige-recents',JSON.stringify(a.slice(0,6)))}catch(e){}}
+function placesNote(){return LX?'':LXERR?'<p class="sub">La liste des lieux n’a pas pu être chargée. Vérifier la connexion, puis actualiser.</p>':'<p class="sub">Chargement des lieux…</p>'}
+function results(){
+  var box=$('#sres');if(!box)return;
+  var q=norm(SQ),h='';
+  if(!q){
+    if(HERE){
+      var rs=ALL.map(function(o){return {o:o,km:km(HERE.lat,HERE.lon,o.lat,o.lon)}}).sort(function(a,b){return a.km-b.km}).slice(0,5);
+      var ps=nearPlaces(HERE.lat,HERE.lon,8);
+      if(LX&&(!ps.length||ps[0].km>30))h+='<p>Votre position semble hors de Suisse : aucun lieu de prévision MétéoSuisse à moins de 30 km.</p>';
+      else{
+        h+='<div class="grp"><h3>Lieux de prévision les plus proches</h3>'+(ps.length?resList(ps.map(function(x){return plRowI(x.i,x.km)})):placesNote())+'</div>';
+        if(rs.length)h+='<div class="grp"><h3>Stations de ski les plus proches</h3>'+resList(rs.map(function(x){return stRow(x.o,x.km)}))+'</div>'}}
+    else{
+      var rc=recents().map(function(x){
+        if(!x||typeof x.h!=='string')return '';
+        if(/^l-\d+-\d+$/.test(x.h))return plRow(x.h.slice(2),x.n||'Lieu',x.k||'lieu',+x.e||0,null);
+        var o=null;ALL.forEach(function(y){if('s-'+y.s===x.h)o=y});return o?stRow(o,null):''}).join('');
+      h+=rc?'<div class="grp"><h3>Consultés récemment</h3>'+resList([rc])+'</div>':'<p class="sub">Saisir au moins deux lettres ou un code postal. Exemples : « Arolla », « 1936 », « Mont Fort », « cabane ».</p>'}
+    box.innerHTML=h;return}
+  var sts=[];
+  ALL.forEach(function(o){if(!o.nq){o.nq=norm(o.name);o.aq=norm(o.name+' '+o.s)}var r=rank(q,o.nq);if(r<0&&rank(q,o.aq)>=0)r=4;if(r>=0)sts.push({o:o,r:r})});
+  sts.sort(function(a,b){return a.r-b.r||a.o.name.localeCompare(b.o.name)});
+  var pls=[],num=/^\d+$/.test(q);
+  if(LX&&q.length>=2)for(var i=0;i<LX.n;i++){var r=-1;
+    if(num){var z=String(LX.z[i]||'');r=z===q?0:z.indexOf(q)===0?1:-1}else r=rank(q,LX.q[i]);
+    if(r>=0)pls.push({i:i,r:r})}
+  pls.sort(function(a,b){return a.r-b.r||LX.q[a.i].length-LX.q[b.i].length||(LX.q[a.i]<LX.q[b.i]?-1:LX.q[a.i]>LX.q[b.i]?1:0)||LX.e[b.i]-LX.e[a.i]});
+  if(sts.length)h+='<div class="grp"><h3>Stations de ski</h3>'+resList(sts.slice(0,12).map(function(x){return stRow(x.o,null)}))+'</div>';
+  if(q.length<2)h+='<p class="sub">Saisir au moins deux caractères pour chercher un lieu.</p>';
+  else if(!LX)h+='<div class="grp"><h3>Lieux de prévision</h3>'+placesNote()+'</div>';
+  else if(pls.length)h+='<div class="grp"><h3>Lieux de prévision</h3>'+resList(pls.slice(0,30).map(function(x){return plRowI(x.i,null)}))+(pls.length>30?'<p class="sub">30 premiers résultats sur '+pls.length+' : préciser la recherche.</p>':'')+'</div>';
+  if(!sts.length&&LX&&!pls.length&&q.length>=2)h='<p>Aucune station ni aucun lieu ne correspond à « '+esc(SQ.trim())+' ».</p>';
+  box.innerHTML=h}
+function renderSearch(){
+  var v=$('#v-recherche');
+  if(!v.firstChild){
+    v.innerHTML='<div><h2>Rechercher</h2><p class="sub">Une station de ski, ou un lieu de Suisse pour ses prévisions : localité, code postal, sommet, col, cabane.</p></div>'
+      +'<div class="sbar"><input type="search" id="q" placeholder="Verbier, 1950, Mont Fort…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Station, lieu ou code postal"><button type="button" id="geo">'+PIN+'Ma position</button></div>'
+      +'<p class="sub" id="geomsg" role="status" hidden></p><div class="sgroups" id="sres"></div>';
+    $('#q').value=SQ}
+  if(!LX)loadIndex().then(function(){results()},function(){results()});
+  results()}
+function geoSay(t){var m=$('#geomsg');if(!m)return;m.textContent=t||'';m.hidden=!t}
+function geoAllowed(){try{var fp=document.featurePolicy||document.permissionsPolicy;if(fp&&fp.allowsFeature)return fp.allowsFeature('geolocation')}catch(e){}return true}
+function locate(){
+  if(!navigator.geolocation||!geoAllowed()){geoSay('La localisation n’est pas disponible dans cette page. Saisir un lieu ou un code postal.');return}
+  geoSay('Recherche de votre position…');
+  navigator.geolocation.getCurrentPosition(function(p){
+    HERE={lat:p.coords.latitude,lon:p.coords.longitude};SQ='';if($('#q'))$('#q').value='';
+    geoSay('Position trouvée'+(p.coords.accuracy?' (précision d’environ '+(p.coords.accuracy<1000?Math.round(p.coords.accuracy/10)*10+' m':Math.round(p.coords.accuracy/1000)+' km')+')':'')+'. Elle reste sur cet appareil.');results()
+  },function(e){geoSay(e&&e.code===1?'Localisation refusée ou non autorisée pour cette page. Saisir un lieu ou un code postal.':'Position introuvable pour le moment. Réessayer, ou saisir un lieu.')},{enableHighAccuracy:false,timeout:15000,maximumAge:300000})}
+function mkPlace(L,i,r,c){
+  var e=L.e[i];
+  return enrich({id:'l-'+L.key[i],key:L.key[i],place:true,name:L.nm[i],kind:kindOf(L,i),canton:'',mp:false,base:e,top:e,lat:L.la[i],lon:L.lo[i],ms:r,ctx:c,m:{}},regionAt(L.la[i],L.lo[i]))}
+function openPlace(key,keepY){
+  var tok=++placeTok,v=$('#v-station'),back='<a class="back" href="#recherche">‹ Recherche</a>';
+  if(v.getAttribute('data-id')!=='l-'+key){v.innerHTML=back+'<p class="sub">Chargement des prévisions…</p>';v.setAttribute('data-id','l-'+key)}
+  show('station');
+  var fail=function(msg){if(tok!==placeTok)return;v.innerHTML=back+'<div class="err"><b>Prévisions indisponibles.</b> '+msg+'</div>';v.removeAttribute('data-id')};
+  var go=function(mode){
+    return loadIndex(mode).then(function(L){
+      var i=L.pos[key];if(i==null){fail('Ce lieu ne figure pas parmi les points de prévision de MétéoSuisse.');return}
+      return loadChunk(Math.floor(i/L.size),mode).then(function(c){
+        var off=i-c.i0;
+        if(!c.k||c.k[off]!==key||!c.pts[off]){if(!mode)return go('reload');fail('Les fichiers de prévision sont en cours de mise à jour. Réessayer dans une minute.');return}
+        if(tok!==placeTok)return;
+        var o=mkPlace(L,i,c.pts[off],c);CURO=o;renderStation(o);remember(o);if(keepY!=null)window.scrollTo(0,keepY)})})};
+  go().catch(function(){fail('Le fichier de prévisions de ce lieu n’a pas pu être lu. Vérifier la connexion, puis réessayer.')})}
+function secNearby(o){
+  var rs=ALL.map(function(x){return {o:x,km:km(o.lat,o.lon,x.lat,x.lon)}}).filter(function(x){return x.km<=40}).sort(function(a,b){return a.km-b.km}).slice(0,3);
+  var ps=nearPlaces(o.lat,o.lon,6,o.key).filter(function(x){return x.km<=15}).slice(0,5);
+  if(!rs.length&&!ps.length)return '';
+  var h='<section class="blk"><h3>À proximité</h3>';
+  if(ps.length)h+='<p class="eyebrow">Autres lieux de prévision</p>'+resList(ps.map(function(x){return plRowI(x.i,x.km)}));
+  if(rs.length)h+='<p class="eyebrow">Stations de ski</p>'+resList(rs.map(function(x){return stRow(x.o,x.km)}));
+  return h+'</section>'}
+function renderStation(o){
+  var per=msPer(o),hrs=msHours(o);
+  var h=(o.place?'<a class="back" href="#recherche">‹ Recherche</a>':'<a class="back" href="#freeride">‹ Toutes les stations</a>')+'<div class="shead"><div><h2>'+esc(o.name)+'</h2><p class="meta">'+meta(o)+'</p></div><div class="dg">'+pill(o.lvl,o.sub)+tomTxt(o)+'</div></div>'+tags(o);
+  h+='<div class="sgrid">'+secSnow(o)+secDanger(o)+secHalf(o,per)+secMeasures(o)+(o.place?secNearby(o):'')+secHours(o,hrs)+secTable(o,per)
+    +'<section class="blk wide"><h3>Radar des prévisions</h3><div class="rdr" id="rdr-st"></div></section>'+secProfiles(o)+'</div>';
+  var v=$('#v-station');v.innerHTML=h;v.setAttribute('data-id',o.id);
+  mountRadar($('#rdr-st'),{center:[o.lat,o.lon],alt:o.top,name:o.name,fixed:true})}
+function renderFreeride(){
+  var list=current().sort(sorter(state.sort)),h=verdict(list);
+  if(list.length){
+    var dd=null;list.some(function(o){if(o.days.length>=3){dd=o.days;return true}return false});
+    h+='<div class="tbar"><span class="cnt">'+pl(list.length,'station')+'</span><label class="ctl" for="sort">Tri <select id="sort">'+SORTS.map(function(x){return '<option value="'+x[0]+'">'+x[1]+'</option>'}).join('')+'</select></label></div>';
+    h+='<div class="tbl'+(M.none?' nol':'')+'"><div class="trow thead" aria-hidden="true"><span></span><span>Station</span><span class="xw">24 h</span><span>72 h</span><span>3 j</span>'
+      +[0,1,2].map(function(i){return '<span class="xw">'+(dd?cap(wd(dd[i].dt)):'')+'</span>'}).join('')+'<span>Sol</span>'+(M.none?'':'<span class="xw">Remontées</span>')+'</div><ol>'+list.map(row).join('')+'</ol></div>';
+    h+='<p class="sub">Neige en centimètres. 72 h : tombée, mesurée à la station SLF de référence. 3 j : prévue en haut du domaine d’après MétéoSuisse, avec la répartition par jour. Sol : hauteur de neige à la station de référence. Pastille : degré de danger d’avalanche du bulletin SLF, avec une flèche si le bulletin annonce un changement.</p>'}
+  $('#v-freeride').innerHTML=h;if($('#sort'))$('#sort').value=state.sort}
+
+/* ---------- carte ---------- */
+function mapSVG(list,top){
+  var W=360,KX=Math.cos(46.8*Math.PI/180),b=GB||{x0:5.9,x1:10.55,y0:45.78,y1:47.85};
+  var pool=ALL.filter(function(o){return inScope(o,state.scope)});
+  if(state.scope!=='CH'&&pool.length){
+    var x0=Math.min.apply(null,pool.map(function(o){return o.lon}))-0.24,x1=Math.max.apply(null,pool.map(function(o){return o.lon}))+0.24,
+        y0=Math.min.apply(null,pool.map(function(o){return o.lat}))-0.17,y1=Math.max.apply(null,pool.map(function(o){return o.lat}))+0.17,
+        w=(x1-x0)*KX,hh=y1-y0;
+    if(w/hh>1.7){var a=(w/1.7-hh)/2;y0-=a;y1+=a}else if(w/hh<1.2){var c=(hh*1.2-w)/2/KX;x0-=c;x1+=c}
+    b={x0:x0,x1:x1,y0:y0,y1:y1}}
+  var k=W/((b.x1-b.x0)*KX),H=(b.y1-b.y0)*k;
+  var px=function(lon){return (lon-b.x0)*KX*k},py=function(lat){return (b.y1-lat)*k};
+  var s='<svg viewBox="0 0 '+W+' '+H.toFixed(1)+'" role="img" aria-label="Carte : degré de danger d’avalanche par région et stations en tête du classement">';
+  if(G){var reg=S.bulletin.regions;Object.keys(G).forEach(function(id){var d='';G[id].forEach(function(r){for(var i=0;i<r.length;i+=2)d+=(i?'L':'M')+px(r[i]).toFixed(1)+' '+py(r[i+1]).toFixed(1);d+='Z'});
+    s+='<path class="rg l'+(reg[id]&&reg[id].d?DL[reg[id].d]:0)+'" fill-rule="evenodd" d="'+d+'"/>'})}
+  var pts=top.map(function(o){var x=px(o.lon),y=py(o.lat);return {x:x,y:y,ax:x,ay:y}});
+  for(var it=0;it<40;it++){for(var i=0;i<pts.length;i++)for(var j=i+1;j<pts.length;j++){var dx=pts[j].x-pts[i].x,dy=pts[j].y-pts[i].y,d=Math.sqrt(dx*dx+dy*dy);
+      if(d<26){if(d<0.5){dx=1;dy=0.4*(j-i);d=Math.sqrt(dx*dx+dy*dy)}var p=(26-d)/2,ux=dx/d,uy=dy/d;pts[i].x-=ux*p;pts[i].y-=uy*p;pts[j].x+=ux*p;pts[j].y+=uy*p}}
+    pts.forEach(function(p){p.x=Math.max(14,Math.min(W-14,p.x));p.y=Math.max(14,Math.min(H-14,p.y))})}
+  CITIES.forEach(function(c){if(state.scope==='CH'&&!CH_CITIES[c[0]])return;var x=px(c[2]),y=py(c[1]);if(x<8||x>W-8||y<8||y>H-6)return;
+    var right=x<W-52,lw=c[0].length*4.7,lx0=right?x-2:x-4-lw,lx1=right?x+4+lw:x+2;
+    if(pts.some(function(p){return p.x+12>lx0&&p.x-12<lx1&&p.y+12>y-7&&p.y-12<y+5}))return;
+    s+='<circle class="cdot" cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="1.6"/><text class="cty" x="'+(x+(right?4:-4)).toFixed(1)+'" y="'+(y+3).toFixed(1)+'"'+(right?'':' text-anchor="end"')+'>'+c[0]+'</text>'});
+  var inTop={};top.forEach(function(o){inTop[o.id]=1});
+  list.forEach(function(o){if(inTop[o.id])return;s+='<circle class="dot" cx="'+px(o.lon).toFixed(1)+'" cy="'+py(o.lat).toFixed(1)+'" r="2.1"/>'});
+  pts.forEach(function(p){if(Math.abs(p.x-p.ax)+Math.abs(p.y-p.ay)>3)s+='<line class="ld" x1="'+p.ax.toFixed(1)+'" y1="'+p.ay.toFixed(1)+'" x2="'+p.x.toFixed(1)+'" y2="'+p.y.toFixed(1)+'"/><circle class="cdot" cx="'+p.ax.toFixed(1)+'" cy="'+p.ay.toFixed(1)+'" r="2.4"/>'});
+  pts.forEach(function(p,i){s+='<circle class="mk" cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="11.5"/><text class="mkt" x="'+p.x.toFixed(1)+'" y="'+p.y.toFixed(1)+'">'+(i+1)+'</text>'});
+  return s+'</svg>'}
+/* ---------- radar des previsions (radar.json : grille de 5 km, tranches de 3 h) ---------- */
+var RD=null,RDP=null,RT=[],RDRAW=[];
+var MID=[0,0.2,0.45,0.8,1.25,2,3.2,5,7.5,11,15.5,22];
+function loadRadar(){if(!RDP)RDP=get('radar.json').then(function(j){var c=[];for(var i=0;i<j.mask.length;i++)if(j.mask.charAt(i)==='1')c.push(i);j.cells=c;RD=j;return j});return RDP}
+function mountRadar(el,opt){
+  if(!el)return;
+  el.innerHTML='<p class="sub">Chargement de la carte…</p>';
+  loadRadar().then(function(R){
+    if(!el.isConnected)return;
+    var t0=Date.parse(R.t0),first=0,N=R.f.length;while(first<N-1&&t0+(first+1)*R.step*36e5<=Date.now())first++;
+    var st={i:first,alt:opt.alt||2000,mode:'anim',timer:null};
+    el.innerHTML=(opt.fixed?'':'<div class="ropt"><label class="ctl" for="ralt">Neige à <select id="ralt">'+[1500,2000,2500,3000].map(function(a){return '<option value="'+a+'"'+(a===st.alt?' selected':'')+'>'+a+' m</option>'}).join('')+'</select></label><label class="ctl" for="rmode">Affichage <select id="rmode"><option value="anim">par tranche de 3 h</option><option value="sum">cumul sur 72 h</option></select></label></div>')
+      +'<div class="rtime" aria-live="polite"></div><canvas role="img" aria-label="Carte des précipitations prévues"></canvas>'
+      +'<div class="rctl"><button type="button" class="rplay">Lecture</button><input type="range" min="'+first+'" max="'+(N-1)+'" step="1" value="'+first+'" aria-label="Échéance de la prévision"></div>'
+      +'<div class="rleg"></div><p class="sub rnote"></p>';
+    var cv=el.querySelector('canvas'),sl=el.querySelector('input[type=range]'),pb=el.querySelector('.rplay');
+    var KX=Math.cos(46.8*Math.PI/180),v=opt.center?{x0:opt.center[1]-0.85,x1:opt.center[1]+0.85,y0:opt.center[0]-0.5,y1:opt.center[0]+0.5}:{x0:R.x0,x1:R.x0+R.nx*R.dx,y0:R.y0,y1:R.y0+R.ny*R.dy};
+    var val=function(fi,k){var f=R.f[fi],lv=parseInt(f[0].charAt(k),36);if(!lv)return null;var lim=parseInt(f[1].charAt(k),36)*100,mm=MID[lv],fr=Math.max(0,Math.min(1,(st.alt-lim+100)/200));return [mm*fr,mm*(1-fr)]};
+    var draw=function(){
+      if(!el.isConnected)return;
+      var cs=getComputedStyle(document.documentElement),col=function(x){return cs.getPropertyValue(x).trim()};
+      var W=cv.clientWidth||el.clientWidth||340,H=Math.round(W*(v.y1-v.y0)/((v.x1-v.x0)*KX)),dpr=window.devicePixelRatio||1;
+      cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cv.style.height=H+'px';
+      var c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);
+      var px=function(lon){return (lon-v.x0)/(v.x1-v.x0)*W},py=function(lat){return (v.y1-lat)/(v.y1-v.y0)*H};
+      c.fillStyle=col('--raise');c.fillRect(0,0,W,H);
+      var SN=['--s1','--s2','--s3','--s4','--s5'].map(col),RN=['--r1','--r2','--r3','--r4'].map(col),sum=st.mode==='sum';
+      var TS=sum?[1,5,10,20,40]:[0.1,0.5,1.5,3,6],TR=sum?[1,5,15,30]:[0.1,1,3,6],cw=R.dx/(v.x1-v.x0)*W+0.7,ch=R.dy/(v.y1-v.y0)*H+0.7,any=false;
+      R.cells.forEach(function(ci,k){var sn=0,rn=0,q,a,lv=0;
+        if(sum){for(var fi=first;fi<N;fi++){q=val(fi,k);if(q){sn+=q[0];rn+=q[1]}}}else{q=val(st.i,k);if(q){sn=q[0];rn=q[1]}}
+        if(sn>=rn){for(a=0;a<5;a++)if(sn>=TS[a])lv=a+1;if(!lv)return;c.fillStyle=SN[lv-1]}
+        else{for(a=0;a<4;a++)if(rn>=TR[a])lv=a+1;if(!lv)return;c.fillStyle=RN[lv-1]}
+        any=true;c.fillRect(px(R.x0+(ci%R.nx)*R.dx)-0.35,py(R.y0+(R.ny-Math.floor(ci/R.nx))*R.dy)-0.35,cw,ch)});
+      if(G){c.strokeStyle=col('--muted');c.globalAlpha=0.4;c.lineWidth=0.6;c.beginPath();Object.keys(G).forEach(function(id){G[id].forEach(function(r){for(var i=0;i<r.length;i+=2){var X=px(r[i]),Y=py(r[i+1]);if(i)c.lineTo(X,Y);else c.moveTo(X,Y)}c.closePath()})});c.stroke();c.globalAlpha=1}
+      c.font='500 11px '+col('--body');c.textBaseline='middle';
+      var lab=function(x,y,t,bold){c.font=(bold?'600 12px ':'500 11px ')+col('--body');c.lineWidth=3;c.strokeStyle=col('--raise');c.strokeText(t,x,y);c.fillStyle=col('--ink');c.fillText(t,x,y)};
+      var MX=opt.center?px(opt.center[1]):-999,MY=opt.center?py(opt.center[0]):-999;
+      CITIES.forEach(function(ct){if(!opt.center&&!CH_CITIES[ct[0]])return;var x=px(ct[2]),y=py(ct[1]);if(x<6||x>W-50||y<8||y>H-8)return;if(Math.abs(y-MY)<16&&x>MX-80&&x<MX+90)return;c.fillStyle=col('--ink');c.beginPath();c.arc(x,y,1.8,0,6.3);c.fill();lab(x+5,y,ct[0])});
+      if(opt.center){var X=px(opt.center[1]),Y=py(opt.center[0]);c.fillStyle=col('--ink');c.strokeStyle=col('--panel');c.lineWidth=2;c.beginPath();c.arc(X,Y,6,0,6.3);c.fill();c.stroke();lab(X+10,Y-1,opt.name||'',true)}
+      else{c.fillStyle=col('--ink');c.globalAlpha=0.55;current().forEach(function(o){c.beginPath();c.arc(px(o.lon),py(o.lat),1.7,0,6.3);c.fill()});c.globalAlpha=1}
+      var a0=new Date(t0+st.i*R.step*36e5),a1=new Date(t0+(st.i+1)*R.step*36e5);
+      el.querySelector('.rtime').textContent=sum?'Cumul jusqu’à '+wdl(new Date(t0+N*R.step*36e5))+' '+hourOf(new Date(t0+N*R.step*36e5))+' h':cap(wdl(a0))+' '+fmtD(a0)+' · '+hourOf(a0)+' h – '+hourOf(a1)+' h';
+      el.querySelector('.rleg').innerHTML='<span>Neige à '+st.alt+' m ('+(sum?'cm':'cm par 3 h')+') :</span>'+TS.map(function(t,i){return '<span><i style="background:'+SN[i]+'"></i>'+String(t).replace('.',',')+(i===4?'+':'')+'</span>'}).join('')+'<span>· Pluie (mm) :</span>'+TR.map(function(t,i){return '<span><i style="background:'+RN[i]+'"></i>'+String(t).replace('.',',')+(i===3?'+':'')+'</span>'}).join('');
+      el.querySelector('.rnote').textContent=(any?'':(sum?'Aucune précipitation prévue sur 72 heures. ':'Aucune précipitation prévue sur cette tranche. '))+'Prévisions MétéoSuisse du '+fmtRun(R.run)+', interpolées sur une grille de 5 km : une tendance, pas une mesure radar.';
+      sl.disabled=sum;pb.disabled=sum};
+    var stop=function(){if(st.timer){clearInterval(st.timer);st.timer=null;pb.textContent='Lecture'}};
+    sl.addEventListener('input',function(){stop();st.i=+sl.value;draw()});
+    pb.addEventListener('click',function(){if(st.timer){stop();return}pb.textContent='Pause';st.timer=setInterval(function(){if(!el.isConnected){stop();return}st.i=st.i>=N-1?first:st.i+1;sl.value=st.i;draw()},850);RT.push(st.timer)});
+    var ra=el.querySelector('#ralt'),rm=el.querySelector('#rmode');
+    if(ra)ra.addEventListener('change',function(){st.alt=+ra.value;draw()});
+    if(rm)rm.addEventListener('change',function(){stop();st.mode=rm.value;draw()});
+    RDRAW=RDRAW.filter(function(f){return f.el.isConnected});RDRAW.push({el:el,f:draw});
+    draw();
+  }).catch(function(){el.innerHTML='<p class="sub">Carte des prévisions indisponible pour le moment.</p>'})}
+var rz=null;window.addEventListener('resize',function(){clearTimeout(rz);rz=setTimeout(function(){RDRAW.forEach(function(x){x.f()})},150)});
+try{window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',function(){RDRAW.forEach(function(x){x.f()})})}catch(e){}
+function renderRadar(){
+  radarOn=false;
+  $('#v-radar').innerHTML='<div><h2>Radar des prévisions</h2><p class="sub">Où et quand il va neiger sur les 72 prochaines heures, d’après les prévisions locales de MétéoSuisse. Bleu : neige à l’altitude choisie. Orange : pluie. Points : stations de la sélection.</p></div><div class="blk"><div class="rdr" id="rdr-ch"></div></div>'}
+
+/* ---------- avalanches ---------- */
+function renderAval(){
+  var list=current().sort(sorter('score')),T=S.bulletin.texts,v=S.bulletin.valid||{};
+  var h='<div><h2>Danger d’avalanche et manteau neigeux</h2><p class="sub">Bulletin SLF valable du '+fmtDT(v.startTime)+' au '+fmtDT(v.endTime)+'. Lecture pour les '+pl(list.length,'station')+' de la sélection ; elle vaut pour le hors-piste et ne remplace pas le bulletin complet.</p></div>';
+  h+='<div class="map">'+mapSVG(list,[])+'<div class="legend"><span>Danger :</span>'+[1,2,3,4].map(function(l){return pill(l,'')}).join(' ')+'<span>· points : stations de la sélection</span></div></div>';
+  var by=[[],[],[],[],[],[]];list.forEach(function(o){by[o.lvl].push(o)});
+  if(list.length){
+    h+='<div class="card"><h3>Danger par station</h3><div class="dist" role="img" aria-label="Répartition des stations par degré de danger">'+[5,4,3,2,1,0].filter(function(l){return by[l].length}).map(function(l){return '<span class="l'+l+'" style="flex:'+by[l].length+' 1 0" title="Degré '+(l||'non évalué')+' : '+pl(by[l].length,'station')+'">'+by[l].length+'</span>'}).join('')+'</div>';
+    [5,4,3,2,1,0].forEach(function(l){if(!by[l].length)return;h+='<div class="lvl">'+pill(l,'')+'<div><b>'+cap(DN[l])+' · '+pl(by[l].length,'station')+'</b><p class="sub">'+by[l].map(function(o){return esc(o.name)+(o.sub?' ('+l+o.sub+')':'')}).join(', ')+'</p></div></div>'});
+    h+='</div>'}
+  h+='<div class="cols">';
+  var rising=list.filter(function(o){return o.tom&&DL[o.tom[1]]>o.lvl});
+  if(rising.length){var mx=Math.max.apply(null,rising.map(function(o){return DL[o.tom[1]]}));
+    h+='<div class="card alert"><h3>Danger en hausse</h3><p>Le SLF annonce une hausse jusqu’au degré <b>'+mx+' ('+DN[mx]+')</b> pour '+rising.filter(function(o){return DL[o.tom[1]]===mx}).map(function(o){return esc(o.name)}).join(', ')+'.</p>';
+    var tds={};rising.forEach(function(o){(o.R.td||[]).forEach(function(i){tds[i]=1})});Object.keys(tds).slice(0,2).forEach(function(i){h+='<p class="sub">'+esc(T[i])+'</p>'});h+='</div>'}
+  var groups={};list.forEach(function(o){if(o.R&&o.R.d&&o.R.sp>=0){(groups[o.R.sp]=groups[o.R.sp]||[]).push(o)}});
+  Object.keys(groups).sort(function(a,b){return groups[b].length-groups[a].length}).forEach(function(k){var g=groups[k],lv={};g.forEach(function(o){lv[o.lvl+o.sub]=o.lvl});
+    h+='<div class="card"><h3>Structure du manteau</h3><div class="kv">'+Object.keys(lv).sort().map(function(x){return pill(lv[x],x.slice(1))}).join('')+'</div><p>'+esc(T[k])+'</p><p class="sub">'+g.map(function(o){return esc(o.name)}).join(', ')+'</p></div>'});
+  var nearest=function(lat,lon){var b=null;ALL.forEach(function(o){var d=km(lat,lon,o.lat,o.lon);if(!b||d<b.km)b={o:o,km:d}});return b};
+  var prof=S.profiles.slice().sort(function(a,b){return a.d<b.d?1:-1}).map(function(p){return {p:p,nr:nearest(p.lat,p.lon)}});
+  var inSel=function(x){return list.some(function(o){return km(x.p.lat,x.p.lon,o.lat,o.lon)<=30})};
+  var local=prof.filter(inSel),shown=allProf?prof:local;
+  h+='<div class="card"><h3>Profils de neige, 7 derniers jours</h3>';
+  if(prof.length){
+    h+='<p class="sub">'+(allProf?pl(prof.length,'profil')+' dans toute la Suisse.':pl(local.length,'profil')+' à moins de 30 km des stations de la sélection.')+'</p>';
+    if(shown.length)h+='<ul class="rows">'+shown.map(function(x){var p=x.p;return '<li><span class="stab '+(STC[p.st]||'')+'">'+(STB[p.st]||'sans test')+'</span><span>'+(x.nr?'À '+x.nr.km.toFixed(0)+' km de '+esc(x.nr.o.name):'Hors stations')+'<small>'+fmtDT(p.d)+(p.type?' · test '+esc(p.type):'')+'</small></span></li>'}).join('')+'</ul>';
+    if(!allProf&&prof.length>local.length)h+='<button type="button" class="more" id="allprof">Afficher les '+prof.length+' profils de Suisse</button>'}
+  else h+='<p>Aucun profil publié sur White Risk ces 7 derniers jours.</p>';
+  h+='</div><div class="card"><h3>Avalanches signalées, 3 derniers jours</h3>';
+  if(S.avalanches.length)h+='<ul class="rows">'+S.avalanches.slice().sort(function(a,b){return a.d<b.d?1:-1}).map(function(a){var nr=a.lat?nearest(a.lat,a.lon):null;return '<li><span class="stab">'+(a.el?a.el+' m':'altitude ?')+'</span><span>'+cap(SIZE[a.size]||'taille inconnue')+', '+(TRIG[a.trig]||'déclenchement inconnu')+(a.asp?', exposition '+esc(a.asp):'')+'<small>'+fmtDT(a.d)+(nr?' · à '+nr.km.toFixed(0)+' km de '+esc(nr.o.name):'')+'</small></span></li>'}).join('')+'</ul>';
+  else h+='<p>Aucune avalanche signalée sur White Risk.</p>';
+  $('#v-avalanches').innerHTML=h+'</div></div>'}
+
+/* ---------- infos ---------- */
+function renderInfos(){
+  var v=S.bulletin.valid||{},tmax='';S.stations.forEach(function(s){if(s.t&&s.t>tmax)tmax=s.t});
+  var h='<div><h2>Données et méthode</h2></div><div class="tags"><span class="tag">Bulletin SLF <b>'+fmtDT(v.startTime)+' → '+fmtDT(v.endTime)+'</b></span><span class="tag">Mesures SLF <b>'+fmtDT(tmax)+'</b></span><span class="tag">Prévisions MétéoSuisse <b>'+(MS?fmtRun(MS.run):'indisponibles')+'</b></span>'+(M.none?'':'<span class="tag">Exploitants <b>'+fmtDT(M.gen)+'</b></span>')+'<span class="tag">Collecte <b>'+fmtDT(S.gen)+'</b></span></div>';
+  h+='<div class="cols"><div class="card"><h3>Lire une station</h3><p><b>Tombée 72 h</b> : neige fraîche mesurée par la station SLF de référence, la plus proche du haut du domaine en distance et en altitude, à moins de 20 km. <b>Prévue 3 j</b> : neige attendue en haut du domaine aujourd’hui et les deux jours suivants, d’après MétéoSuisse. <b>Au sol</b> : hauteur de neige à la station de référence. La ligne « SLF » donne la neige annoncée par le bulletin d’avalanches jusqu’à sa fin de validité. Le classement par défaut additionne tombée et prévue.</p></div>';
+  h+='<div class="card"><h3>Les 3 jours</h3><p>Pour chaque jour : temps en montagne, centimètres de neige prévus en haut du domaine, températures minimale et maximale en haut, vent moyen de 7 h à 17 h. Les rafales sont signalées dès 50 km/h. « ≈ » indique une température estimée d’après l’isotherme 0 °C, faute de point de prévision en montagne.</p></div>';
+  h+='<div class="card"><h3>Radar des prévisions</h3><p>Carte animée des précipitations prévues sur 72 heures, par tranche de 3 heures. Elle est calculée à partir des prévisions de MétéoSuisse pour environ 5 800 lieux, interpolées sur une grille de 5 km. Ce n’est pas une image radar mesurée : la page n’est actualisée que '+['','une','deux','trois','quatre'][SCHED.length]+' fois par jour.</p></div>';
+  h+='<div class="card"><h3>Neige prévue</h3><p>Estimation tirée des prévisions locales de MétéoSuisse (données ouvertes, 9 jours) : les précipitations de chaque jour sont converties en neige d’après l’isotherme 0 °C, avec une limite pluie-neige prise 300 m plus bas et 1 mm d’eau compté pour 1 cm de neige. La fourchette vient des scénarios bas et haut. Au-delà de 3 à 4 jours, c’est une tendance.</p></div>';
+  h+='<div class="card"><h3>Danger et manteau neigeux</h3><p>Le degré, les expositions (rose : secteurs colorés) et les problèmes viennent du bulletin SLF de la région. La lecture en une ligne, par exemple « fragile » dès le degré 3 avec neige ancienne fragile, est une aide et ne remplace pas le bulletin complet. Les profils de neige sont ceux publiés sur White Risk depuis 7 jours ; leurs fiches sont celles du SLF, et l’explication des tests reprend les barèmes usuels (bloc glissant, colonne étendue, compression).</p></div>';
+  h+='<div class="card"><h3>Recherche et lieux</h3><p>La loupe cherche une station de ski ou un lieu de prévision de MétéoSuisse : environ 5 800 points, soit les localités (par nom ou code postal), des stations météo, des sommets, des cols et des cabanes. La fiche d’un lieu donne la neige prévue à l’altitude de ce point, le danger d’avalanche de la région où il se trouve et les mesures SLF les plus proches. « Ma position » propose les lieux et les stations les plus proches ; la position reste sur l’appareil, elle n’est ni enregistrée ni transmise.</p></div>';
+  h+='<div class="card"><h3>Actualisation</h3><p>La page affiche la dernière collecte : elle ne peut pas interroger les sources elle-même. La collecte est refaite automatiquement tous les jours peu avant '+schedTxt()+'. Le bouton d’actualisation, en haut à droite, recharge la dernière collecte sans quitter la page ; il ne lance pas de nouvelle collecte. Si une source ne répond pas, ses dernières données valides restent affichées ; au-delà de 14 heures, l’en-tête le signale.</p></div>';
+  h+='<div class="card"><h3>Affichage</h3><div class="seg" role="group" aria-label="Thème"><button type="button" data-theme-set="auto">Automatique</button><button type="button" data-theme-set="light">Clair</button><button type="button" data-theme-set="dark">Sombre</button></div><p class="sub">Automatique suit le réglage de l’appareil. Le bouton en haut à droite bascule entre clair et sombre. Le choix est mémorisé sur cet appareil.</p></div>';
+  h+='<div class="card"><h3>Sources</h3><ul><li><a href="https://whiterisk.ch/fr/conditions/bulletin">White Risk : bulletin d’avalanches et mesures SLF</a></li><li><a href="https://www.meteosuisse.admin.ch/services-et-publications/service/open-data.html">MétéoSuisse : prévisions locales en données ouvertes</a> (source : MétéoSuisse)</li><li><a href="https://search.ch/meteo/snow">search.ch : bulletins d’enneigement des exploitants</a>'+(M.none?' (lien depuis chaque fiche)':'')+'</li><li><a href="https://www.magicpass.ch/fr/stations">Magic Pass : liste des stations</a></li></ul></div></div>';
+  $('#v-infos').innerHTML=h;themeUI()}
+
+/* ---------- coquille ---------- */
+function renderFilters(){
+  $('#filters').innerHTML='<div class="seg" role="group" aria-label="Périmètre">'+SCOPES.map(function(sc){return '<button type="button" data-scope="'+sc[0]+'" aria-pressed="'+(state.scope===sc[0])+'">'+sc[1]+'</button>'}).join('')+'</div>'
+    +'<div class="tog"><button type="button" data-tog="mp" aria-pressed="'+state.mp+'"><i></i>Magic Pass</button>'+(M&&M.none?'':'<button type="button" data-tog="open" aria-pressed="'+state.open+'"><i></i>Stations ouvertes</button>')+'</div>'}
+function renderAll(){renderFilters();renderFreeride();renderRadar();renderAval();renderInfos();if(cur==='radar')show('radar')}
+function slotH(x){return x[1]>=30?x[0]+1:x[0]}
+function schedTxt(){return SCHED.map(function(x){return slotH(x)+' h'}).join(', ').replace(/, ([^,]*)$/,' et $1')}
+function nextRun(){
+  var p=new Date().toLocaleTimeString('en-GB',{timeZone:'Europe/Zurich',hour:'2-digit',minute:'2-digit',hour12:false}).split(':'),now=(+p[0]%24)*60+(+p[1]);
+  for(var i=0;i<SCHED.length;i++)if(SCHED[i][0]*60+SCHED[i][1]+8>now)return 'vers '+slotH(SCHED[i])+' h';
+  return 'demain vers '+slotH(SCHED[0])+' h'}
+function setAge(){
+  if(!S)return;
+  var now=Date.now(),src=[['SLF',S.gen]];if(!M.none)src.push(['exploitants',M.gen]);if(MS)src.push(['MétéoSuisse',MS.gen]);
+  var age=function(x){return (now-Date.parse(x[1]))/36e5},late=src.filter(function(x){return age(x)>14}),worst=0;
+  late.forEach(function(x){worst=Math.max(worst,age(x))});
+  var t='Données du '+fmtDT(S.gen);
+  if(late.length)t+=' · '+(late.length<src.length?late.map(function(x){return x[0]}).join(', ')+' : ':'')+'il y a '+Math.round(worst)+' h';
+  if(!MS)t+=' · prévisions indisponibles';
+  var el=$('#age');el.textContent=t;el.className='age'+(late.length||!MS?' warn':'');setHdr()}
+function note(t,warn,keep){
+  var el=$('#note');clearTimeout(noteT);el.textContent=t||'';el.hidden=!t;el.className='note'+(warn?' warn':'');
+  if(t&&!keep)noteT=setTimeout(function(){el.hidden=true},12000)}
+function apply(a){
+  S=a[0];M=a[1]||{gen:null,none:true,resorts:Object.keys(CFG).map(function(k){var x=ALT[k]||[];return {s:k,ab:x[0],at:x[1]}})};G=a[2];MS=a[3];LOADED=Date.now();
+  if(G){var x0=99,x1=-99,y0=99,y1=-99;Object.keys(G).forEach(function(id){G[id].forEach(function(r){for(var i=0;i<r.length;i+=2){if(r[i]<x0)x0=r[i];if(r[i]>x1)x1=r[i];if(r[i+1]<y0)y0=r[i+1];if(r[i+1]>y1)y1=r[i+1]}})});GB={x0:x0-0.05,x1:x1+0.05,y0:y0-0.04,y1:y1+0.04}}
+  ALL=build();GMAX=15;
+  ALL.forEach(function(o){o.days.slice(0,3).forEach(function(d){if(d.st>GMAX)GMAX=d.st})});
+  RD=null;RDP=null;LXC={};
+  setAge();renderAll()}
+function load(mode){
+  return Promise.all([get('slf.json',mode),get('meteo.json',mode).catch(function(){return null}),get('regions.json',mode).catch(function(){return null}),get('meteosuisse.json',mode).catch(function(){return null})])}
+function stamp(){return S?[S.gen,M.gen,MS?MS.gen:''].join('|'):''}
+/* recharge la derniere collecte publiee, sans quitter la page (ne lance pas de collecte) */
+function refresh(manual){
+  if(busy||!S)return;busy=true;
+  var b=$('#brefresh'),before=stamp(),y=window.scrollY;b.classList.add('busy');
+  load('reload').then(function(a){
+    apply(a);
+    if(LX)loadIndex('reload').then(function(){if(cur==='recherche')results()},function(){});
+    route(y);
+    if(stamp()!==before)note('Données mises à jour : collecte du '+fmtDT(S.gen)+'.');
+    else if(manual)note('Pas de collecte plus récente que celle du '+fmtDT(S.gen)+'. Prochaine collecte '+nextRun()+'.');
+  }).catch(function(){
+    if(manual)note('Actualisation impossible pour le moment (connexion ?). Les données affichées restent celles du '+fmtDT(S.gen)+'.',true,true);
+  }).then(function(){busy=false;b.classList.remove('busy')})}
+function show(v){
+  RT.forEach(clearInterval);RT=[];
+  VIEWS.concat(['station','recherche']).forEach(function(x){$('#v-'+x).hidden=x!==v});
+  if(v==='recherche')$('#bsearch').setAttribute('aria-current','page');else $('#bsearch').removeAttribute('aria-current');
+  VIEWS.forEach(function(x){var a=$('.tabs a[data-v="'+x+'"]');if(x===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  $('#filters').hidden=v==='infos'||v==='station'||v==='recherche';cur=v;
+  if(v==='radar'&&S&&!radarOn){radarOn=true;mountRadar($('#rdr-ch'),{alt:2000})}}
+function route(keepY){
+  var h=(location.hash||'').replace('#',''),m=/^s-(\d+)$/.exec(h),l=/^l-(\d+-\d+)$/.exec(h);
+  if((m||l)&&!S)return;
+  if(m||l){
+    var o=m?byId(+m[1]):null;
+    if(o||l){
+      if(cur!=='station'){backY[cur]=window.scrollY;halfAll=false}
+      else if(keepY==null)halfAll=false;
+      if(o){placeTok++;CURO=o;renderStation(o);remember(o);show('station')}else openPlace(l[1],keepY);
+      window.scrollTo(0,keepY||0);return}}
+  placeTok++;
+  var was=cur,v=h==='recherche'?'recherche':VIEWS.indexOf(h)>=0?h:'freeride';
+  show(v);
+  if(v==='recherche')renderSearch();
+  if(keepY!=null)window.scrollTo(0,keepY);
+  else if(was==='station')window.scrollTo(0,backY[v]||0);
+  else if(was!==cur)window.scrollTo(0,0)}
+/* theme : la page suit l'appareil tant qu'aucun choix n'est fait ; le choix est memorise sur l'appareil */
+var TKEY='radar-neige-theme',ROOT=document.documentElement,themePref=null,MQ=null;
+try{themePref=localStorage.getItem(TKEY)}catch(e){}
+if(themePref!=='dark'&&themePref!=='light')themePref=null;
+try{MQ=window.matchMedia('(prefers-color-scheme: dark)')}catch(e){}
+function isDark(){var a=ROOT.getAttribute('data-theme');return a?a==='dark':!!(MQ&&MQ.matches)}
+function themeUI(){
+  var b=$('#btheme'),d=isDark(),t=d?'Passer en mode clair':'Passer en mode sombre';
+  b.innerHTML=d?'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M18.7 5.3L17 7M7 17l-1.7 1.7"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.2A8 8 0 1 1 9.8 4a6.4 6.4 0 0 0 10.2 10.2z"/></svg>';
+  b.setAttribute('aria-label',t);b.title=t;
+  Array.prototype.forEach.call(document.querySelectorAll('[data-theme-set]'),function(x){x.setAttribute('aria-pressed',String(x.getAttribute('data-theme-set')===(themePref||'auto')))});
+  (RDRAW||[]).forEach(function(x){x.f()})}
+function setTheme(t){
+  themePref=t;try{if(t)localStorage.setItem(TKEY,t);else localStorage.removeItem(TKEY)}catch(e){}
+  if(t)ROOT.setAttribute('data-theme',t);else ROOT.removeAttribute('data-theme');themeUI()}
+try{new MutationObserver(function(){if(themePref&&ROOT.getAttribute('data-theme')!==themePref){ROOT.setAttribute('data-theme',themePref);return}themeUI()}).observe(ROOT,{attributes:true,attributeFilter:['data-theme']})}catch(e){}
+try{MQ.addEventListener('change',themeUI)}catch(e){}
+themeUI();
+function setHdr(){try{ROOT.style.setProperty('--hdr',$('header.top').offsetHeight+'px')}catch(e){}}
+setHdr();window.addEventListener('resize',setHdr);try{document.fonts.ready.then(setHdr)}catch(e){}
+/* la barre du haut s'efface quand on fait defiler vers le bas et revient des qu'on remonte */
+var lastY=0,hdrOff=false;
+function hdrState(off){if(off===hdrOff)return;hdrOff=off;$('header.top').classList.toggle('hid',off);ROOT.classList.toggle('hdr-off',off)}
+window.addEventListener('scroll',function(){var y=window.scrollY,d=y-lastY;if(Math.abs(d)<8)return;
+  if(y<140||d<0)hdrState(false);else if(!$('header.top').contains(document.activeElement))hdrState(true);lastY=y},{passive:true});
+document.addEventListener('focusin',function(e){if($('header.top').contains(e.target))hdrState(false)});
+function zoomLb(on){var l=$('#lb');l.classList.toggle('zoom',on);$('#lbz').textContent=on?'Vue entière':'Agrandir';l.querySelector('div').scrollTo(0,0)}
+function closeLb(){$('#lb').hidden=true;zoomLb(false);$('#lbi').removeAttribute('src');document.body.style.overflow=''}
+$('#lbi').addEventListener('click',function(){zoomLb(!$('#lb').classList.contains('zoom'))});
+window.addEventListener('hashchange',function(){route();lastY=window.scrollY;hdrState(false)});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('#lb').hidden)closeLb()});
+document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
+  if(b.id==='btheme'){setTheme(isDark()?'light':'dark');return}
+  if(b.hasAttribute('data-theme-set')){var th=b.getAttribute('data-theme-set');setTheme(th==='auto'?null:th);return}
+  if(!S)return;
+  if(b.hasAttribute('data-scope')){state.scope=b.getAttribute('data-scope');save();renderAll()}
+  else if(b.hasAttribute('data-tog')){var k=b.getAttribute('data-tog');state[k]=!state[k];save();renderAll()}
+  else if(b.id==='allprof'){allProf=true;renderAval()}
+  else if(b.id==='halfall'){halfAll=true;var y=window.scrollY;if(CURO){renderStation(CURO);window.scrollTo(0,y)}}
+  else if(b.id==='brefresh')refresh(true);
+  else if(b.id==='geo')locate();
+  else if(b.id==='lbx')closeLb();
+  else if(b.id==='lbz')zoomLb(!$('#lb').classList.contains('zoom'));
+  else if(b.hasAttribute('data-img')){$('#lbi').src=b.getAttribute('data-img');$('#lbt').textContent=b.getAttribute('data-t');zoomLb(false);$('#lb').hidden=false;document.body.style.overflow='hidden';$('#lbx').focus()}});
+document.addEventListener('change',function(e){if(!S)return;if(e.target.id==='sort'){state.sort=e.target.value;save();renderFreeride()}});
+var qT=null;
+document.addEventListener('input',function(e){if(e.target.id!=='q')return;SQ=e.target.value;if(norm(SQ))geoSay('');clearTimeout(qT);qT=setTimeout(results,90)});
+document.addEventListener('keydown',function(e){if(e.key!=='Enter'||e.target.id!=='q')return;clearTimeout(qT);results();var a=document.querySelector('#sres a');if(a){e.preventDefault();location.hash=a.getAttribute('href')}});
+document.addEventListener('visibilitychange',function(){if(document.hidden||!S)return;setAge();if(Date.now()-LOADED>20*6e4)refresh(false)});
+setInterval(setAge,10*6e4);
+route();
+
+load().then(function(a){apply(a);route()}).catch(function(e){$('#v-freeride').innerHTML='<div class="err"><b>Données indisponibles.</b> Les fichiers de données de la page n’ont pas pu être lus ('+esc(e.message)+'). Demander à Claude de relancer la collecte.</div>'});
+})();
+</script>
+
+</body>
+</html>

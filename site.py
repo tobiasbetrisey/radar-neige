@@ -1,0 +1,115 @@
+#!/usr/bin/env python3
+"""Radar neige - assemblage du site public (GitHub Pages). Python standard uniquement.
+
+  python3 -I site.py prev URL_DU_SITE DOSSIER
+      Telecharge les donnees actuellement en ligne (slf.json, meteosuisse.json, radar.json, lieux.json et
+      lieux/NN.json). Elles servent de repli pour une source dont la collecte echoue, et a reprendre les
+      releves manuels du SLF (--prev de radar.py). Rien n'est telecharge si le site n'existe pas encore.
+
+  python3 -I site.py build COLLECTE PRECEDENT SITE
+      Ecrit dans SITE le site a publier : fichiers valides de la collecte (liste COLLECTE/publish.json),
+      sinon la version precedente, plus les fichiers fixes du depot. Le site public ne reprend ni les
+      bulletins des exploitants (search.ch) ni les fiches de profil du SLF : la page renvoie vers leurs sites.
+"""
+import json
+import math
+import os
+import shutil
+import sys
+import urllib.request
+
+DATA = ['slf.json', 'meteosuisse.json', 'radar.json']
+STATIC = ['index.html', 'regions.json', 'manifest.webmanifest', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png']
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def get(url):
+    with urllib.request.urlopen(urllib.request.Request(url, headers={'Cache-Control': 'no-cache'}), timeout=60) as r:
+        return r.read()
+
+
+def prev(url, folder):
+    url = url.rstrip('/') + '/'
+    os.makedirs(os.path.join(folder, 'lieux'), exist_ok=True)
+    got = []
+    for name in DATA + ['lieux.json']:
+        try:
+            data = get(url + name)
+            json.loads(data)
+            open(os.path.join(folder, name), 'wb').write(data)
+            got.append(name)
+        except Exception as e:
+            print('precedent %s absent (%s)' % (name, e))
+    if 'lieux.json' in got:
+        ix = json.load(open(os.path.join(folder, 'lieux.json'), encoding='utf-8'))
+        for i in range(math.ceil(ix['n'] / ix['size'])):
+            name = 'lieux/%02d.json' % i
+            try:
+                data = get(url + name)
+                json.loads(data)
+                open(os.path.join(folder, name), 'wb').write(data)
+            except Exception as e:
+                print('precedent %s absent (%s)' % (name, e))
+    print('donnees precedentes : %s' % (', '.join(got) or 'aucune'))
+    return 0
+
+
+def lieux_complete(folder):
+    try:
+        ix = json.load(open(os.path.join(folder, 'lieux.json'), encoding='utf-8'))
+        names = ['lieux/%02d.json' % i for i in range(math.ceil(ix['n'] / ix['size']))]
+        return names if all(os.path.exists(os.path.join(folder, n)) for n in names) else None
+    except Exception:
+        return None
+
+
+def build(out, old, dst):
+    try:
+        pub = json.load(open(os.path.join(out, 'publish.json'), encoding='utf-8'))
+    except Exception:
+        pub = {}
+    if os.path.exists(dst):
+        shutil.rmtree(dst)
+    os.makedirs(os.path.join(dst, 'lieux'))
+    state = {}
+    for name in DATA:
+        src = os.path.join(out if name in pub else old, name)
+        if os.path.exists(src):
+            shutil.copy(src, os.path.join(dst, name))
+            state[name] = 'nouveau' if name in pub else 'precedent'
+        else:
+            state[name] = 'absent'
+    base = out if 'lieux.json' in pub else old
+    names = lieux_complete(base)
+    if names:
+        for n in ['lieux.json'] + names:
+            shutil.copy(os.path.join(base, *n.split('/')), os.path.join(dst, *n.split('/')))
+        state['lieux'] = 'nouveau' if base == out else 'precedent'
+    else:
+        state['lieux'] = 'absent'
+    slf = os.path.join(dst, 'slf.json')
+    if os.path.exists(slf):  # pas de fiches de profil sur le site public : la page met un lien vers le PDF du SLF
+        d = json.load(open(slf, encoding='utf-8'))
+        for p in d.get('profiles') or []:
+            p.pop('img', None)
+        json.dump(d, open(slf, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+    for name in STATIC:
+        shutil.copy(os.path.join(HERE, name), os.path.join(dst, name))
+    print('site : ' + ', '.join('%s %s' % kv for kv in state.items()))
+    if state['slf.json'] == 'absent' or state['meteosuisse.json'] == 'absent':
+        print('ECHEC site : donnees indispensables absentes, rien a publier')
+        return 1
+    return 0
+
+
+def main(a):
+    if len(a) == 3 and a[0] == 'prev':
+        return prev(a[1], a[2])
+    if len(a) == 4 and a[0] == 'build':
+        return build(a[1], a[2], a[3])
+    print(__doc__)
+    return 2
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))
