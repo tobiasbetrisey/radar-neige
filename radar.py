@@ -15,7 +15,8 @@
   python3 -I radar.py summary DOSSIER INDEX.html
       Deux lignes de resume a partir de DOSSIER/meteosuisse.json et de la config de la page.
 
-Domaines appeles : data.geo.admin.ch, aws.slf.ch, public-meas-data-v2.slf.ch, snow-maps-sds.slf.ch,
+Le radar mesure (fichiers HDF5) est lu avec h5py, installe depuis PyPI s'il manque ; sans lui, la carte garde
+la prevision seule. Domaines appeles : data.geo.admin.ch, aws.slf.ch, public-meas-data-v2.slf.ch, snow-maps-sds.slf.ch,
 whiterisk.ch, search.ch. Ils doivent etre autorises dans l'acces reseau de l'environnement cloud.
 """
 import datetime
@@ -126,9 +127,85 @@ MS_HOURLY = ['rre150h0', 'zprfr0hs', 'sre000h0', 'fu3010h0', 'fu3010h1', 'dkl010
 MS_OPTIONAL = ['tre200h0', 'rp0003i0', 'nprolohs', 'npromths', 'nprohihs']  # fiche detaillee par station
 LIEUX_SIZE = 150  # lieux par fichier lieux/NN.json
 NAN = float('nan')
-GRID = {'x0': 5.90, 'y0': 45.78, 'dx': 0.065, 'dy': 0.045, 'nx': 72, 'ny': 47}  # mailles d'environ 5 km
-GRID_THR = [0.1, 0.3, 0.6, 1, 1.5, 2.5, 4, 6, 9, 13, 18]  # mm par 3 h -> niveaux 1..11
+GRID = {'x0': 5.90, 'y0': 45.78, 'dx': 0.026, 'dy': 0.018, 'nx': 180, 'ny': 118}  # mailles d'environ 2 km
+GRID_THR = [0.1, 0.3, 0.6, 1, 2, 4, 7, 10, 20, 40]  # intensite en mm par heure -> niveaux 1..10
+LIM_STEP = 4  # limite pluie-neige sur une grille 4 fois plus lache (environ 8 km)
+RADAR_ITEMS = MS_ROOT + 'api/stac/v1/collections/ch.meteoschweiz.ogd-radar-precip/items/'
 B36 = '0123456789abcdefghijklmnopqrstuvwxyz'
+
+
+def lv95(lat, lon):
+    """WGS84 -> coordonnees suisses LV95 (formules approchees de swisstopo, precision de l'ordre du metre)"""
+    p = (lat * 3600 - 169028.66) / 10000
+    l = (lon * 3600 - 26782.5) / 10000
+    e = 2600072.37 + 211455.93 * l - 10938.51 * l * p - 0.36 * l * p * p - 44.54 * l ** 3
+    n = 1200147.07 + 308807.95 * p + 3745.25 * l * l + 76.63 * p * p - 194.56 * l * l * p + 119.79 * p ** 3
+    return e, n
+
+
+def h5_module():
+    """h5py (lecture des fichiers radar HDF5), installe depuis PyPI s'il manque"""
+    try:
+        import h5py
+        return h5py
+    except ImportError:
+        pass
+    try:
+        subprocess.run([sys.executable, '-m', 'pip', 'install', '--quiet', '--disable-pip-version-check',
+                        '--break-system-packages', 'h5py'], capture_output=True, timeout=300)
+        import importlib
+        importlib.invalidate_caches()
+        import h5py
+        return h5py
+    except Exception:
+        return None
+
+
+def radar_measured(cells, hours=24):
+    """cumuls horaires mesures des dernieres heures : produit CombiPrecip de MeteoSuisse (radar ajuste aux
+    pluviometres, grille de 1 km, ligne 0 au nord), moyenne de 2 x 2 km par maille.
+    Renvoie [(fin de l'heure en heures UTC depuis 1970, [mm ou None par maille])]."""
+    h5py = h5_module()
+    if h5py is None:
+        raise Failed('lecteur HDF5 (h5py) indisponible')
+    import io
+    import numpy as np
+    now = datetime.datetime.now(datetime.timezone.utc)
+    files = {}
+    for back in (1, 0):
+        day = (now - datetime.timedelta(days=back)).strftime('%Y%m%d')
+        try:
+            item = fetch_json(RADAR_ITEMS + day + '-ch')
+        except Failed:
+            continue
+        for k, a in (item.get('assets') or {}).items():
+            m = re.match(r'cpc(\d\d)(\d{3})(\d\d)00\d_00060\.', k)
+            if m and a.get('href'):
+                t = datetime.datetime(2000 + int(m.group(1)), 1, 1, tzinfo=datetime.timezone.utc) + \
+                    datetime.timedelta(days=int(m.group(2)) - 1, hours=int(m.group(3)))
+                files[int(t.timestamp() // 3600)] = a['href']
+    ends = sorted(files)[-hours:]
+    if not ends:
+        raise Failed('aucun cumul horaire radar')
+    rr, cc = [], []
+    for la, lo in cells:
+        e, n = lv95(la, lo)
+        cc.append(int((e - 2255000) / 1000 - 0.5))
+        rr.append(int((1480000 - n) / 1000 - 0.5))
+    rr = np.clip(np.array(rr), 0, 638)
+    cc = np.clip(np.array(cc), 0, 708)
+
+    def one(h):
+        with h5py.File(io.BytesIO(fetch(files[h], tries=2, timeout=60)), 'r') as f:
+            d = f['dataset1/data1/data'][()].astype('float64')
+        blk = np.stack([d[rr, cc], d[rr + 1, cc], d[rr, cc + 1], d[rr + 1, cc + 1]])
+        ok = ~np.isnan(blk)
+        cnt = ok.sum(axis=0)
+        mean = np.where(cnt > 0, np.where(ok, blk, 0).sum(axis=0) / np.maximum(cnt, 1), np.nan)
+        return h, [None if v != v else float(v) for v in mean]
+
+    with ThreadPoolExecutor(6) as ex:
+        return list(ex.map(one, ends))
 
 
 def ms_rows(data, want=None):
@@ -492,57 +569,128 @@ def collect_meteosuisse(force_run=None):
     except Exception as e:  # les fiches par lieu sont un plus : leur echec ne bloque pas les stations
         lieux = {'err': '%s: %s' % (type(e).__name__, e)}
 
-    # --- carte animee : precipitations et limite pluie-neige par tranche de 3 h, interpolees sur une grille ---
+    # --- carte des precipitations : 24 h mesurees par le radar, puis prevision heure par heure (48 h) et par 3 h
+    #     (jusqu'a 72 h), sur une grille de 2 km ; limite pluie-neige d'apres l'isotherme 0 degre des previsions ---
     radar = None
     try:
         G = GRID
+        nx, ny, ls = G['nx'], G['ny'], LIM_STEP
+        y1g = G['y0'] + ny * G['dy']
+        cells = [(y1g - (iy + 0.5) * G['dy'], G['x0'] + (ix + 0.5) * G['dx']) for iy in range(ny) for ix in range(nx)]
+        lnx, lny = (nx + ls - 1) // ls, (ny + ls - 1) // ls
+        lcells = [(y1g - (iy + 0.5) * ls * G['dy'], G['x0'] + (ix + 0.5) * ls * G['dx']) for iy in range(lny) for ix in range(lnx)]
+        zall, pall = HV['zprfr0hs'], HV['rre150h0']
+        usable = [p for p in pts if p['k'] in zall and p['k'] in pall]
         bx, by = 0.1, 0.07  # casiers d'environ 7,5 km pour trouver les voisins
-        buckets, P3, Z3 = {}, [], []
-        zall, usable = HV['zprfr0hs'], []
-        for p in pts:
-            z = zall.get(p['k'])
-            if z is None or p['k'] not in HV['rre150h0']:
-                continue
-            pm = scaled(p['k'], 'rka150p0')
-            P3.append([sum(pm[i] for i in f) for f in FR3])
-            zz = []
-            for f in FR3:
-                v = [z[i] for i in f if z[i] == z[i]]
-                zz.append(sum(v) / len(v) if v else None)
-            Z3.append(zz)
-            buckets.setdefault((int(p['lo'] / bx), int(p['la'] / by)), []).append(len(usable))
-            usable.append(p)
-        mask, frames = [], [[[], []] for _ in FR3]
-        for iy in range(G['ny']):
-            la = G['y0'] + (G['ny'] - 1 - iy + 0.5) * G['dy']  # ligne 0 = nord
-            for ix in range(G['nx']):
-                lo = G['x0'] + (ix + 0.5) * G['dx']
-                near = []
-                cx, cy = int(lo / bx), int(la / by)
-                for ax in (cx - 2, cx - 1, cx, cx + 1, cx + 2):
-                    for ay in (cy - 2, cy - 1, cy, cy + 1, cy + 2):
-                        for n in buckets.get((ax, ay), ()):
-                            dkm = km(la, lo, usable[n]['la'], usable[n]['lo'])
-                            if dkm <= 10:
-                                near.append((dkm, n))
-                if not near or min(near)[0] > 6:
-                    mask.append('0')
-                    continue
-                mask.append('1')
-                near.sort()
-                wts = [(1 / max(0.5, dkm) ** 2, n) for dkm, n in near[:6]]
-                sw = sum(w for w, _ in wts)
-                for j in range(len(FR3)):
-                    pv = sum(w * P3[n][j] for w, n in wts) / sw
-                    zl = [(w, Z3[n][j]) for w, n in wts if Z3[n][j] is not None]
-                    lim = (sum(w * z for w, z in zl) / sum(w for w, _ in zl) - 300) if zl else 0
-                    lvl = sum(1 for th in GRID_THR if pv >= th)
-                    frames[j][0].append(B36[lvl])
-                    frames[j][1].append(B36[max(0, min(35, int(jsround(lim / 100))))])
-        radar = dict(G, gen=ms['gen'], run=run, t0=ms['h0'], step=3, thr=GRID_THR, mask=''.join(mask),
-                     f=[[''.join(a), ''.join(b)] for a, b in frames])
+        buckets = {}
+        for n_, p in enumerate(usable):
+            buckets.setdefault((int(p['lo'] / bx), int(p['la'] / by)), []).append(n_)
+
+        def neighbours(la, lo, rmax, k, ring):
+            near = []
+            cx, cy = int(lo / bx), int(la / by)
+            for ax in range(cx - ring, cx + ring + 1):
+                for ay in range(cy - ring, cy + ring + 1):
+                    for n_ in buckets.get((ax, ay), ()):
+                        dkm = km(la, lo, usable[n_]['la'], usable[n_]['lo'])
+                        if dkm <= rmax:
+                            near.append((dkm, n_))
+            near.sort()
+            return near[:k]
+
+        def weights(nb):
+            w = [(1 / max(0.5, dkm) ** 2, n_) for dkm, n_ in nb]
+            sw = sum(x for x, _ in w)
+            return [(x / sw, n_) for x, n_ in w]
+
+        fw = []  # prevision : points a moins de 7,5 km, le plus proche a moins de 5 km
+        for la, lo in cells:
+            nb = neighbours(la, lo, 7.5, 6, 1)
+            fw.append(weights(nb) if nb and nb[0][0] <= 5 else None)
+        lw = []  # limite pluie-neige : points les plus proches jusqu'a 50 km
+        for la, lo in lcells:
+            nb = neighbours(la, lo, 50, 6, 7)
+            lw.append(weights(nb) if nb else None)
+
+        nowh = int(time.time() // 3600)
+        meas = []
+        try:
+            meas = radar_measured(cells)
+        except Blocked:
+            raise
+        except Exception as e:  # sans radar mesure, la carte garde la prevision
+            print('ATTENTION radar mesure indisponible : %s: %s' % (type(e).__name__, e), flush=True)
+        tr = meas[-1][0] if meas else nowh
+        spans = [(h - 1, 1) for h, _ in meas] + [(tr + j, 1) for j in range(48)] + [(tr + 48 + 3 * j, 3) for j in range(8)]
+        spans = [(st_, du) for st_, du in spans if st_ + du + 1 - base < NH]
+
+        zr = {}  # isotherme 0 par point : premier et dernier indice disponibles (repli pour les heures passees)
+        for n_, p in enumerate(usable):
+            a = zall[p['k']]
+            ok_ = [i for i in range(NH) if a[i] == a[i]]
+            zr[n_] = (ok_[0], ok_[-1]) if ok_ else None
+
+        def zat(n_, i):
+            a, r = zall[usable[n_]['k']], zr[n_]
+            if r is None:
+                return None
+            i = min(max(i, r[0]), r[1])
+            v = a[i]
+            if v != v:
+                for d in range(1, 6):
+                    for j in (i - d, i + d):
+                        if r[0] <= j <= r[1] and a[j] == a[j]:
+                            return a[j]
+                return None
+            return v
+
+        def rle(levels):
+            out, i = [], 0
+            while i < len(levels):
+                if levels[i] == '0':
+                    j = i
+                    while j < len(levels) and levels[j] == '0':
+                        j += 1
+                    if j - i >= 4:
+                        out.append('~' + B36[(j - i) // 1296] + B36[(j - i) // 36 % 36] + B36[(j - i) % 36])
+                    else:
+                        out.append('0' * (j - i))
+                    i = j
+                else:
+                    out.append(levels[i])
+                    i += 1
+            return ''.join(out)
+
+        mvals = dict(meas)
+        frames, nm = [], 0
+        for start, du in spans:
+            hidxs = [start + 1 + x - base for x in range(du)]  # valeurs horaires datees de la fin de l'heure
+            if du == 1 and start + 1 in mvals:
+                vals = mvals[start + 1]
+                nm += 1
+            else:
+                pv = [sum(scaled(p['k'], 'rka150p0')[i] for i in hidxs) / du for p in usable]
+                vals = [None if w is None else sum(x * pv[n_] for x, n_ in w) for w in fw]
+            lev = ''.join('0' if v is None else B36[sum(1 for th in GRID_THR if v >= th)] for v in vals)
+            zp = []
+            for n_ in range(len(usable)):
+                zz = [zat(n_, i) for i in hidxs]
+                zz = [z for z in zz if z is not None]
+                zp.append(sum(zz) / len(zz) if zz else None)
+            gm = [z for z in zp if z is not None]
+            gm = sum(gm) / len(gm) if gm else 1500
+            lim = []
+            for w in lw:
+                ws = [(x, zp[n_]) for x, n_ in (w or []) if zp[n_] is not None]
+                z = sum(x * zz for x, zz in ws) / sum(x for x, _ in ws) if ws else gm
+                lim.append(B36[max(0, min(35, int(jsround((z - 300) / 100))))])
+            frames.append([rle(lev), ''.join(lim)])
+        iso = lambda h: (datetime.datetime(1970, 1, 1) + datetime.timedelta(hours=h)).strftime('%Y-%m-%dT%H:%M:%SZ')
+        radar = dict(G, v=2, gen=ms['gen'], run=run, thr=GRID_THR, ls=ls, lnx=lnx, lny=lny, nm=nm,
+                     t=[iso(a) for a, _ in spans], d=[b for _, b in spans], f=frames,
+                     src='MeteoSuisse : CombiPrecip (radar ajuste aux pluviometres) et previsions locales')
     except Exception as e:  # la carte est un plus : son echec ne bloque pas les previsions
-        print('ATTENTION carte animee non produite : %s: %s' % (type(e).__name__, e), flush=True)
+        print('ATTENTION carte des precipitations non produite : %s: %s' % (type(e).__name__, e), flush=True)
     return ms, radar, lieux
 
 
@@ -1006,7 +1154,8 @@ def collect(folder, prev=None, only=None, force_run=None):
                 with open(os.path.join(folder, 'radar.json'), 'w', encoding='utf-8') as f:
                     json.dump(extra, f, ensure_ascii=False, separators=(',', ':'))
                 publish.append('radar.json')
-                print('OK radar : %d tranches de 3 h, %d mailles' % (len(extra['f']), extra['mask'].count('1')), flush=True)
+                print('OK radar : %d heures mesurees, %d tranches de prevision, grille de %d x %d mailles' % (
+                    extra['nm'], len(extra['f']) - extra['nm'], extra['nx'], extra['ny']), flush=True)
             if kind == 'meteosuisse':
                 try:
                     print('OK lieux : %s' % write_lieux(folder, lieux, publish), flush=True)
