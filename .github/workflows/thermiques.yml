@@ -1,0 +1,56 @@
+name: Thermiques
+
+on:
+  schedule:
+    - cron: '10 5,20 * * *'   # vers 6 h 10 et 21 h 10 en hiver (heure suisse = UTC + 1)
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['para.py', 'para_relief.npz', '.github/workflows/thermiques.yml']
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: collecte
+  cancel-in-progress: false
+
+jobs:
+  thermiques:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Outils de calcul
+        run: pip install --quiet numpy scipy eccodes pillow
+      - id: pages
+        uses: actions/configure-pages@v5
+      - name: Thermiques deja publies
+        run: git clone -q --depth 1 --branch para-donnees "https://github.com/${{ github.repository }}.git" paraprev || mkdir -p paraprev/para
+      - name: Calcul des thermiques
+        run: python3 -I para.py run out --prev paraprev/para
+      - name: Sauvegarde des thermiques
+        run: |
+          mkdir sauvegarde && cp -r out/para sauvegarde/para && cd sauvegarde
+          git init -q -b para-donnees
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -q -m "Thermiques du $(date -u '+%Y-%m-%dT%H:%MZ')"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" para-donnees
+      - name: Donnees actuellement en ligne
+        run: python3 -I site.py prev "${{ steps.pages.outputs.base_url }}" prev
+      - name: Assemblage du site
+        run: python3 -I site.py build out prev site
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
