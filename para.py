@@ -28,6 +28,7 @@ import sys
 import threading
 import time
 import urllib.request
+import warnings
 import zlib
 
 import numpy as np
@@ -65,7 +66,48 @@ ZONES = [
                ('Crans-Montana', 46.310, 7.480), ('Saas-Fee', 46.108, 7.928), ('Leukerbad', 46.379, 7.627),
                ('Champéry', 46.178, 6.870), ('Visp', 46.294, 7.882), ('Anzère', 46.296, 7.396), ('Nendaz', 46.187, 7.305),
                ('Grimentz', 46.180, 7.576), ('Évolène', 46.113, 7.495), ('Ovronnaz', 46.199, 7.173), ('Münster', 46.487, 8.263)]},
+    {'id': 'vaud', 'nom': 'Vaud – Fribourg', 'e0': 490000, 'e1': 620000, 'n0': 115000, 'n1': 205000,
+     'lieux': [('Lausanne', 46.520, 6.632), ('Genève', 46.210, 6.144), ('Montreux', 46.435, 6.912), ('Fribourg', 46.804, 7.156),
+               ('Bulle', 46.620, 7.058), ("Château-d'Oex", 46.474, 7.134), ('Leysin', 46.344, 7.013), ('Les Diablerets', 46.351, 7.159),
+               ('Le Moléson', 46.546, 7.018), ('Villars-sur-Ollon', 46.298, 7.056), ('La Dôle', 46.425, 6.099), ('Charmey', 46.621, 7.165),
+               ('Le Sentier', 46.606, 6.230), ('Le Chasseron', 46.852, 6.538), ('Yverdon-les-Bains', 46.778, 6.641), ('Nyon', 46.386, 6.230),
+               ('Rochers de Naye', 46.432, 6.976), ('Les Mosses', 46.395, 7.101), ('Jaun', 46.610, 7.281)]},
+    {'id': 'jura', 'nom': 'Jura – Plateau', 'e0': 515000, 'e1': 655000, 'n0': 195000, 'n1': 285000,
+     'lieux': [('Berne', 46.948, 7.447), ('Bienne', 47.141, 7.249), ('Neuchâtel', 46.995, 6.929), ('Bâle', 47.557, 7.589),
+               ('Soleure', 47.209, 7.532), ('Delémont', 47.365, 7.348), ('Chasseral', 47.133, 7.059), ('Weissenstein', 47.255, 7.508),
+               ('La Chaux-de-Fonds', 47.100, 6.825), ('Aarau', 47.391, 8.048), ('Olten', 47.349, 7.910), ('Moutier', 47.278, 7.370),
+               ('Porrentruy', 47.417, 7.075), ('Mont-Soleil', 47.154, 6.970), ('Le Locle', 47.056, 6.749), ('Langenbruck', 47.350, 7.768)]},
+    {'id': 'oberland', 'nom': 'Oberland bernois', 'e0': 580000, 'e1': 690000, 'n0': 135000, 'n1': 210000,
+     'lieux': [('Interlaken', 46.684, 7.859), ('Thoune', 46.755, 7.624), ('Grindelwald', 46.626, 8.032), ('Gstaad', 46.473, 7.286),
+               ('Adelboden', 46.492, 7.563), ('Lauterbrunnen', 46.595, 7.908), ('Kandersteg', 46.495, 7.674), ('Lenk', 46.456, 7.444),
+               ('Meiringen', 46.728, 8.182), ('Brienz', 46.741, 8.061), ('Niesen', 46.646, 7.652), ('Mürren', 46.560, 7.893),
+               ('Wengen', 46.605, 7.921), ('Zweisimmen', 46.551, 7.385), ('Frutigen', 46.586, 7.648), ('Beatenberg', 46.697, 7.795),
+               ('Schilthorn', 46.557, 7.835), ('Spiez', 46.687, 7.677), ('Saanenmöser', 46.516, 7.309), ('Brienzer Rothorn', 46.787, 8.047)]},
+    {'id': 'centre', 'nom': 'Suisse centrale', 'e0': 640000, 'e1': 745000, 'n0': 160000, 'n1': 250000,
+     'lieux': [('Lucerne', 47.048, 8.301), ('Zurich', 47.372, 8.542), ('Zoug', 47.175, 8.515), ('Schwytz', 47.023, 8.654),
+               ('Altdorf', 46.878, 8.640), ('Engelberg', 46.820, 8.408), ('Andermatt', 46.635, 8.594), ('Glaris', 47.042, 9.064),
+               ('Pilatus', 46.979, 8.256), ('Rigi Kaltbad', 47.044, 8.466), ('Stans', 46.963, 8.361), ('Sarnen', 46.898, 8.248),
+               ('Brunnen', 46.999, 8.605), ('Einsiedeln', 47.129, 8.747), ('Klausenpass', 46.868, 8.855), ('Elm', 46.920, 9.170),
+               ('Braunwald', 46.940, 8.997), ('Sörenberg', 46.824, 8.030), ('Titlis', 46.772, 8.438)]},
+    {'id': 'tessin', 'nom': 'Tessin', 'e0': 670000, 'e1': 740000, 'n0': 75000, 'n1': 160000,
+     'lieux': [('Lugano', 46.008, 8.953), ('Locarno', 46.166, 8.794), ('Bellinzona', 46.194, 9.022), ('Airolo', 46.528, 8.614),
+               ('Biasca', 46.358, 8.969), ('Cimetta', 46.201, 8.791), ('Monte Generoso', 45.931, 9.020), ('Mendrisio', 45.870, 8.983),
+               ('Faido', 46.479, 8.798), ('Olivone', 46.529, 8.937), ('Monte Tamaro', 46.104, 8.866), ('Bosco/Gurin', 46.317, 8.493),
+               ('Monte Lema', 46.041, 8.833), ('Cevio', 46.316, 8.603), ('Acquarossa', 46.456, 8.938)]},
+    {'id': 'grisons', 'nom': 'Grisons', 'e0': 700000, 'e1': 835000, 'n0': 115000, 'n1': 215000,
+     'lieux': [('Coire', 46.856, 9.526), ('Davos', 46.796, 9.823), ('Saint-Moritz', 46.492, 9.835), ('Disentis', 46.704, 8.853),
+               ('Ilanz', 46.774, 9.204), ('Scuol', 46.797, 10.300), ('Poschiavo', 46.325, 10.058), ('Klosters', 46.868, 9.887),
+               ('Flims', 46.836, 9.288), ('Lenzerheide', 46.726, 9.556), ('Arosa', 46.780, 9.678), ('Thusis', 46.699, 9.441),
+               ('Samedan', 46.534, 9.873), ('Zernez', 46.699, 10.094), ('Savognin', 46.597, 9.598), ('Splügen', 46.552, 9.321),
+               ('San Bernardino', 46.462, 9.188), ('Pontresina', 46.491, 9.904), ('Müstair', 46.626, 10.447), ('Vals', 46.615, 9.179)]},
+    {'id': 'est', 'nom': 'Suisse orientale', 'e0': 680000, 'e1': 800000, 'n0': 200000, 'n1': 290000,
+     'lieux': [('Saint-Gall', 47.424, 9.374), ('Zurich', 47.372, 8.542), ('Säntis', 47.249, 9.343), ('Appenzell', 47.330, 9.409),
+               ('Wildhaus', 47.202, 9.347), ('Walenstadt', 47.124, 9.313), ('Flumserberg', 47.090, 9.297), ('Wattwil', 47.300, 9.089),
+               ('Ebenalp', 47.283, 9.411), ('Hoher Kasten', 47.284, 9.485), ('Rapperswil', 47.228, 8.825), ('Winterthour', 47.500, 8.729),
+               ('Frauenfeld', 47.557, 8.894), ('Schaffhouse', 47.705, 8.636), ('Vaduz', 47.141, 9.518), ('Amden', 47.148, 9.146),
+               ('Kreuzlingen', 47.646, 9.176), ('Bad Ragaz', 47.006, 9.502), ('Hörnli', 47.371, 8.942)]},
 ]
+NEAR = MARGIN + 8000                # mailles du modele prises en compte autour d'une zone (statistiques par altitude)
 
 # differences de pression : fœhn du sud (Lugano - Kloten) et bise (Kloten - Geneve)
 PRESS = [('KLO', 'Kloten', 47.4797, 8.5361), ('LUG', 'Lugano', 46.0042, 8.9603), ('GVE', 'Genève', 46.2475, 6.1278)]
@@ -544,16 +586,16 @@ def cloud_layers(CL, zg, n=2):
     return out
 
 
-def thermals(ter, I, geom, hr, when):
-    """thermiques d'une zone pour l'heure se terminant a `when` (UTC)"""
+def thermals(ter, I, near, geom, hr, when):
+    """thermiques d'une zone pour l'heure se terminant a `when` (UTC) ; near : mailles du modele autour de la zone"""
     el, az = sun(when - dt.timedelta(minutes=30), ter.lat, ter.lon)
     cosi, lit = ter.beam(el, az)
     TH = np.stack([I(hr.thc[k]) for k in range(len(ZL))])
     dni = np.clip(I(hr.sdir) / max(math.sin(el), 0.07), 0, 1100.0) if el > 0 else np.zeros_like(ter.z)
     dif = I(hr.sdif)
     ghi = I(hr.sdir + hr.sdif)
-    alb = by_altitude(I, hr.alb, geom.hs, ter.z, 0.07, 0.85, geom.near)
-    snow = by_altitude(I, hr.snow, geom.hs, ter.z, 0.0, 10.0, geom.near)
+    alb = by_altitude(I, hr.alb, geom.hs, ter.z, 0.07, 0.85, near)
+    snow = by_altitude(I, hr.snow, geom.hs, ter.z, 0.0, 10.0, near)
     swnet = (1 - alb) * (dni * cosi * lit + dif * ter.svf + alb * ghi * (1 - ter.svf))
     # chaleur sensible : flux du modele, corrige de l'ecart d'ensoleillement entre la pente reelle et la maille du modele
     fs = np.clip(snow / 0.10, 0, 1)
@@ -764,6 +806,8 @@ def run(out, prev=None, days=5, limit=None, work=None):
     for z in ZONES:
         t = Terrain(z, dem, geoms[models[0]])
         t.interp = {m: Interp(geoms[m], t.E, t.N) for m in models}
+        t.near = {m: np.where((geoms[m].e > z['e0'] - NEAR) & (geoms[m].e < z['e1'] + NEAR)
+                              & (geoms[m].n > z['n0'] - NEAR) & (geoms[m].n < z['n1'] + NEAR))[0] for m in models}
         os.makedirs(os.path.join(dst, z['id']))
         t.images(os.path.join(dst, z['id']))
         terr.append(t)
@@ -784,7 +828,7 @@ def run(out, prev=None, days=5, limit=None, work=None):
                 hr = Hour(model, refs[model], h, geoms[model], work, cache)
                 entry = {'t': iso(valid), 'src': model, 'run': iso(refs[model]), 'z': {}}
                 for t in terr:
-                    r = thermals(t, t.interp[model], geoms[model], hr, valid)
+                    r = thermals(t, t.interp[model], t.near[model], geoms[model], hr, valid)
                     name = '%s/%s.txt' % (t.zone['id'], valid.strftime('%Y%m%d%H'))
                     open(os.path.join(dst, *name.split('/')), 'wb').write(encode(r))
                     entry['z'][t.zone['id']] = dict(stats(r), f=name)
@@ -793,8 +837,9 @@ def run(out, prev=None, days=5, limit=None, work=None):
                 day = (valid - dt.timedelta(minutes=30)).astimezone(TZ).date().isoformat()
                 fogacc.setdefault(day, []).append((np.where(ok, hr.fogtop[ix], 0), ok & hr.fogclear[ix]))
                 s = entry['z'][ZONES[0]['id']]
-                log('  %s  %s +%3d h  %s : w* >= 0,8 sur %4.1f %%, >= 1,2 sur %4.1f %%, max %.1f m/s  (%.0f s)'
-                    % (iso(valid)[:16], model, h, ZONES[0]['nom'], s['a8'], s['a12'], s['mx'], time.time() - t1))
+                top = max(entry['z'], key=lambda k: entry['z'][k]['mx'])
+                log('  %s  %s +%3d h  %s : w* >= 0,8 sur %4.1f %%, >= 1,2 sur %4.1f %%, max %.1f m/s ; max des zones %.1f m/s (%s)  (%.0f s)'
+                    % (iso(valid)[:16], model, h, ZONES[0]['nom'], s['a8'], s['a12'], s['mx'], entry['z'][top]['mx'], top, time.time() - t1))
             except Exception as e:
                 fails += 1
                 cache.clear()
@@ -817,7 +862,8 @@ def run(out, prev=None, days=5, limit=None, work=None):
             clear = np.stack([b for _, b in fogacc[day]])
             isfog = (tops > 0).mean(0) >= 0.5
             mt = np.where(tops > 0, tops, np.nan)
-            with np.errstate(all='ignore'):
+            with np.errstate(all='ignore'), warnings.catch_warnings():
+                warnings.simplefilter('ignore', RuntimeWarning)       # mailles sans brouillard : mediane vide
                 top = np.nanmedian(mt, 0)
                 cl = np.where(tops > 0, clear, False).sum(0) / np.maximum((tops > 0).sum(0), 1) >= 0.5
             v = np.where(isfog, np.clip(np.round(np.nan_to_num(top) / 50), 1, 63) + 64 * cl, 0).astype(np.uint8)
@@ -849,7 +895,10 @@ def run(out, prev=None, days=5, limit=None, work=None):
     for t in terr:
         z = t.zone
         zones.append({'id': z['id'], 'nom': z['nom'], 'e0': float(t.E[0]), 'n0': float(t.N[0]), 'nx': t.nx, 'ny': t.ny,
-                      'lieux': [[n] + [int(round(c)) for c in lv03(la, lo)] for n, la, lo in z['lieux']]})
+                      'lieux': [[n] + [int(round(c)) for c in lv03(la, lo)] for n, la, lo in z['lieux']],
+                      'couches': {'nx': len(range(COARSE_OFF, t.nx, COARSE_STEP)), 'ny': len(range(COARSE_OFF, t.ny, COARSE_STEP))},
+                      'vent': {'nx': len(range(WIND_OFF, t.nx, WIND_STEP)), 'ny': len(range(WIND_OFF, t.ny, WIND_STEP))}})
+    # 'couches' et 'vent' : reglages communs ; nx et ny propres a chaque zone (ceux de la premiere zone repetes ici)
     index = {'v': 1, 'gen': iso(now), 'cs': CS, 'zones': zones, 'heures': hours, **extra,
              'nuages3d': {'couches': 2, 'pas': 50, 'seuil': CLOUD_MIN, 'haut': float(ZC[-1])},
              'couches': {'w': 0.1, 'top': [300, 50], 'base': 100, 'nuages': 5, 'pas': COARSE_STEP, 'debut': COARSE_OFF,

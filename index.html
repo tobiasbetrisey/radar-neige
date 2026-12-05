@@ -1156,29 +1156,40 @@ function paraBin(f,store){store=store||PBIN;if(!store[f]){var ks=Object.keys(sto
     store[f]=fetch('para/'+f,{cache:'no-cache'}).then(function(r){if(!r.ok)throw new Error(f+' '+r.status);return r.text()}).then(inflate);
     store[f].catch(function(){delete store[f]})}
   return store[f]}
+/* region de la carte : choix memorise, sinon celle qui contient le plus de favoris, sinon la premiere */
+var PZK='radar-neige-vol-region',PZONE=null,PVW=null;
+function paraZone(P){var id=PZONE;if(!id){try{id=localStorage.getItem(PZK)}catch(e){}}
+  for(var i=0;i<P.zones.length;i++)if(P.zones[i].id===id)return P.zones[i];
+  var best=P.zones[0],bn=0,F=[];try{F=favPts()}catch(e){}
+  P.zones.forEach(function(z){var n=0;F.forEach(function(f){if(f.lat==null||f.lon==null)return;var q=toLv03(f.lat,f.lon),x=(q[0]-z.e0)/P.cs,y=(z.n0-q[1])/P.cs;if(x>=0&&y>=0&&x<z.nx&&y<z.ny)n++});if(n>bn){bn=n;best=z}});
+  return best}
 function mountPara(el){
   if(!el)return;
   var head='<div><h2>Vol libre</h2><p class="sub">Thermiques, nuages et vent prévus sur une grille de 200 m (relief de swisstopo, prévisions de MétéoSuisse), balises et différences de pression mesurées en direct. Modèle expérimental, pas encore comparé à des vols réels : une indication, pas une décision de vol.</p></div>';
   el.innerHTML=head+'<div class="blk"><p class="sub">Chargement des thermiques…</p></div>';
   loadPara().then(function(P){
     if(!el.isConnected)return;
-    var Z=P.zones[0],N=Z.nx*Z.ny,C=P.couches,WV=P.vent,CN=C.nx*C.ny,WN=WV.nx*WV.ny,u=++MAPN,HR=P.heures,NU=P.nuages3d||null,CO=2*N+2*CN+2*WV.niveaux.length*WN,BL=P.balises&&P.balises.length?P.balises:null,BAL=null,BMK=[];
+    var Z=paraZone(P),N=Z.nx*Z.ny,C=Object.assign({},P.couches,Z.couches||{}),WV=Object.assign({},P.vent,Z.vent||{}),CN=C.nx*C.ny,WN=WV.nx*WV.ny,u=++MAPN,HR=P.heures,NU=P.nuages3d||null,CO=2*N+2*CN+2*WV.niveaux.length*WN,BAL=null,BMK=[];
+    var BL=(P.balises||[]).filter(function(b){return b[3]>=Z.e0-3000&&b[3]<=Z.e0+Z.nx*P.cs+3000&&b[4]<=Z.n0+3000&&b[4]>=Z.n0-Z.ny*P.cs-3000});if(!BL.length)BL=null;
     var zs=function(h){return h.z[Z.id]},num=function(x,d){return x.toFixed(d==null?1:d).replace('.',',')};
     var days=[],byDay={};
-    HR.forEach(function(h,i){var a=new Date(new Date(h.t)-36e5),k=a.toLocaleDateString('en-CA',{timeZone:'Europe/Zurich'});
-      if(k<today())return;if(!byDay[k]){byDay[k]={d:a,h:[]};days.push(byDay[k])}byDay[k].h.push(i)});
+    HR.forEach(function(h,i){if(!h.z[Z.id])return;var a=new Date(new Date(h.t)-36e5),k=a.toLocaleDateString('en-CA',{timeZone:'Europe/Zurich'});
+      if(k<today())return;if(!byDay[k]){byDay[k]={d:a,h:[],k:k};days.push(byDay[k])}byDay[k].h.push(i)});
     if(!days.length)throw new Error('ancien');
     var now=Date.now(),best=function(D){var c=D.h.filter(function(i){return new Date(HR[i].t)>now});if(!c.length)c=D.h;
       var b=c[0];c.forEach(function(i){if(zs(HR[i]).mx>zs(HR[b]).mx)b=i});return b};
     var d0=0;for(var q=0;q<days.length;q++){if(new Date(HR[days[q].h[days[q].h.length-1]].t)>now){d0=q;break}}
-    var st={d:d0,i:best(days[d0]),layer:'w',wind:-1,pt:null},B=null,SOL=null,tok=0;
+    var st={d:d0,i:best(days[d0]),layer:'w',wind:-1,pt:null},B=null,SOL=null,tok=0,pv=PVW;PVW=null;
+    if(pv){days.forEach(function(D,q){if(D.k===pv.k){st.d=q;st.i=best(D);D.h.forEach(function(i){if(HR[i].t===pv.t)st.i=i})}});
+      if(pv.layer!=='cloud'||NU)st.layer=pv.layer;if(pv.wind<WV.niveaux.length)st.wind=pv.wind}
     var TW=[5,8,12,16,20,25],TT=[1500,2000,2500,3000,3500];
     var cw=function(w){return w>=25?6:w>=20?5:w>=16?4:w>=12?3:w>=8?2:w>=5?1:0};
     var ZI='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',ZO='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>',ZH='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
     el.innerHTML=head+'<div class="blk">'
       +'<div class="seg pdays" role="group" aria-label="Jour">'+days.map(function(D,i){return '<button type="button" data-d="'+i+'">'+esc(wd(D.d))+' '+D.d.toLocaleDateString('fr-CH',{timeZone:'Europe/Zurich',day:'numeric'})+'</button>'}).join('')+'</div>'
       +'<div><div class="phours" role="group" aria-label="Heure"></div><p class="sub">Force des meilleurs thermiques, heure par heure (le chiffre est le début de l’heure).</p></div>'
-      +'<div class="ropt"><label class="ctl" for="play'+u+'">Affichage <select id="play'+u+'" class="play"><option value="w">force des thermiques</option><option value="top">sommet des thermiques</option>'+(NU?'<option value="cloud">nuages et leur altitude</option>':'')+'</select></label>'
+      +'<div class="ropt">'+(P.zones.length>1?'<label class="ctl" for="pzone'+u+'">Région <select id="pzone'+u+'" class="pzone">'+P.zones.map(function(z){return '<option value="'+esc(z.id)+'"'+(z.id===Z.id?' selected':'')+'>'+esc(z.nom)+'</option>'}).join('')+'</select></label>':'')
+      +'<label class="ctl" for="play'+u+'">Affichage <select id="play'+u+'" class="play"><option value="w">force des thermiques</option><option value="top">sommet des thermiques</option>'+(NU?'<option value="cloud">nuages et leur altitude</option>':'')+'</select></label>'
       +'<label class="ctl" for="pwind'+u+'">Vent prévu <select id="pwind'+u+'" class="pwind"><option value="-1">masqué</option>'+WV.niveaux.map(function(a,i){return '<option value="'+i+'">à '+a+' m</option>'}).join('')+'</select></label>'
       +(BL?'<label class="ctl" for="pbal'+u+'">Balises <select id="pbal'+u+'" class="pbal"><option value="0">masquées</option><option value="1">vent mesuré en direct</option></select></label>':'')+'</div>'
       +'<div class="rtime" aria-live="polite"></div>'
@@ -1342,6 +1353,10 @@ function mountPara(el){
     el.querySelector('.pwind').addEventListener('change',function(e){st.wind=+e.target.value;draw()});
     var BALERR=false,needBal=function(){BALERR=false;loadSmn(BL).then(function(r){BAL=r;if(cv.isConnected)draw()}).catch(function(){BALERR=true;if(cv.isConnected)draw()})};
     if(BL)el.querySelector('.pbal').addEventListener('change',function(e){st.bal=e.target.value==='1';if(st.bal)needBal();else if(st.pt&&st.pt.bal){st.pt=null;point()}draw()});
+    var pz=el.querySelector('.pzone');if(pz)pz.addEventListener('change',function(e){PZONE=e.target.value;try{localStorage.setItem(PZK,PZONE)}catch(x){}
+      PVW={k:days[st.d].k,t:HR[st.i].t,layer:st.layer,wind:st.wind,bal:!!st.bal};mountPara(el)});
+    el.querySelector('.play').value=st.layer;el.querySelector('.pwind').value=String(st.wind);if(st.layer==='cloud')needSol();
+    if(pv&&pv.bal&&BL){st.bal=true;el.querySelector('.pbal').value='1';needBal()}
     if(P.pression)pressBlock(el.querySelector('#pblk'+u),P.pression);
     RDRAW=RDRAW.filter(function(f){return f.el.isConnected});RDRAW.push({el:cv,f:draw});
     need();
