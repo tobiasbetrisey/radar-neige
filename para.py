@@ -32,6 +32,12 @@ import zlib
 
 import numpy as np
 
+try:
+    from zoneinfo import ZoneInfo
+    TZ = ZoneInfo('Europe/Zurich')
+except Exception:                   # repli : heure d'hiver
+    TZ = dt.timezone(dt.timedelta(hours=1))
+
 API = 'https://data.geo.admin.ch/api/stac/v1'
 COLL = {'ch1': 'ch.meteoschweiz.ogd-forecasting-icon-ch1', 'ch2': 'ch.meteoschweiz.ogd-forecasting-icon-ch2'}
 SPAN = {'ch1': 33, 'ch2': 120}      # portee en heures
@@ -64,6 +70,10 @@ ZONES = [
 # differences de pression : fœhn du sud (Lugano - Kloten) et bise (Kloten - Geneve)
 PRESS = [('KLO', 'Kloten', 47.4797, 8.5361), ('LUG', 'Lugano', 46.0042, 8.9603), ('GVE', 'Genève', 46.2475, 6.1278)]
 SMN = 'ch.meteoschweiz.ogd-smn'
+# mers de brouillard : grille de 2 km sur toute la Suisse (LV03)
+FOG_E0, FOG_N1, FOG_STEP, FOG_NX, FOG_NY = 480000, 300000, 2000, 180, 115
+FOG_BASE_AGL = 600                  # base de la couche a moins de 600 m du sol du modele
+FOG_TOP_MAX = 3000                  # sommet de la nappe au plus a 3000 m
 BAL_MARGIN = 3000                   # balises : stations SwissMetNet de la zone (marge en m)
 
 _lock = threading.Lock()
@@ -263,7 +273,10 @@ class Geom:
         if len(ks) != NLEV + 1 or float(np.abs(hhl[0] - self.hs).max()) > 1:
             raise RuntimeError('niveaux verticaux inattendus (%s)' % model)
         self.top_level = ks[0] - 1                     # numero du niveau plein le plus bas
+        self.hhl = hhl
         self.zf = (hhl[:-1] + hhl[1:]) / 2             # niveaux pleins, du sol vers le haut
+        zb = zone_box()
+        self.near = np.where((self.e > zb[0]) & (self.e < zb[1]) & (self.n > zb[2]) & (self.n < zb[3]))[0]
         log('  %s : %d mailles sur %d, %d niveaux' % (model, len(self.sel), self.npts, len(self.zf)))
 
 
@@ -368,13 +381,18 @@ class Terrain:
 
 
 # ---------------------------------------------------------------- atmosphere
-def columns(theta, zf, extra=(), kskip=2):
+def zone_box():
+    return (min(z['e0'] for z in ZONES) - MARGIN - 8000, max(z['e1'] for z in ZONES) + MARGIN + 8000,
+            min(z['n0'] for z in ZONES) - MARGIN - 8000, max(z['n1'] for z in ZONES) + MARGIN + 8000)
+
+
+def columns(theta, zf, extra=(), kskip=2, only=None):
     """profils par maille du modele sur les altitudes ZL. Sous le relief du modele, la temperature potentielle
        est prolongee avec le gradient des 300 premiers metres (borne entre neutre et 8 K/km)."""
     n = theta.shape[1]
-    out = np.empty((len(ZL), n), np.float32)
-    ex = [np.empty((len(ZL), n), np.float32) for _ in extra]
-    for i in range(n):
+    out = np.zeros((len(ZL), n), np.float32)
+    ex = [np.zeros((len(ZL), n), np.float32) for _ in extra]
+    for i in (range(n) if only is None else only):
         z = zf[kskip:, i]
         t = theta[kskip:, i]
         o = np.interp(ZL, z, t)
@@ -396,14 +414,15 @@ def at_height(stack, z):
     return a * (1 - f) + b * f
 
 
-def by_altitude(I, field, hs, zfine, lo, hi):
+def by_altitude(I, field, hs, zfine, lo, hi, sub=None):
     """descente d'echelle par l'altitude : courbe mediane champ(altitude) des mailles du modele + ecart local"""
     bands = np.arange(200, 4700, 150.0)
     med = np.full(len(bands), np.nan)
+    hz, fz = (hs, field) if sub is None else (hs[sub], field[sub])   # statistiques sur les mailles proches de la zone
     for i, b in enumerate(bands):
-        m = (hs >= b - 150) & (hs < b + 150)
+        m = (hz >= b - 150) & (hz < b + 150)
         if m.sum() >= 15:
-            med[i] = np.median(field[m])
+            med[i] = np.median(fz[m])
     ok = ~np.isnan(med)
     if ok.sum() < 2:
         return np.clip(I(field), lo, hi)
@@ -465,15 +484,34 @@ class Hour:
         p[0] = two[('ps', h)] * np.exp(-G * (zf[0] - geom.hs) / (RD * T[0]))
         for k in range(1, len(T)):
             p[k] = p[k - 1] * np.exp(-G * (zf[k] - zf[k - 1]) / (RD * 0.5 * (T[k] + T[k - 1])))
-        self.thc, (self.uc, self.vc) = columns(T * (1e5 / p) ** 0.2857, zf, extra=(U, V))
-        self.cloud = cloud_columns(CC, zf)
+        self.thc, (self.uc, self.vc) = columns(T * (1e5 / p) ** 0.2857, zf, extra=(U, V), only=geom.near)
+        self.cloud = cloud_columns(CC, zf, only=geom.near)
+        self.fogtop, self.fogclear = fog_cells(CC, geom.hhl, geom.hs, self.clch)
 
 
-def cloud_columns(C, zf):
+def fog_cells(C, hhl, hs, clch):
+    """mer de brouillard dans chaque maille du modele : couche basse (base a moins de FOG_BASE_AGL du sol, sommet sous
+       FOG_TOP_MAX) ; renvoie l'altitude de son sommet (0 sinon) et si le ciel est degage au-dessus"""
+    on = C >= CLOUD_MIN
+    nl, n = on.shape
+    k = np.arange(nl)[:, None]
+    has = on.any(0)
+    k0 = np.argmax(on, 0)
+    after = (~on) & (k > k0[None])
+    ends = after.any(0)
+    k1 = np.where(ends, np.argmax(after, 0), nl)
+    idx = np.arange(n)
+    base, top = hhl[k0, idx], hhl[np.minimum(k1, nl), idx]
+    above = (on & (k > k1[None])).any(0)
+    sea = has & ends & (base - hs <= FOG_BASE_AGL) & (top <= FOG_TOP_MAX) & (top - hs >= 100)
+    return np.where(sea, top, 0).astype(np.float32), sea & ~above & (clch < 30)
+
+
+def cloud_columns(C, zf, only=None):
     """nebulosite (%) de chaque maille du modele aux altitudes ZC ; sous le relief du modele, la valeur du niveau
        le plus bas (un brouillard de vallee remplit la vallee reelle, plus profonde que celle du modele)"""
-    out = np.empty((len(ZC), C.shape[1]), np.float32)
-    for i in range(C.shape[1]):
+    out = np.zeros((len(ZC), C.shape[1]), np.float32)
+    for i in (range(C.shape[1]) if only is None else only):
         out[:, i] = np.interp(ZC, zf[:, i], C[:, i], right=0.0)
     return out
 
@@ -514,8 +552,8 @@ def thermals(ter, I, geom, hr, when):
     dni = np.clip(I(hr.sdir) / max(math.sin(el), 0.07), 0, 1100.0) if el > 0 else np.zeros_like(ter.z)
     dif = I(hr.sdif)
     ghi = I(hr.sdir + hr.sdif)
-    alb = by_altitude(I, hr.alb, geom.hs, ter.z, 0.07, 0.85)
-    snow = by_altitude(I, hr.snow, geom.hs, ter.z, 0.0, 10.0)
+    alb = by_altitude(I, hr.alb, geom.hs, ter.z, 0.07, 0.85, geom.near)
+    snow = by_altitude(I, hr.snow, geom.hs, ter.z, 0.0, 10.0, geom.near)
     swnet = (1 - alb) * (dni * cosi * lit + dif * ter.svf + alb * ghi * (1 - ter.svf))
     # chaleur sensible : flux du modele, corrige de l'ecart d'ensoleillement entre la pente reelle et la maille du modele
     fs = np.clip(snow / 0.10, 0, 1)
@@ -717,8 +755,9 @@ def run(out, prev=None, days=5, limit=None, work=None):
         log('ECHEC para : aucune heure a calculer')
         return 1
     dem = np.load(os.path.join(here, 'para_relief.npz'))
-    box = (min(z['e0'] for z in ZONES) - MARGIN - 8000, max(z['e1'] for z in ZONES) + MARGIN + 8000,
-           min(z['n0'] for z in ZONES) - MARGIN - 8000, max(z['n1'] for z in ZONES) + MARGIN + 8000)
+    zb = zone_box()
+    box = (min(zb[0], FOG_E0 - 8000), max(zb[1], FOG_E0 + FOG_NX * FOG_STEP + 8000),
+           min(zb[2], FOG_N1 - FOG_NY * FOG_STEP - 8000), max(zb[3], FOG_N1 + 8000))
     models = sorted({m for _, m, _ in todo})
     geoms = {m: Geom(m, work, box) for m in models}
     terr = []
@@ -730,6 +769,13 @@ def run(out, prev=None, days=5, limit=None, work=None):
         terr.append(t)
     log('relief pret (%d zone%s) en %.0f s' % (len(terr), 's' if len(terr) > 1 else '', time.time() - t0))
     hours, fails = [], 0
+    from scipy.spatial import cKDTree
+    GE, GN = np.meshgrid(FOG_E0 + (np.arange(FOG_NX) + 0.5) * FOG_STEP, FOG_N1 - (np.arange(FOG_NY) + 0.5) * FOG_STEP)
+    natidx = {}
+    for m in models:
+        d, i = cKDTree(np.c_[geoms[m].e, geoms[m].n]).query(np.c_[GE.ravel(), GN.ravel()])
+        natidx[m] = (i, d < 2500)
+    fogacc = {}
     for model in models:
         cache = {}
         for valid, _, h in sorted((x for x in todo if x[1] == model), key=lambda x: x[2]):
@@ -743,6 +789,9 @@ def run(out, prev=None, days=5, limit=None, work=None):
                     open(os.path.join(dst, *name.split('/')), 'wb').write(encode(r))
                     entry['z'][t.zone['id']] = dict(stats(r), f=name)
                 hours.append(entry)
+                ix, ok = natidx[model]
+                day = (valid - dt.timedelta(minutes=30)).astimezone(TZ).date().isoformat()
+                fogacc.setdefault(day, []).append((np.where(ok, hr.fogtop[ix], 0), ok & hr.fogclear[ix]))
                 s = entry['z'][ZONES[0]['id']]
                 log('  %s  %s +%3d h  %s : w* >= 0,8 sur %4.1f %%, >= 1,2 sur %4.1f %%, max %.1f m/s  (%.0f s)'
                     % (iso(valid)[:16], model, h, ZONES[0]['nom'], s['a8'], s['a12'], s['mx'], time.time() - t1))
@@ -760,6 +809,26 @@ def run(out, prev=None, days=5, limit=None, work=None):
             hours.append(e)
             kept += 1
     extra = {}
+    try:
+        days = sorted(fogacc)
+        grids = b''
+        for day in days:
+            tops = np.stack([a for a, _ in fogacc[day]])
+            clear = np.stack([b for _, b in fogacc[day]])
+            isfog = (tops > 0).mean(0) >= 0.5
+            mt = np.where(tops > 0, tops, np.nan)
+            with np.errstate(all='ignore'):
+                top = np.nanmedian(mt, 0)
+                cl = np.where(tops > 0, clear, False).sum(0) / np.maximum((tops > 0).sum(0), 1) >= 0.5
+            v = np.where(isfog, np.clip(np.round(np.nan_to_num(top) / 50), 1, 63) + 64 * cl, 0).astype(np.uint8)
+            grids += v.tobytes()
+        if days:
+            open(os.path.join(dst, 'brouillard.txt'), 'wb').write(pack(grids))
+            extra['brouillard'] = {'e0': FOG_E0, 'n1': FOG_N1, 'pas': FOG_STEP, 'nx': FOG_NX, 'ny': FOG_NY, 'jours': days,
+                                   'base_sol': FOG_BASE_AGL, 'sommet_max': FOG_TOP_MAX}
+            log('  mers de brouillard : %s' % ', '.join('%s %d km2' % (d[5:], 4 * int((np.frombuffer(grids, np.uint8)[i * FOG_NX * FOG_NY:(i + 1) * FOG_NX * FOG_NY] > 0).sum())) for i, d in enumerate(days)))
+    except Exception as e:
+        log('  mers de brouillard indisponibles : %s' % e)
     try:
         t2 = time.time()
         extra['pression'] = pressure(refs, geoms, work)
