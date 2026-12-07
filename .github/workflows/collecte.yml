@@ -39,7 +39,7 @@ jobs:
         run: |
           opt=""
           if [ -f prev/slf.json ]; then opt="--prev prev/slf.json"; fi
-          if python3 -I radar.py collect out --only meteosuisse,slf $opt; then echo "ok=1" >> "$GITHUB_OUTPUT"; else echo "ok=0" >> "$GITHUB_OUTPUT"; fi
+          if python3 -I radar.py collect out --only meteosuisse,slf,meteo $opt; then echo "ok=1" >> "$GITHUB_OUTPUT"; else echo "ok=0" >> "$GITHUB_OUTPUT"; fi
       - name: Assemblage du site
         run: python3 -I site.py build out prev site
       - uses: actions/upload-pages-artifact@v3

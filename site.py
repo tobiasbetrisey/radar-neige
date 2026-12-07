@@ -8,8 +8,9 @@
 
   python3 -I site.py build COLLECTE PRECEDENT SITE
       Ecrit dans SITE le site a publier : fichiers valides de la collecte (liste COLLECTE/publish.json),
-      sinon la version precedente, plus les fichiers fixes du depot. Le site public ne reprend ni les
-      bulletins des exploitants (search.ch) ni les fiches de profil du SLF : la page renvoie vers leurs sites.
+      sinon la version precedente, plus les fichiers fixes du depot. meteo.json (bulletins des exploitants,
+      search.ch : installations et pistes ouvertes, neige annoncee) est facultatif. Le site public ne reprend
+      pas les fiches de profil du SLF : la page renvoie vers son site.
       Les thermiques (dossier para/) viennent de COLLECTE/para s'il existe, sinon de la branche para-donnees
       du depot, ou les depose le calcul des thermiques (para.py).
 """
@@ -23,7 +24,7 @@ import sys
 import tempfile
 import urllib.request
 
-DATA = ['slf.json', 'meteosuisse.json', 'radar.json']
+DATA = ['slf.json', 'meteosuisse.json', 'radar.json', 'meteo.json']
 STATIC = ['index.html', 'regions.json', 'manifest.webmanifest', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png']
 HERE = os.path.dirname(os.path.abspath(__file__))
 

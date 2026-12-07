@@ -683,8 +683,10 @@ function verdict(list){
   return '<div class="verdict"><h2>'+esc(t)+'</h2><p class="lead">'+esc(l)+'</p></div>'}
 function dayTitle(d){return wdl(d.dt)+' '+fmtD(d.dt)+' : '+(d.st>=0.5?'neige ≈ '+n(d.st)+' cm en haut ('+n(d.lo)+' à '+n(d.hi)+')':d.k==='rain'?'pluie jusqu’en haut':SKYT[d.sky])+(d.sun!=null?', '+fmtMm(d.sun)+' h de soleil':'')+(d.gust!=null?', rafales '+d.gust+' km/h':'')}
 function opening(m){if(!m.season)return '';var a=m.season.split('-')[0].split('.');if(a.length<3)return '';return a[2]+'-'+a[1]+'-'+a[0]>today()?', ouverture le '+a[0]+'.'+a[1]:''}
+function fmtKm(v){return String(Math.round(v)).replace(/\B(?=(\d{3})+$)/g,'\u202f')}
 function tags(o){var t=[],m=o.m;
-  if(m.lifts!=null)t.push(m.lifts>0?'<span class="tag"><b>'+m.lifts+'</b> '+(m.lifts>1?'installations ouvertes':'installation ouverte')+'</span>':'<span class="tag">Installations fermées'+opening(m)+'</span>');
+  if(m.lifts!=null)t.push(m.lifts>0?'<span class="tag"><b>'+m.lifts+'</b>'+(m.liftsT?' / '+m.liftsT:'')+' '+(m.lifts>1?'installations ouvertes':'installation ouverte')+'</span>':'<span class="tag">Installations fermées'+opening(m)+'</span>');
+  if(m.lifts>0&&m.pk!=null)t.push('<span class="tag"><b>'+fmtKm(m.pk)+'</b>'+(m.pkT?' / '+fmtKm(m.pkT):'')+' km de pistes ouvertes</span>');
   if(o.pr)t.push('<span class="tag">Profil de neige à '+o.pr.km.toFixed(0)+' km : stabilité <b>'+(STB[o.pr.p.st]||'sans test')+'</b></span>');
   return t.length?'<div class="tags">'+t.join('')+'</div>':''}
 function trend(o){
@@ -703,7 +705,7 @@ function row(o){
     +'<span class="nm"><b>'+(state.scope!=='FAV'&&isFav(o)?'<i class="star" aria-hidden="true">★</i>':'')+esc(o.name)+'</b><small>'+esc(o.canton)+' · '+o.base+'–'+o.top+' m'+(o.mp&&!state.mp?' · Magic Pass':'')+'</small></span>'
     +vcell(h1,'Tombée en 24 h',false,true)+vcell(hn,'Tombée en 72 h')+'<span class="f3">'+vcell(o.f3,'Prévue sur 3 jours',true)+sp+'</span>'
     +dcell(d3[0])+dcell(d3[1])+dcell(d3[2])+vcell(hs,'Neige au sol',false,false,true)
-    +(M.none?'':'<span class="v xw'+(m.lifts>0?'':' z')+'" title="Installations ouvertes">'+(m.lifts==null?'–':m.lifts>0?m.lifts+' ouv.':'fermé')+'</span>')+'</a></li>'}
+    +(M.none?'':'<span class="v xw'+(m.lifts>0?'':' z')+'" title="Installations ouvertes">'+(m.lifts==null?'–':m.lifts>0?m.lifts+(m.liftsT?'/'+m.liftsT:' ouv.'):'fermé')+'</span>')+'</a></li>'}
 var RBT={1:'rupture en découpant le bloc',2:'rupture en montant sur le bloc',3:'rupture à la flexion des genoux',4:'rupture au premier saut',5:'rupture au 2e ou 3e saut',6:'rupture en sautant sans les skis',7:'pas de rupture'};
 function testTxt(t,hs){
   var m=/^(RB|ECTP|ECTN|ECTX|ECT|CTN|CT)(\d*)(?:@([\d.]+)cm)?$/.exec(t);if(!m)return 'Test '+esc(t)+'.';
@@ -938,7 +940,8 @@ function secMeasures(o){
   if(ns.length)h+='<ul class="rows">'+ns.map(function(s){return '<li><span class="stab">'+s.e+' m</span><span>'+esc(s.l)+' · à '+s.km.toFixed(0)+' km<small>24 h '+n(s.hn1)+' cm · 72 h '+n(s.hn3)+' cm · 7 j '+n(s.hn7)+' cm'+(s.hs==null?'':' · au sol '+n(s.hs)+' cm')+'</small></span></li>'}).join('')+'</ul>';
   else h+='<p class="sub">Aucune station de mesure SLF à moins de 20 km.</p>';
   if(M.none&&!o.place&&NOS.indexOf(o.s)<0)h+='<p class="sub"><a href="https://search.ch/meteo/snow/'+encodeURIComponent(o.s)+'" target="_blank" rel="noopener">Bulletin de l’exploitant sur search.ch</a> : installations ouvertes et hauteurs de neige annoncées.</p>';
-  if(m.upd||m.hst!=null)h+='<p class="sub">Annoncé par l’exploitant (search.ch, mis à jour le '+esc(m.upd||'?')+') : '+(m.hst==null?'hauteur non communiquée':'neige '+m.hst+' cm en haut, '+(m.hsb==null?'–':m.hsb)+' cm en station')+(m.nst!=null?' · neige fraîche '+m.nst+' cm':'')+(m.last?' · dernière chute '+esc(m.last):'')+(m.season?' · saison '+esc(m.season):'')+'.</p>';
+  if(m.upd||m.hst!=null)h+='<p class="sub">Annoncé par l’exploitant (<a href="https://search.ch/meteo/snow/'+encodeURIComponent(o.s)+'" target="_blank" rel="noopener">search.ch</a>, mis à jour le '+esc(m.upd||'?')+') : '
+    +(m.lifts!=null?(m.lifts>0?m.lifts+(m.liftsT?' installations ouvertes sur '+m.liftsT:' installations ouvertes'):'installations fermées')+(m.pk!=null&&m.lifts>0?', '+fmtKm(m.pk)+(m.pkT?' km de pistes ouvertes sur '+fmtKm(m.pkT):' km de pistes ouvertes'):'')+' · ':'')+(m.hst==null?'hauteur non communiquée':'neige '+m.hst+' cm en haut, '+(m.hsb==null?'–':m.hsb)+' cm en station')+(m.nst!=null?' · neige fraîche '+m.nst+' cm':'')+(m.last?' · dernière chute '+esc(m.last):'')+(m.season?' · saison '+esc(m.season):'')+'.</p>';
   return h+'</section>'}
 /* ---------- recherche : stations, lieux de prevision MeteoSuisse (lieux.json), position ---------- */
 var PIN='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3.5M12 18v3.5M2.5 12H6M18 12h3.5"/><circle cx="12" cy="12" r="7"/></svg>';

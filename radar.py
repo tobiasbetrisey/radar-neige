@@ -1162,9 +1162,16 @@ def search_one(s):
         m = re.search(r'(?:mis à jour|aktualisiert): ?([\d.]+)', tx)
         if m:
             o['upd'] = m.group(1)
-        m = re.search(r'(?:Installations ouvertes|Offene Anlagen|Anlagen offen) (\d+)', tx)
+        m = re.search(r'(?:Installations ouvertes|Offene Anlagen|Anlagen offen) (\d+)(?: ?/ ?(\d+))?', tx)
         if m:
             o['lifts'] = int(m.group(1))
+            if m.group(2):
+                o['liftsT'] = int(m.group(2))  # nombre total d'installations
+        m = re.search(r'(?:Longueur des pistes|Länge aller Pisten) ([\d.]+)(?: ?/ ?([\d.]+))? km', tx)
+        if m:  # km de pistes ouvertes / km de pistes au total
+            o['pk'] = snow_num(m.group(1))
+            if m.group(2):
+                o['pkT'] = snow_num(m.group(2))
         m = re.search(r"Saison (?:de|von) ([\d.]+) (?:jusqu'à|bis) ([\d.]+)", tx)
         if m:
             o['season'] = m.group(1) + '-' + m.group(2)

@@ -26,6 +26,6 @@ Si une source ne répond pas, ses dernières données valides restent en ligne e
 - Prévisions locales : MétéoSuisse, données ouvertes (licence CC BY 4.0). Source : MétéoSuisse.
 - Bulletin d'avalanches, mesures des stations et profils de neige : SLF (WSL Institut pour l'étude de la neige et des avalanches), via White Risk. Les fiches de profil restent sur le site du SLF ; la page y renvoie.
 - Thermiques : modèles ICON-CH1-EPS et ICON-CH2-EPS de MétéoSuisse (données ouvertes, CC BY 4.0) et modèle de terrain DHM25/200 de swisstopo.
-- Bulletins d'enneigement des exploitants : search.ch (liens depuis chaque fiche, non recopiés).
+- Bulletins d'enneigement des exploitants : search.ch (installations et pistes ouvertes, neige annoncée ; lien vers le bulletin depuis chaque fiche).
 
 Ce site n'est affilié ni à Magic Pass, ni à MétéoSuisse, ni au SLF. Il ne remplace pas le bulletin d'avalanches complet.
