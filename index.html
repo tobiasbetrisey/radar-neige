@@ -60,7 +60,8 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,su
 .sub{color:var(--muted);font-size:14px;line-height:1.4}
 
 /* barre d'application */
-.top{position:sticky;top:0;padding-top:env(safe-area-inset-top,0px);z-index:5;background:var(--bar);color:var(--on-bar);border-bottom:1px solid var(--bar-hi);transition:transform .22s ease}
+/* iPhone : sous la barre d'etat, iOS floute une bande d'environ 30 px ; le contenu de la barre commence en dessous */
+.top{--edge:calc(env(safe-area-inset-top,0px) + min(30px,env(safe-area-inset-top,0px)/2));position:sticky;top:0;padding-top:var(--edge);z-index:5;background:var(--bar);color:var(--on-bar);border-bottom:1px solid var(--bar-hi);transition:transform .22s ease}
 .top.hid{transform:translateY(-100%)}
 .hdr-off .thead{top:env(safe-area-inset-top,0px)}
 @media (prefers-reduced-motion:reduce){.top,.thead{transition:none}}
@@ -112,7 +113,7 @@ h2{font-size:21px;font-weight:700}
 .tbl{background:var(--panel);border:1px solid var(--line);border-radius:8px;--cols:38px minmax(0,1fr) 38px 52px 42px}
 .tbl ol{list-style:none;margin:0;padding:0}
 .trow{display:grid;grid-template-columns:var(--cols);gap:0 8px;align-items:center;padding:8px 12px}
-.thead{font:600 13px var(--body);color:var(--muted);background:var(--raise);border-bottom:1px solid var(--line);border-radius:8px 8px 0 0;padding-block:7px;position:sticky;top:var(--hdr,calc(93px + env(safe-area-inset-top,0px)));z-index:2;transition:top .22s ease}
+.thead{font:600 13px var(--body);color:var(--muted);background:var(--raise);border-bottom:1px solid var(--line);border-radius:8px 8px 0 0;padding-block:7px;position:sticky;top:var(--hdr,calc(93px + 1.5*env(safe-area-inset-top,0px)));z-index:2;transition:top .22s ease}
 .thead span{text-align:right}
 .thead span:nth-child(2){text-align:left}
 a.trow{color:var(--ink);text-decoration:none;border-top:1px solid var(--line);min-height:60px}
@@ -384,7 +385,7 @@ table.ft{border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nu
 .thumb img{display:block;width:100%;height:230px;object-fit:cover;object-position:top}
 .thumb span{position:absolute;right:8px;bottom:8px;background:var(--ink);color:var(--bg);font:600 13.5px var(--body);padding:5px 10px;border-radius:4px}
 .lb{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column}
-.lb header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:calc(8px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line)}
+.lb header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:calc(8px + env(safe-area-inset-top,0px) + min(30px,env(safe-area-inset-top,0px)/2)) max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line)}
 .lb header b{font:600 17px var(--body);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lb button{min-height:42px;padding:0 14px;border-radius:6px;border:1px solid var(--line2);background:var(--panel);color:var(--ink);font:600 15px var(--body);cursor:pointer}
 .lb header span{display:flex;gap:8px;flex:none}
