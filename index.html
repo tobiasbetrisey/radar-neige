@@ -401,7 +401,7 @@ table.ft{border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nu
   --ps1:#d0e3f0;--ps2:#b5d2e8;--ps3:#99c1df;--ps4:#7bafd5;--ps5:#5f9ecc;--po1:#f2bb7f;--po2:#efac63;--po3:#ec9c46;--po4:#ea8d29;--po5:#e77e0d;--on-p:#16212b}
 .pseg{flex:1 1 auto;max-width:280px;min-width:0}
 .pseg[hidden]{display:none}
-.pb{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:0 2px}
+.prb{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:0 2px}
 .pctl{display:flex;align-items:center;gap:8px}
 .pvw{display:flex;gap:4px;margin-left:auto;flex:none}
 .pvw button{display:grid;place-items:center;width:36px;height:36px;padding:0;border:1px solid var(--line2);border-radius:6px;background:none;color:var(--muted);cursor:pointer}
@@ -436,20 +436,20 @@ table.ft{border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nu
 .mtgc .mw svg{width:11px;height:11px;margin:0 auto 2px;fill:var(--ink)}
 .mtgk{position:absolute;top:0;width:0;border-left:1.5px solid var(--snow);pointer-events:none}
 .mtgd{font-size:14px;min-height:1.4em;margin:2px 0 6px}
-.pb .c{all:unset;display:block;min-width:0;cursor:pointer}
-.pb .c:focus-visible{outline:2px solid var(--snow);outline-offset:1px}
-.pb .c.on .plot{box-shadow:inset 0 0 0 2px var(--snow)}
-.pb .plot{display:block}
-.pb.dn{gap:0 1px}
-.pb.dn b{font-size:10.5px}
+.prb .c{all:unset;display:block;min-width:0;cursor:pointer}
+.prb .c:focus-visible{outline:2px solid var(--snow);outline-offset:1px}
+.prb .c.on .plot{box-shadow:inset 0 0 0 2px var(--snow)}
+.prb .plot{display:block}
+.prb.dn{gap:0 1px}
+.prb.dn b{font-size:10.5px}
 .pdet{font-size:14px;min-height:1.4em}
-.pb .plot{position:relative;height:134px;border-bottom:1px solid var(--line2)}
-.pb .c.n .plot{background:var(--raise)}
-.pb i{position:absolute;bottom:0;left:14%;right:14%;border-radius:3px 3px 0 0;box-shadow:inset 0 0 0 1px rgba(0,0,0,.1)}
-.pb u{position:absolute;left:50%;width:8px;margin-left:-4px;border-top:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink);z-index:1}
-.pb u::before{content:"";position:absolute;left:50%;top:0;bottom:0;margin-left:-.75px;border-left:1.5px solid var(--ink)}
-.pb b{position:absolute;left:0;right:0;text-align:center;font:600 12px var(--body);font-variant-numeric:tabular-nums;white-space:nowrap}
-.pb .d{grid-row:2;font:600 12.5px var(--body);color:var(--muted);text-align:center;white-space:nowrap;overflow:hidden;padding-top:3px}
+.prb .plot{position:relative;height:134px;border-bottom:1px solid var(--line2)}
+.prb .c.n .plot{background:var(--raise)}
+.prb i{position:absolute;bottom:0;left:14%;right:14%;border-radius:3px 3px 0 0;box-shadow:inset 0 0 0 1px rgba(0,0,0,.1)}
+.prb u{position:absolute;left:50%;width:8px;margin-left:-4px;border-top:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink);z-index:1}
+.prb u::before{content:"";position:absolute;left:50%;top:0;bottom:0;margin-left:-.75px;border-left:1.5px solid var(--ink)}
+.prb b{position:absolute;left:0;right:0;text-align:center;font:600 12px var(--body);font-variant-numeric:tabular-nums;white-space:nowrap}
+.prb .d{grid-row:2;font:600 12.5px var(--body);color:var(--muted);text-align:center;white-space:nowrap;overflow:hidden;padding-top:3px}
 .ft td.pc{color:var(--on-p);font-weight:600;min-width:38px}
 .ft td.pc.z{color:var(--muted);font-weight:400}
 
@@ -862,7 +862,7 @@ function precipBody(o){
       +(c?'<i style="height:'+hb+'px;background:'+c+'"></i>':'')+(v?'<b style="bottom:'+(top+2)+'px">'+v+'</b>':'')+'</span></button>'}).join('');
   S0.forEach(function(p,i){var nx=S0[i+1];if(nx&&nx.g===p.g)return;var L=i-g0+1;
     lab+='<span class="d" style="grid-column:'+(g0+1)+' / span '+L+'">'+(D===1&&hourOf(S0[g0].a)%3?'':L*(dense?14:28)>=46?S0[g0].gl:S0[g0].gs)+'</span>';g0=i+1});
-  return '<div class="pb'+(dense?' dn':'')+'" style="--n:'+S0.length+'">'+cells+lab+'</div><p class="pdet" aria-live="polite">Toucher une barre pour le détail.</p>'+pleg()
+  return '<div class="prb'+(dense?' dn':'')+'" style="--n:'+S0.length+'">'+cells+lab+'</div><p class="pdet" aria-live="polite">Toucher une barre pour le détail.</p>'+pleg()
     +'<p class="sub">Précipitations en mm '+unit+' à '+o.top+' m (fond gris : nuit), type d’après la limite pluie-neige ; en neige, 1 mm donne environ 1 cm. Trait noir : fourchette entre scénario bas et scénario haut.</p>'}
 var IC_BARS='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 17V10M8.5 17V4M13.5 17v-5M18 17V8" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"/></svg>',
   IC_GRID='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 2.5h15v15h-15zM2.5 7.5h15M2.5 12.5h15M7.5 2.5v15M12.5 2.5v15" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>';
@@ -1805,7 +1805,7 @@ document.addEventListener('click',function(e){var b=e.target.closest('button');i
   else if(b.hasAttribute('data-pr')&&CURO){PR=+b.getAttribute('data-pr');try{localStorage.setItem('radar-neige-prange',String(PR))}catch(x){}precipUpd()}
   else if(b.hasAttribute('data-pk')){var pg=b.closest('.pg'),sc=b.closest('section');[].forEach.call(pg.querySelectorAll('.on'),function(x){x.classList.remove('on')});b.classList.add('on');
     var tx=sc&&sc.querySelector('.pdet');if(tx)tx.textContent=b.getAttribute('data-pk')}
-  else if(b.hasAttribute('data-pi')){var pb=b.closest('.pb'),sec=b.closest('section');[].forEach.call(pb.querySelectorAll('.c.on'),function(x){x.classList.remove('on')});b.classList.add('on');
+  else if(b.hasAttribute('data-pi')){var pb=b.closest('.prb'),sec=b.closest('section');[].forEach.call(pb.querySelectorAll('.c.on'),function(x){x.classList.remove('on')});b.classList.add('on');
     var dt=sec&&sec.querySelector('.pdet');if(dt)dt.textContent=b.getAttribute('data-t')}
   else if(b.id==='halfall'){halfAll=true;var y=window.scrollY;if(CURO){renderStation(CURO);window.scrollTo(0,y)}}
   else if(b.id==='brefresh')refresh(true);
