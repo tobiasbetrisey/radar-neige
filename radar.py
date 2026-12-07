@@ -126,6 +126,7 @@ MS_DAILY = ['rka150p0', 'rreq10p0', 'rreq90p0', 'tre200pn', 'tre200px', 'jp2000d
 MS_HOURLY = ['rre150h0', 'zprfr0hs', 'sre000h0', 'fu3010h0', 'fu3010h1', 'dkl010h0']
 MS_OPTIONAL = ['tre200h0', 'rp0003i0', 'nprolohs', 'npromths', 'nprohihs']  # fiche detaillee par station
 LIEUX_SIZE = 150  # lieux par fichier lieux/NN.json
+HIST_BACK = (12, 24)  # calculs precedents compares dans la fiche station (heures avant le calcul courant)
 NAN = float('nan')
 GRID = {'x0': 5.90, 'y0': 45.78, 'dx': 0.026, 'dy': 0.018, 'nx': 180, 'ny': 118}  # mailles d'environ 2 km
 GRID_THR = [0.1, 0.3, 0.6, 1, 2, 4, 7, 10, 20, 40]  # intensite en mm par heure -> niveaux 1..10
@@ -411,6 +412,7 @@ def collect_meteosuisse(force_run=None):
     t0h = nowh - nowh % 3  # debut de la tranche de 3 h en cours, UTC
     FR3 = [[t0h + 3 * j + 1 - base + x for x in range(3)] for j in range(24)]
     FR3 = [f for f in FR3 if f[-1] < NH]
+    FR1 = [i for i in (nowh + j + 1 - base for j in range(24)) if i < NH]  # heures, a partir de l'heure en cours
     zref = HV['zprfr0hs'].get(next(iter(want)))
     last = max((i for i in range(NH) if zref is not None and zref[i] == zref[i]), default=-1)
     pk, PER = {}, []
@@ -486,13 +488,19 @@ def collect_meteosuisse(force_run=None):
             if not full:  # tranche de 3 h
                 return [r1(sn_)] + common + [r1(sum(temps) / len(temps)) if temps else None,
                                              ri(sum(winds) / len(winds)) if winds else None, ri(max(gusts)) if gusts else None,
-                                             ri(100 * max(clouds)) if clouds else None, ri(sun)]
+                                             ri(100 * max(clouds)) if clouds else None, ri(sun),
+                                             r1(sum(p1[i] for i in idxs)), r1(sum(p9[i] for i in idxs))]
             return [r1(sn_), r1(s1), r1(s9), r1(sb)] + common + [
                 r1(min(temps)) if temps else None, r1(max(temps)) if temps else None,
                 ri(sum(winds) / len(winds)) if winds else None, ri(max(gusts)) if gusts else None, wdir,
-                ri(100 * sum(clouds) / len(clouds)) if clouds else None, r1(sun / 60)]
+                ri(100 * sum(clouds) / len(clouds)) if clouds else None, r1(sun / 60),
+                r1(sum(p1[i] for i in idxs)), r1(sum(p9[i] for i in idxs))]  # precipitations q10 et q90
 
-        return [agg(idxs, True) for _, idxs in PER], [agg(idxs, False) for idxs in FR3]
+        def hour1(i):  # heure : [precipitations mm, neige haut cm, q10, q90]
+            z = val(zt, i)
+            return [r1(pm[i]), r1(pm[i] * (fr(t, z) if z is not None else 0.0)), r1(p1[i]), r1(p9[i])]
+
+        return [agg(idxs, True) for _, idxs in PER], [agg(idxs, False) for idxs in FR3], [hour1(i) for i in FR1]
 
     def daily_rows(b, t, kb, kt, has_top):
         d = []
@@ -538,14 +546,72 @@ def collect_meteosuisse(force_run=None):
             continue
         kb, kt = pb[1]['k'], (pt or pb)[1]['k']
         d = daily_rows(b, t, kb, kt, bool(pt))
-        per, h3 = station_series(b, t, kb, kt, bool(pt))
+        per, h3, h1 = station_series(b, t, kb, kt, bool(pt))
         out[s] = {'a': [b, t], 'b': [pb[1]['n'], pb[1]['e'], r1(pb[0]), pb[1]['ty']],
-                  't': [pt[1]['n'], pt[1]['e'], r1(pt[0]), pt[1]['ty']] if pt else None, 'd': d, 'p': per, 'h': h3}
+                  't': [pt[1]['n'], pt[1]['e'], r1(pt[0]), pt[1]['ty']] if pt else None, 'd': d, 'p': per, 'h': h3, 'u': h1}
         if any(x[0] is not None and x[8] is not None for x in d):
             ok += 1
+
+    # --- calculs precedents (environ 12 h et 24 h plus tot), stations seulement : precipitations et neige en haut
+    #     par demi-journee, pour suivre l'evolution de la prevision d'un calcul a l'autre. Un echec n'empeche rien. ---
+    hist_runs = []
+    try:
+        rt = datetime.datetime.strptime(run, '%Y%m%d%H%M')
+        tops = {s: (sel[s][1] or sel[s][0])[1]['k'] for s in STATIONS if sel[s][0]}
+        tk = set(tops.values())
+
+        def rescale(a, dv):
+            res = [0.0] * NH
+            if a is None:
+                return res
+            for day, idxs in DAYIDX.items():
+                have = [i for i in idxs if a[i] == a[i]]
+                if not have:
+                    continue
+                s_, tot = sum(a[i] for i in have), dv.get(day)
+                for i in have:
+                    res[i] = a[i] if tot is None else (a[i] * tot / s_ if s_ >= 0.3 else tot / len(have))
+            return res
+
+        for back in HIST_BACK:
+            target = (rt - datetime.timedelta(hours=back)).strftime('%Y%m%d%H%M')
+            r0 = next((r for r in runs if r <= target), None)
+            if r0 is None or r0 in hist_runs or \
+                    (rt - datetime.datetime.strptime(r0, '%Y%m%d%H%M')).total_seconds() > (back + 3) * 3600:
+                continue
+            B = assets[r0]
+            dv = {}
+            for k, ts, v in ms_rows(fetch(B['rka150p0']), tk):
+                dv.setdefault(k, {})[dd(ts)] = v
+            hp, hz = {}, {}
+            for par, m in (('rre150h0', hp), ('zprfr0hs', hz)):
+                for k, ts, v in ms_rows(fetch(B[par]), tk):
+                    i = hidx(ts) - base
+                    if 0 <= i < NH:
+                        a = m.get(k)
+                        if a is None:
+                            a = m[k] = array('f', tpl)
+                        a[i] = v
+            for s, k in tops.items():
+                a, z, t = hp.get(k), hz.get(k), STATIONS[s][3]
+                pm, row = rescale(a, dv.get(k) or {}), []
+                for _, idxs in PER:
+                    ok_ = [i for i in idxs if a is not None and z is not None and a[i] == a[i] and z[i] == z[i]]
+                    if len(ok_) * 2 < len(idxs):
+                        row.append(None)
+                        continue
+                    row.append([r1(sum(pm[i] for i in ok_)), r1(sum(pm[i] * fr(t, z[i]) for i in ok_))])
+                out[s].setdefault('x', []).append(row)
+            hist_runs.append(r0)
+    except Exception as e:
+        print('ATTENTION calculs precedents non produits : %s: %s' % (type(e).__name__, e), flush=True)
+        hist_runs = []
+        for s in out:
+            out[s].pop('x', None)
+
     iso = lambda h: (datetime.datetime(1970, 1, 1) + datetime.timedelta(hours=h)).strftime('%Y-%m-%dT%H:%M:%SZ')
     ms = {'gen': now_iso(), 'src': 'MeteoSwiss', 'run': run, 'days': days, 'per': [k for k, _ in PER],
-          'h0': iso(t0h), 'resorts': out}
+          'h0': iso(t0h), 'u0': iso(nowh), 'hist': hist_runs, 'resorts': out}
 
     # --- fiches par lieu : les memes series que pour une station, pour chaque point de prevision MeteoSuisse
     #     (stations de mesure, centres de codes postaux, sommets et cabanes), a l'altitude du point ---
@@ -556,9 +622,9 @@ def collect_meteosuisse(force_run=None):
         rows = []
         for p in ordered:
             e, k = p['e'], p['k']
-            per, h3 = station_series(e, e, k, k, True)
-            rows.append({'d': daily_rows(e, e, k, k, True), 'p': per, 'h': h3})
-        head = {'gen': ms['gen'], 'run': run, 'days': days, 'per': ms['per'], 'h0': ms['h0']}
+            per, h3, h1 = station_series(e, e, k, k, True)
+            rows.append({'d': daily_rows(e, e, k, k, True), 'p': per, 'h': h3, 'u': h1})
+        head = {'gen': ms['gen'], 'run': run, 'days': days, 'per': ms['per'], 'h0': ms['h0'], 'u0': ms['u0']}
         index = dict(head, size=LIEUX_SIZE, n=len(ordered),
                      id=[p['id'] for p in ordered], ty=[p['ty'] for p in ordered], nm=[p['n'] for p in ordered],
                      z=[p['z'] for p in ordered], e=[p['e'] for p in ordered],
@@ -1095,7 +1161,8 @@ def check(kind, d):
         raise Failed('calcul ou jours manquants (%s, %d jours)' % (d.get('run'), len(days)))
     if len(res) < 70 or len(good) < 70:
         raise Failed('%d stations dont %d avec previsions (minimum 70)' % (len(res), len(good)))
-    return 'calcul %s UTC, %d jours, %d stations avec previsions' % (d['run'], len(days), len(good))
+    return 'calcul %s UTC, %d jours, %d stations avec previsions, %d calculs precedents' % (
+        d['run'], len(days), len(good), len(d.get('hist') or []))
 
 
 def write_lieux(folder, lieux, publish):
