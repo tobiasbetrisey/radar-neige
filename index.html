@@ -423,6 +423,19 @@ table.ft{border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nu
 .pg .pk.now{box-shadow:inset 0 0 0 1.5px var(--ink)}
 .pg .pk.on{box-shadow:inset 0 0 0 2px var(--snow)}
 .pg .pk:focus-visible{outline:2px solid var(--snow);outline-offset:0}
+/* meteogramme : axes fixes a gauche et a droite, 9 jours qui defilent au milieu */
+.mtg{display:grid;grid-template-columns:30px minmax(0,1fr) 30px;align-items:start;margin-bottom:4px}
+.mtgs{overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.mtgc{position:relative;cursor:crosshair}
+.mtg svg{display:block;overflow:visible}
+.mtg text{font-family:var(--body);font-size:10.5px;fill:var(--muted)}
+.mtgc .mi{position:absolute;top:3px;display:flex;justify-content:center;pointer-events:none}
+.mtgc .mi svg{width:21px;height:21px;color:var(--ink);fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.mtgc .mi.sn svg{color:var(--snow)}
+.mtgc .mw{position:absolute;top:30px;text-align:center;font:600 11px/1 var(--body);color:var(--ink);pointer-events:none}
+.mtgc .mw svg{width:11px;height:11px;margin:0 auto 2px;fill:var(--ink)}
+.mtgk{position:absolute;top:0;width:0;border-left:1.5px solid var(--snow);pointer-events:none}
+.mtgd{font-size:14px;min-height:1.4em;margin:2px 0 6px}
 .pb .c{all:unset;display:block;min-width:0;cursor:pointer}
 .pb .c:focus-visible{outline:2px solid var(--snow);outline-offset:1px}
 .pb .c.on .plot{box-shadow:inset 0 0 0 2px var(--snow)}
@@ -768,6 +781,59 @@ function pslots(o){
     out.push({a:dt,d:D,rr:rr||0,st:st||0,pl:pl,ph:ph,n:h<7||h>=18,g:PR===1?k+'|'+Math.floor(h/3):k,gl:PR===1?h+' h':wd(dt)+' '+k.slice(0,2),gs:PR===1?String(h):k.slice(0,2),
       h:(PR===3&&h<3||j===0?wd(dt)+' ':'')+h+' h',t:cap(wdl(dt))+' '+k+', '+h+' h–'+he+' h'})});
   return out}
+/* meteogramme comme celui de MeteoSuisse : pictogramme et vent par 3 h, soleil, temperature et precipitations heure par heure */
+var MTGF={},MTGH=7,MOON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 3.5a8.5 8.5 0 1 0 5 13.6A7 7 0 0 1 15.5 3.5z"/></svg>';
+function mtgData(o){if(o.ms&&o.ms.m)return Promise.resolve(o.ms.m);if(!o.place||o.mtgc==null)return Promise.resolve(null);
+  var f='lieux/m'+(o.mtgc<10?'0':'')+o.mtgc+'.json';
+  if(!MTGF[f])MTGF[f]=get(f).catch(function(){delete MTGF[f];return null});
+  return MTGF[f].then(function(c){return c&&c.k&&c.k[o.mtgi]===o.key?c.m[o.mtgi]:null})}
+function mtgIco(y){if(y==null)return '';var c=y>100?y-100:y,nt=y>100,k=[8,11,16,19,22,30,34].indexOf(c)>=0?'snow':[6,7,9,10,12,13,14,15,17,18,20,21,23,24,25,29,31,32,33].indexOf(c)>=0?'rain':[27,28].indexOf(c)>=0?'fog':[4,5,26,35].indexOf(c)>=0?'cloud':c===2||c===3?'part':'sun';
+  return {k:k,h:nt&&k==='sun'?MOON:nt&&k==='part'?ICON.cloud:ICON[k]}}
+function mtgMount(o){var el=$('#mtg');if(!el)return;
+  mtgData(o).then(function(m){if(!el.isConnected)return;var r=m&&o.ctx&&o.ctx.g0?mtgHtml(o,m):null;
+    if(!r){el.innerHTML='<p class="sub">Le graphique heure par heure arrive avec la prochaine collecte des données.</p>';return}
+    el.innerHTML=r.h;var sc=el.querySelector('.mtgs'),cv=el.querySelector('.mtgc'),k=el.querySelector('.mtgk'),dt=el.querySelector('.mtgd');
+    cv.addEventListener('click',function(e){var b=cv.getBoundingClientRect(),j=Math.max(0,Math.min(r.n-1,Math.floor((e.clientX-b.left)/MTGH)));k.style.left=(j*MTGH+MTGH/2)+'px';k.hidden=false;dt.textContent=r.tip(j)})})
+  .catch(function(){if(el.isConnected)el.innerHTML='<p class="sub">Graphique heure par heure indisponible.</p>'})}
+function mtgHtml(o,m){
+  var g=o.ms.g||[],gf=o.ms.gf||[],d0=Date.parse(o.ctx.g0+'T00:00:00Z'),dd=Math.round((Date.parse(today()+'T00:00:00Z')-d0)/864e5),j0=Math.max(0,dd*24+hourOf(new Date())),j1=Math.min(g.length,m.t.length);
+  while(j1>j0&&(m.t[j1-1]==null||g[j1-1]==null))j1--;
+  var n=j1-j0;if(n<6)return null;
+  var W=n*MTGH,Y={sym:0,wind:28,sun:66,sunH:34,top:110,mh:130},H=Y.top+Y.mh+30,base=Y.top+Y.mh;
+  var V=function(a,j){var v=a&&a[j0+j];return v==null?null:v/10};
+  var tmin=99,tmax=-99,pmax=1;for(var j=0;j<n;j++){var a=V(m.tl,j),b=V(m.th,j),t=V(m.t,j),q=V(m.q9,j),rr=(g[j0+j]||0)/10;
+    [a,b,t].forEach(function(x){if(x!=null){tmin=Math.min(tmin,x);tmax=Math.max(tmax,x)}});pmax=Math.max(pmax,rr,q||0)}
+  var st=tmax-tmin>16?5:tmax-tmin>7?2:1;tmin=Math.floor(tmin/st)*st-st;tmax=Math.ceil(tmax/st)*st+st;
+  var pst=pmax>8?4:pmax>4?2:pmax>2?1:0.5;pmax=Math.ceil(pmax/pst)*pst;
+  var ty=function(v){return base-(v-tmin)/(tmax-tmin)*Y.mh},py=function(v){return base-Math.min(v,pmax)/pmax*Y.mh};
+  var svg='',ax='',ay='',x,v;
+  for(v=tmin;v<=tmax+1e-6;v+=st){var yy=ty(v).toFixed(1);svg+='<line x1="0" x2="'+W+'" y1="'+yy+'" y2="'+yy+'" stroke="var(--line)" stroke-width="1"'+(Math.abs(v)<1e-6?' stroke-dasharray="4 3" style="stroke:var(--muted)"':'')+'/>';
+    ax+='<text x="26" y="'+(+yy+3.5)+'" text-anchor="end">'+sg(v)+'</text>'}
+  for(v=0;v<=pmax+1e-6;v+=pst)ay+='<text x="4" y="'+(py(v)+3.5).toFixed(1)+'">'+(v%1?String(v).replace('.',','):v)+'</text>';
+  ax+='<text x="26" y="'+(Y.top-6)+'" text-anchor="end">°C</text><text x="26" y="'+(Y.sun+Y.sunH-Y.sunH/2+3)+'" text-anchor="end">soleil</text><text x="26" y="'+(Y.wind+12)+'" text-anchor="end">km/h</text>';
+  ay+='<text x="4" y="'+(Y.top-6)+'">mm</text>';
+  var ov='',lab='';
+  for(j=0;j<n;j++){var i=j0+j;x=j*MTGH;
+    var lh=(i%24);if(lh===0||j===0){svg+='<line x1="'+x+'" x2="'+x+'" y1="0" y2="'+(H-14)+'" stroke="var(--line2)" stroke-width="1"/>';
+      var dd2=new Date(Date.parse(o.ctx.g0+'T12:00:00Z')+Math.floor(i/24)*864e5);lab+='<text x="'+(x+3)+'" y="'+(H-2)+'" style="font-weight:600;fill:var(--ink)">'+wd(dd2)+' '+fmtD(dd2)+'</text>'}
+    else if(lh%3===0)lab+='<text x="'+x+'" y="'+(base+13)+'" text-anchor="middle">'+(lh<10?'0':'')+lh+'</text>';
+    var s=m.s[i];if(s)svg+='<rect x="'+(x+1)+'" y="'+(Y.sun+Y.sunH*(1-s/60)).toFixed(1)+'" width="'+(MTGH-2)+'" height="'+(Y.sunH*s/60).toFixed(1)+'" fill="#e8b10b" rx="1"/>';
+    var rr=(g[i]||0)/10,sw=rr*(gf[i]||0)/10,c=pcol(rr,sw,1);if(c)svg+='<rect x="'+(x+1)+'" y="'+py(rr).toFixed(1)+'" width="'+(MTGH-2)+'" height="'+Math.max(1.5,base-py(rr)).toFixed(1)+'" style="fill:'+c+'" rx="1"/>';
+    var q1=V(m.q1,j),q9=V(m.q9,j);if(q9!=null&&q9>=0.1&&q9-(q1||0)>=0.2){var xa=x+MTGH/2,y1=py(q1||0),y9=py(q9);svg+='<path d="M'+xa+' '+y1.toFixed(1)+'V'+y9.toFixed(1)+'M'+(xa-2)+' '+y9.toFixed(1)+'h4M'+(xa-2)+' '+y1.toFixed(1)+'h4" stroke="var(--ink)" stroke-width="1" fill="none"/>'}
+    if(lh%3===1&&j+3<=n){var ic=mtgIco(m.y[i]);if(ic)ov+='<span class="mi'+(ic.k==='snow'?' sn':'')+'" style="left:'+x+'px;width:'+(3*MTGH)+'px">'+ic.h+'</span>';
+      if(m.w[i]!=null)ov+='<span class="mw" style="left:'+x+'px;width:'+(3*MTGH)+'px">'+(m.dd[i]!=null?'<svg viewBox="0 0 12 12" style="transform:rotate('+(m.dd[i]*10+180)+'deg)"><path d="M6 0.5 10 10 6 7.6 2 10z"/></svg>':'')+m.w[i]+'</span>'}}
+  svg+='<line x1="0" x2="'+W+'" y1="'+(Y.sun+Y.sunH)+'" y2="'+(Y.sun+Y.sunH)+'" stroke="var(--line2)"/><line x1="0" x2="'+W+'" y1="'+base+'" y2="'+base+'" stroke="var(--line2)"/>';
+  var band='',line='';for(j=0;j<n;j++){var a=V(m.tl,j),t=V(m.t,j);if(a!=null)band+=(band?'L':'M')+(j*MTGH+MTGH/2)+' '+ty(a).toFixed(1);if(t!=null)line+=(line?'L':'M')+(j*MTGH+MTGH/2)+' '+ty(t).toFixed(1)}
+  for(j=n-1;j>=0;j--){var b=V(m.th,j);if(b!=null)band+='L'+(j*MTGH+MTGH/2)+' '+ty(b).toFixed(1)}
+  svg+=(band?'<path d="'+band+'Z" fill="rgba(229,72,77,.2)"/>':'')+(line?'<path d="'+line+'" fill="none" stroke="#e5484d" stroke-width="2" stroke-linejoin="round"/>':'');
+  var tip=function(j){var i=j0+j,dd2=new Date(Date.parse(o.ctx.g0+'T12:00:00Z')+Math.floor(i/24)*864e5),lh=i%24,t=V(m.t,j),a=V(m.tl,j),b=V(m.th,j),rr=(g[i]||0)/10,sw=rr*(gf[i]||0)/10;
+    return cap(wdl(dd2))+' '+fmtD(dd2)+', '+lh+' h–'+(lh+1)+' h : '+(t==null?'':fmtT(t)+(a!=null&&b!=null&&b-a>=0.5?' ('+fmtT(a)+' à '+fmtT(b)+')':'')+', ')+ptip(rr,sw,1)
+      +(m.w[i]!=null?', vent '+m.w[i]+' km/h'+(m.dd[i]!=null?' '+dirTxt(m.dd[i]*10):'')+(m.gu[i]!=null?', rafales '+m.gu[i]:''):'')+(m.s[i]!=null?', soleil '+m.s[i]+' min':'')};
+  return {n:n,tip:tip,h:'<div class="mtg"><svg class="mtga" width="30" height="'+H+'" aria-hidden="true">'+ax+'</svg>'
+    +'<div class="mtgs"><div class="mtgc" style="width:'+W+'px;height:'+H+'px" role="img" aria-label="Météogramme heure par heure sur 9 jours"><svg width="'+W+'" height="'+H+'">'+svg+lab+'</svg>'+ov+'<i class="mtgk" hidden style="height:'+(H-14)+'px"></i></div></div>'
+    +'<svg width="30" height="'+H+'" aria-hidden="true">'+ay+'</svg></div><p class="mtgd" aria-live="polite">Toucher le graphique pour le détail d’une heure ; faire glisser pour les jours suivants.</p>'
+    +pleg()+'<p class="sub">À '+o.top+' m : température (courbe rouge, bande : fourchette basse–haute), précipitations par heure (barres aux couleurs de la légende, trait : fourchette), soleil en minutes par heure (barres jaunes), pictogramme MétéoSuisse et vent moyen par 3 h.</p>'}}
+function fmtT(v){var r=Math.round(v*10)/10;return (r<0?'−':'')+String(Math.abs(r)).replace('.',',')+' °C'}
 /* tableau : lignes = 9 jours a partir d'aujourd'hui, colonnes = heures de 0 h a 23 h (heure suisse), mm par heure */
 function pgrid(o){
   var r=o.ms,c=o.ctx,g=r&&r.g,gf=r&&r.gf;
@@ -838,7 +904,7 @@ function secTable(o,per){
     ['Nuages',function(p){return p.cloud==null?'':p.cloud+' %'}],
     ['Soleil',function(p){return p.night||p.sun==null?'–':fmtMm(p.sun)+' h'}]];
   if(o.place)rows.splice(2,1);
-  return '<section class="blk wide"><h3>Prévision détaillée sur 9 jours</h3>'+ftable(per,function(p){return wd(p.dt)+' '+fmtD(p.dt).slice(0,2)+'<br>'+(p.night?'nuit':'jour')},rows)
+  return '<section class="blk wide"><h3>Prévision détaillée sur 9 jours</h3><div id="mtg"><p class="sub">Chargement du graphique heure par heure…</p></div>'+ftable(per,function(p){return wd(p.dt)+' '+fmtD(p.dt).slice(0,2)+'<br>'+(p.night?'nuit':'jour')},rows)
     +'<p class="sub">'+(o.place?'Neige à '+o.top+' m':'Neige en haut et en station')+', fourchette basse–haute, limite pluie-neige, vent et rafales en km/h. Calcul MétéoSuisse du '+fmtRun(o.ctx.run)+'. '
     +(o.place?'Point de prévision : '+esc(o.name)+' ('+o.top+' m).':(o.ms&&o.ms.t?'Point de montagne : '+esc(o.ms.t[0])+' ('+o.ms.t[1]+' m).':'Pas de point de prévision en montagne à proximité : températures estimées d’après l’isotherme 0 °C.')+' Neige estimée à '+o.top+' m et '+o.base+' m.')+'</p></section>'}
 function profCard(x){
@@ -977,7 +1043,7 @@ function openPlace(key,keepY){
         var off=i-c.i0;
         if(!c.k||c.k[off]!==key||!c.pts[off]){if(!mode)return go('reload');fail('Les fichiers de prévision sont en cours de mise à jour. Réessayer dans une minute.');return}
         if(tok!==placeTok)return;
-        var o=mkPlace(L,i,c.pts[off],c);CURO=o;renderStation(o);remember(o);if(keepY!=null)window.scrollTo(0,keepY)})})};
+        var o=mkPlace(L,i,c.pts[off],c);o.mtgc=Math.floor(i/L.size);o.mtgi=off;CURO=o;renderStation(o);remember(o);if(keepY!=null)window.scrollTo(0,keepY)})})};
   go().catch(function(){fail('Le fichier de prévisions de ce lieu n’a pas pu être lu. Vérifier la connexion, puis réessayer.')})}
 function secNearby(o){
   var rs=ALL.map(function(x){return {o:x,km:km(o.lat,o.lon,x.lat,x.lon)}}).filter(function(x){return x.km<=40}).sort(function(a,b){return a.km-b.km}).slice(0,3);
@@ -1082,7 +1148,7 @@ function renderStation(o){
   var h=backLink(o)+'<div class="shead"><div><h2>'+esc(o.name)+'</h2><p class="meta">'+meta(o)+'</p>'+favBtn(o)+'</div><div class="dg">'+pill(o.lvl,o.sub)+tomTxt(o)+'</div></div>'+tags(o);
   h+='<div class="sgrid">'+secHalf(o,per)+secPrecip(o)+secSnow(o)+secDanger(o)+secTable(o,per)
     +'<section class="blk wide"><h3>Radar des précipitations</h3><div class="rdr" id="rdr-st"></div></section>'+secProfiles(o)+secMeasures(o)+(o.place?secNearby(o):'')+'</div>';
-  v.innerHTML=h;v.setAttribute('data-id',o.id);accordion(v);
+  v.innerHTML=h;v.setAttribute('data-id',o.id);accordion(v);mtgMount(o);
   mountRadar($('#rdr-st'),{center:[o.lat,o.lon],alt:o.top,name:o.name,fixed:true})}
 function renderFreeride(){
   var list=current().sort(sorter(state.sort)),h=verdict(list);

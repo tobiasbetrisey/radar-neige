@@ -47,13 +47,13 @@ def prev(url, folder):
     if 'lieux.json' in got:
         ix = json.load(open(os.path.join(folder, 'lieux.json'), encoding='utf-8'))
         for i in range(math.ceil(ix['n'] / ix['size'])):
-            name = 'lieux/%02d.json' % i
-            try:
-                data = get(url + name)
-                json.loads(data)
-                open(os.path.join(folder, name), 'wb').write(data)
-            except Exception as e:
-                print('precedent %s absent (%s)' % (name, e))
+            for name in ('lieux/%02d.json' % i, 'lieux/m%02d.json' % i):  # mNN : meteogrammes, facultatifs
+                try:
+                    data = get(url + name)
+                    json.loads(data)
+                    open(os.path.join(folder, name), 'wb').write(data)
+                except Exception as e:
+                    print('precedent %s absent (%s)' % (name, e))
     print('donnees precedentes : %s' % (', '.join(got) or 'aucune'))
     return 0
 
@@ -113,7 +113,8 @@ def build(out, old, dst):
     base = out if 'lieux.json' in pub else old
     names = lieux_complete(base)
     if names:
-        for n in ['lieux.json'] + names:
+        mets = [n.replace('lieux/', 'lieux/m') for n in names]
+        for n in ['lieux.json'] + names + [m for m in mets if os.path.exists(os.path.join(base, *m.split('/')))]:
             shutil.copy(os.path.join(base, *n.split('/')), os.path.join(dst, *n.split('/')))
         state['lieux'] = 'nouveau' if base == out else 'precedent'
     else:

@@ -124,7 +124,7 @@ MS_ROOT = 'https://data.geo.admin.ch/'
 MS_ID = 'ch.meteoschweiz.ogd-local-forecasting'
 MS_DAILY = ['rka150p0', 'rreq10p0', 'rreq90p0', 'tre200pn', 'tre200px', 'jp2000d0']
 MS_HOURLY = ['rre150h0', 'zprfr0hs', 'sre000h0', 'fu3010h0', 'fu3010h1', 'dkl010h0']
-MS_OPTIONAL = ['tre200h0', 'rp0003i0', 'nprolohs', 'npromths', 'nprohihs']  # fiche detaillee par station
+MS_OPTIONAL = ['tre200h0', 'rp0003i0', 'nprolohs', 'npromths', 'nprohihs', 'treq10h0', 'treq90h0', 'jww003i0']  # fiche detaillee, meteogramme
 LIEUX_SIZE = 150  # lieux par fichier lieux/NN.json
 HIST_BACK = (12, 24)  # calculs precedents compares dans la fiche station (heures avant le calcul courant)
 NAN = float('nan')
@@ -382,11 +382,22 @@ def collect_meteosuisse(force_run=None):
     def fr(alt, z):  # part de neige : limite pluie-neige 300 m sous l'isotherme 0, transition sur 200 m
         return max(0.0, min(1.0, (alt - z + 400) / 200))
 
-    def part(alt, z, p):
+    LAPSE = 0.0065  # degre par metre
+
+    def frac(i, alt, zser, tser, talt):
+        """part de neige de l'heure i a l'altitude alt : d'apres la temperature de l'air prevue au point (altitude talt),
+        ramenee a alt (6,5 degres par km) ; 100 % jusqu'a 0 degre, 50 % a +1, 0 % des +2. Sans temperature : isotherme 0."""
+        tc = val(tser, i)
+        if tc is not None:
+            return max(0.0, min(1.0, (2.0 - (tc - LAPSE * (alt - talt))) / 2.0))
+        z = val(zser, i)
+        return fr(alt, z) if z is not None else 0.0
+
+    def part(alt, z, p, tser=None, talt=0):
         sw = sf = sl = mf = ml = 0.0
         n = 0
         for ts, zv in z.items():
-            f = fr(alt, zv)
+            f = frac(ts, alt, None, tser, talt) if val(tser, ts) is not None else fr(alt, zv)
             w = p.get(ts) or 0
             sw += w
             sf += w * f
@@ -446,8 +457,9 @@ def collect_meteosuisse(force_run=None):
     def val(a, i):
         return a[i] if (a is not None and 0 <= i < NH and a[i] == a[i]) else None
 
-    def station_series(b, t, kb, kt, has_top):
+    def station_series(b, t, kb, kt, has_top, eb, et):
         zt, zb = series('zprfr0hs', kt), series('zprfr0hs', kb)
+        tst, tsb = series('tre200h0', kt), series('tre200h0', kb)
         pm, p1, p9, pbm = scaled(kt, 'rka150p0'), scaled(kt, 'rreq10p0'), scaled(kt, 'rreq90p0'), scaled(kb, 'rka150p0')
         tt = series('tre200h0', kt) if has_top else None
         cl = [series(c, kt) for c in ('nprolohs', 'npromths', 'nprohihs')]
@@ -458,12 +470,11 @@ def collect_meteosuisse(force_run=None):
             temps, winds, gusts, probs, clouds, sun, sx, sy = [], [], [], [], [], 0.0, 0.0, 0.0
             for i in idxs:
                 z = val(zt, i)
-                f = fr(t, z) if z is not None else 0.0
+                f = frac(i, t, zt, tst, et)
                 sn_ += pm[i] * f
                 s1 += p1[i] * f
                 s9 += p9[i] * f
-                zb_ = val(zb, i)
-                sb += pbm[i] * (fr(b, zb_) if zb_ is not None else 0.0)
+                sb += pbm[i] * frac(i, b, zb, tsb, eb)
                 pp += pm[i]
                 if z is not None:
                     wz += pm[i] * z
@@ -504,8 +515,7 @@ def collect_meteosuisse(force_run=None):
                 r1(sum(p1[i] for i in idxs)), r1(sum(p9[i] for i in idxs))]  # precipitations q10 et q90
 
         def hour1(i):  # heure : [precipitations mm, neige haut cm, q10, q90]
-            z = val(zt, i)
-            return [r1(pm[i]), r1(pm[i] * (fr(t, z) if z is not None else 0.0)), r1(p1[i]), r1(p9[i])]
+            return [r1(pm[i]), r1(pm[i] * frac(i, t, zt, tst, et)), r1(p1[i]), r1(p9[i])]
 
         # grille 9 jours x 24 h : precipitations en dixiemes de mm et part de neige en haut en dixiemes (null : pas de valeur)
         raw = HV['rre150h0'].get(kt)
@@ -515,18 +525,47 @@ def collect_meteosuisse(force_run=None):
                 g.append(None)
                 gf.append(None)
                 continue
-            z, v = val(zt, i), int(jsround(pm[i] * 10))
+            v = int(jsround(pm[i] * 10))
             g.append(v)
-            gf.append(0 if not v else (int(jsround(10 * fr(t, z))) if z is not None else None))  # part de neige utile seulement s'il tombe quelque chose
-        return [agg(idxs, True) for _, idxs in PER], [agg(idxs, False) for idxs in FR3], [hour1(i) for i in FR1], [g, gf]
+            gf.append(0 if not v else int(jsround(10 * frac(i, t, zt, tst, et))))  # part de neige utile seulement s'il tombe quelque chose
+        # meteogramme sur la meme grille : temperature a l'altitude t et fourchette (dixiemes de degre), precipitations
+        # q10 et q90 (dixiemes de mm), soleil (min), vent et rafales (km/h), direction (dizaines de degres), pictogramme 3 h
+        dz = LAPSE * (t - et)
+        tq1, tq9, sy = series('treq10h0', kt), series('treq90h0', kt), series('jww003i0', kt)
+        m = {k_: [] for k_ in ('t', 'tl', 'th', 'q1', 'q9', 's', 'w', 'gu', 'dd', 'y')}
 
-    def daily_rows(b, t, kb, kt, has_top):
+        def tenth(a, i, off=0.0):
+            v = val(a, i)
+            return None if v is None else int(jsround((v - off) * 10))
+
+        for i in GIDX:
+            ok = i is not None and raw is not None and raw[i] == raw[i]
+            m['t'].append(tenth(tst, i, dz) if ok else None)
+            m['tl'].append(tenth(tq1, i, dz) if ok else None)
+            m['th'].append(tenth(tq9, i, dz) if ok else None)
+            m['q1'].append(int(jsround(p1[i] * 10)) if ok else None)
+            m['q9'].append(int(jsround(p9[i] * 10)) if ok else None)
+            for k_, a in (('s', su), ('w', wi), ('gu', gu)):
+                v = val(a, i) if ok else None
+                m[k_].append(None if v is None else int(jsround(v)))
+            v = val(wd, i) if ok else None
+            m['dd'].append(None if v is None else int(jsround(v / 10)) % 36)
+            yv = None
+            if ok and sy is not None:
+                for j in range(i, min(i + 3, NH)):
+                    if sy[j] == sy[j]:
+                        yv = int(sy[j])
+                        break
+            m['y'].append(yv)
+        return [agg(idxs, True) for _, idxs in PER], [agg(idxs, False) for idxs in FR3], [hour1(i) for i in FR1], [g, gf, m]
+
+    def daily_rows(b, t, kb, kt, has_top, eb, et):
         d = []
         for day in days:
             zb = hday('zprfr0hs', kb, day)
             zs = list(zb.values())
-            ft = part(t, hday('zprfr0hs', kt, day), hday('rre150h0', kt, day))
-            fb = part(b, zb, hday('rre150h0', kb, day))
+            ft = part(t, hday('zprfr0hs', kt, day), hday('rre150h0', kt, day), HV['tre200h0'].get(kt), et)
+            fb = part(b, zb, hday('rre150h0', kb, day), HV['tre200h0'].get(kb), eb)
             rr = g('rka150p0', kb, day)
             sun = sum(hday('sre000h0', kt, day).values())
             wv = daytime('fu3010h0', kt, day)
@@ -563,11 +602,12 @@ def collect_meteosuisse(force_run=None):
             out[s] = {'err': 'nopoint'}
             continue
         kb, kt = pb[1]['k'], (pt or pb)[1]['k']
-        d = daily_rows(b, t, kb, kt, bool(pt))
-        per, h3, h1, gg = station_series(b, t, kb, kt, bool(pt))
+        eb, et = pb[1]['e'], (pt or pb)[1]['e']
+        d = daily_rows(b, t, kb, kt, bool(pt), eb, et)
+        per, h3, h1, gg = station_series(b, t, kb, kt, bool(pt), eb, et)
         out[s] = {'a': [b, t], 'b': [pb[1]['n'], pb[1]['e'], r1(pb[0]), pb[1]['ty']],
                   't': [pt[1]['n'], pt[1]['e'], r1(pt[0]), pt[1]['ty']] if pt else None, 'd': d, 'p': per, 'h': h3, 'u': h1,
-                  'g': gg[0], 'gf': gg[1]}
+                  'g': gg[0], 'gf': gg[1], 'm': gg[2]}
         if any(x[0] is not None and x[8] is not None for x in d):
             ok += 1
 
@@ -641,15 +681,16 @@ def collect_meteosuisse(force_run=None):
         rows = []
         for p in ordered:
             e, k = p['e'], p['k']
-            per, h3, h1, gg = station_series(e, e, k, k, True)
-            rows.append({'d': daily_rows(e, e, k, k, True), 'p': per, 'h': h3, 'u': h1, 'g': gg[0], 'gf': gg[1]})
+            per, h3, h1, gg = station_series(e, e, k, k, True, e, e)
+            rows.append({'d': daily_rows(e, e, k, k, True, e, e), 'p': per, 'h': h3, 'u': h1, 'g': gg[0], 'gf': gg[1], 'm': gg[2]})
         head = {'gen': ms['gen'], 'run': run, 'days': days, 'per': ms['per'], 'h0': ms['h0'], 'u0': ms['u0'], 'g0': ms['g0']}
         index = dict(head, size=LIEUX_SIZE, n=len(ordered),
                      id=[p['id'] for p in ordered], ty=[p['ty'] for p in ordered], nm=[p['n'] for p in ordered],
                      z=[p['z'] for p in ordered], e=[p['e'] for p in ordered],
                      la=[round(p['la'], 4) for p in ordered], lo=[round(p['lo'], 4) for p in ordered])
+        mets = [r.pop('m') for r in rows]
         chunks = [dict(head, i0=i0, k=['%d-%d' % (p['ty'], p['id']) for p in ordered[i0:i0 + LIEUX_SIZE]],
-                       pts=rows[i0:i0 + LIEUX_SIZE]) for i0 in range(0, len(ordered), LIEUX_SIZE)]
+                       pts=rows[i0:i0 + LIEUX_SIZE], m=mets[i0:i0 + LIEUX_SIZE]) for i0 in range(0, len(ordered), LIEUX_SIZE)]
         lieux = {'index': index, 'chunks': chunks}
     except Exception as e:  # les fiches par lieu sont un plus : leur echec ne bloque pas les stations
         lieux = {'err': '%s: %s' % (type(e).__name__, e)}
@@ -1195,6 +1236,10 @@ def write_lieux(folder, lieux, publish):
         raise Failed('%d lieux dont %d avec previsions (minimum 4000 et 90 %%)' % (index['n'], good))
     os.makedirs(os.path.join(folder, 'lieux'), exist_ok=True)
     names = ['lieux.json'] + ['lieux/%02d.json' % i for i in range(len(chunks))]
+    mets = [{'i0': c['i0'], 'k': c['k'], 'g0': c.get('g0'), 'm': c.pop('m')} for c in chunks if 'm' in c]
+    if len(mets) == len(chunks):
+        names += ['lieux/m%02d.json' % i for i in range(len(chunks))]
+        chunks = chunks + mets
     size = 0
     for name, d in zip(names, [index] + chunks):
         out = os.path.join(folder, *name.split('/'))
