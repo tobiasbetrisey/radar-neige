@@ -14,7 +14,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<style>:root{color-scheme:light;padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
 </head>
 <body>
 <title>Radar neige Magic Pass</title>
@@ -60,7 +60,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,su
 .sub{color:var(--muted);font-size:14px;line-height:1.4}
 
 /* barre d'application */
-.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bar);color:var(--on-bar);border-bottom:1px solid var(--bar-hi);transition:transform .22s ease}
+.top{position:sticky;top:0;padding-top:env(safe-area-inset-top,0px);z-index:5;background:var(--bar);color:var(--on-bar);border-bottom:1px solid var(--bar-hi);transition:transform .22s ease}
 .top.hid{transform:translateY(-100%)}
 .hdr-off .thead{top:env(safe-area-inset-top,0px)}
 @media (prefers-reduced-motion:reduce){.top,.thead{transition:none}}
@@ -112,7 +112,7 @@ h2{font-size:21px;font-weight:700}
 .tbl{background:var(--panel);border:1px solid var(--line);border-radius:8px;--cols:38px minmax(0,1fr) 38px 52px 42px}
 .tbl ol{list-style:none;margin:0;padding:0}
 .trow{display:grid;grid-template-columns:var(--cols);gap:0 8px;align-items:center;padding:8px 12px}
-.thead{font:600 13px var(--body);color:var(--muted);background:var(--raise);border-bottom:1px solid var(--line);border-radius:8px 8px 0 0;padding-block:7px;position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--hdr,93px));z-index:2;transition:top .22s ease}
+.thead{font:600 13px var(--body);color:var(--muted);background:var(--raise);border-bottom:1px solid var(--line);border-radius:8px 8px 0 0;padding-block:7px;position:sticky;top:var(--hdr,calc(93px + env(safe-area-inset-top,0px)));z-index:2;transition:top .22s ease}
 .thead span{text-align:right}
 .thead span:nth-child(2){text-align:left}
 a.trow{color:var(--ink);text-decoration:none;border-top:1px solid var(--line);min-height:60px}
@@ -339,11 +339,12 @@ details ul,.card ul{margin:0;padding-left:18px;display:flex;flex-direction:colum
 .c9 b{font:700 16px/1.2 var(--body);font-variant-numeric:tabular-nums}
 .c9 b.z{color:var(--muted);font-weight:400}
 .c9 span{font-size:13px;color:var(--muted);line-height:1.2}
-.evo{display:flex;gap:6px;flex-wrap:wrap}
-.evo>div{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px;border-radius:6px;border:1px solid var(--line);min-width:52px}
+.evo{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px;max-width:460px}
+.evo>div{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;border-radius:6px;border:1px solid var(--line);min-width:0;text-align:center}
+.evo .pill{min-width:0;width:calc(100% - 4px);max-width:40px;padding-inline:0}
 .evo>div.now{border-color:var(--ink);border-width:2px}
 .evo>div.fut{border-style:dashed;border-color:var(--line2)}
-.evo span{font-size:12.5px;color:var(--muted)}
+.evo span{font-size:12px;line-height:1.15;color:var(--muted)}
 .half{display:grid;grid-template-columns:auto auto 26px auto minmax(0,1fr);gap:6px 8px;align-items:center}
 .half .dl{font:600 14px var(--body);grid-row:span 2;align-self:start;padding-top:3px}
 .half .dl.one{grid-row:span 1}
@@ -776,9 +777,10 @@ function secPrecip(o){
 function precipUpd(){var ps=$('#psec');if(!ps||!CURO)return;ps.querySelector('.pbody').innerHTML=precipBody(CURO);
   [].forEach.call(ps.querySelectorAll('[data-pv]'),function(x){x.setAttribute('aria-pressed',String(x.getAttribute('data-pv')===PV))});
   [].forEach.call(ps.querySelectorAll('[data-pr]'),function(x){x.setAttribute('aria-pressed',String(+x.getAttribute('data-pr')===PR))})}
-/* fiche sur telephone : chaque section se replie en touchant son titre ; l'etat est garde sur l'appareil */
-var ACC={},ACC_OPEN={'Neige':1,'Danger d’avalanche':1,'Précipitations':1};
-try{ACC=JSON.parse(localStorage.getItem('radar-neige-acc')||'{}')||{}}catch(e){}
+/* fiche sur telephone : toutes les sections fermees a l'ouverture d'une fiche ; chacune s'ouvre en touchant son titre
+   (etat garde tant qu'on reste sur la meme fiche) */
+var ACC={},ACC_OPEN={};
+try{localStorage.removeItem('radar-neige-acc')}catch(e){}
 function accordion(v){
   [].forEach.call(v.querySelectorAll('section.blk>h3:first-child'),function(h){var t=h.textContent,open=ACC[t]!=null?!!ACC[t]:!!ACC_OPEN[t];
     h.innerHTML='<button type="button" class="acc" aria-expanded="'+open+'">'+h.innerHTML+'</button>';h.parentNode.classList.toggle('shut',!open)})}
@@ -786,18 +788,6 @@ function ftable(cols,head,rows){
   var h='<div class="scroll"><table class="ft"><thead><tr><th></th>'+cols.map(function(x,i){return '<th'+(x.d0?' class="d0"':'')+'>'+head(x,i)+'</th>'}).join('')+'</tr></thead><tbody>';
   rows.forEach(function(r){h+='<tr><th>'+r[0]+'</th>'+cols.map(function(x){var c=(x.d0?'d0 ':'')+(r[2]&&r[2](x)?'hot':'');return '<td'+(c?' class="'+c.trim()+'"':'')+'>'+r[1](x)+'</td>'}).join('')+'</tr>'});
   return h+'</tbody></table></div>'}
-function secHours(o,hrs){
-  if(!hrs.length)return '';
-  hrs.forEach(function(x,i){x.d0=i>0&&x.h<3});
-  return '<section class="blk wide"><h3>Les 72 prochaines heures</h3>'+ftable(hrs,function(x,i){return (i===0||x.d0?wd(x.t)+' ':'')+x.h+' h'},[
-    ['Temps',function(x){return ICON[pico(x)]}],
-    ['Neige',function(x){return x.k==='snow'?'<b>'+fmtMm(x.st)+' cm</b>':x.k==='rain'?'pluie':'–'}],
-    ['Proba.',function(x){return x.prob==null?'':x.prob+' %'}],
-    ['Temp.',function(x){return x.temp==null?'':sg(x.temp)+'°'}],
-    ['Vent',function(x){return x.wind==null?'':x.wind}],
-    ['Rafales',function(x){return x.gust==null?'':x.gust},function(x){return x.gust>=50}],
-    ['Limite',function(x){return x.rr>=0.3&&x.line!=null?x.line+' m':'–'}]])
-    +'<p class="sub">Par tranche de 3 heures, à '+o.top+' m : neige en cm, vent et rafales en km/h, limite pluie-neige. Faire défiler vers la droite.</p></section>'}
 function secTable(o,per){
   if(!per.length)return '';
   per.forEach(function(p,i){p.d0=i>0&&!p.night});
@@ -1056,11 +1046,11 @@ function renderFav(){
 var fromView='freeride';
 function backLink(o){return fromView==='favoris'?'<a class="back" href="#favoris">‹ Mes favoris</a>':o.place?'<a class="back" href="#recherche">‹ Recherche</a>':'<a class="back" href="#freeride">‹ Toutes les stations</a>'}
 function renderStation(o){
-  var per=msPer(o),hrs=msHours(o);
+  var per=msPer(o),v=$('#v-station');if(v.getAttribute('data-id')!==String(o.id))ACC={};
   var h=backLink(o)+'<div class="shead"><div><h2>'+esc(o.name)+'</h2><p class="meta">'+meta(o)+'</p>'+favBtn(o)+'</div><div class="dg">'+pill(o.lvl,o.sub)+tomTxt(o)+'</div></div>'+tags(o);
-  h+='<div class="sgrid">'+secSnow(o)+secDanger(o)+secPrecip(o)+secHalf(o,per)+secMeasures(o)+(o.place?secNearby(o):'')+secHours(o,hrs)+secTable(o,per)
-    +'<section class="blk wide"><h3>Radar des précipitations</h3><div class="rdr" id="rdr-st"></div></section>'+secProfiles(o)+'</div>';
-  var v=$('#v-station');v.innerHTML=h;v.setAttribute('data-id',o.id);accordion(v);
+  h+='<div class="sgrid">'+secHalf(o,per)+secSnow(o)+secPrecip(o)+secDanger(o)+secTable(o,per)
+    +'<section class="blk wide"><h3>Radar des précipitations</h3><div class="rdr" id="rdr-st"></div></section>'+secProfiles(o)+secMeasures(o)+(o.place?secNearby(o):'')+'</div>';
+  v.innerHTML=h;v.setAttribute('data-id',o.id);accordion(v);
   mountRadar($('#rdr-st'),{center:[o.lat,o.lon],alt:o.top,name:o.name,fixed:true})}
 function renderFreeride(){
   var list=current().sort(sorter(state.sort)),h=verdict(list);
@@ -1711,7 +1701,7 @@ document.addEventListener('click',function(e){var b=e.target.closest('button');i
   else if(b.hasAttribute('data-tog')){var k=b.getAttribute('data-tog');state[k]=!state[k];save();renderAll()}
   else if(b.id==='allprof'){allProf=true;renderAval()}
   else if(b.classList.contains('acc')){if(!window.matchMedia('(max-width:699px)').matches)return;var sec=b.closest('section'),op=sec.classList.contains('shut');
-    sec.classList.toggle('shut',!op);b.setAttribute('aria-expanded',String(op));ACC[b.textContent]=op?1:0;try{localStorage.setItem('radar-neige-acc',JSON.stringify(ACC))}catch(x){}
+    sec.classList.toggle('shut',!op);b.setAttribute('aria-expanded',String(op));ACC[b.textContent]=op?1:0;
     if(op)RDRAW.forEach(function(x){x.f()})}
   else if(b.hasAttribute('data-pv')&&CURO){PV=b.getAttribute('data-pv');try{localStorage.setItem('radar-neige-pview',PV)}catch(x){}precipUpd()}
   else if(b.hasAttribute('data-pr')&&CURO){PR=+b.getAttribute('data-pr');try{localStorage.setItem('radar-neige-prange',String(PR))}catch(x){}precipUpd()}
