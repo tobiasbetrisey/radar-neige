@@ -13,6 +13,7 @@
       Les thermiques (dossier para/) viennent de COLLECTE/para s'il existe, sinon de la branche para-donnees
       du depot, ou les depose le calcul des thermiques (para.py).
 """
+import hashlib
 import json
 import math
 import os
@@ -127,6 +128,11 @@ def build(out, old, dst):
         json.dump(d, open(slf, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     for name in STATIC:
         shutil.copy(os.path.join(HERE, name), os.path.join(dst, name))
+    # version de la page : la page compare la sienne a version.json et se recharge si une plus recente est en ligne
+    page = open(os.path.join(HERE, 'index.html'), encoding='utf-8').read()
+    ver = hashlib.sha256(page.encode('utf-8')).hexdigest()[:12]
+    open(os.path.join(dst, 'index.html'), 'w', encoding='utf-8').write(page.replace("'__APPV__'", "'%s'" % ver))
+    json.dump({'v': ver}, open(os.path.join(dst, 'version.json'), 'w'))
     state['thermiques'] = para(out, dst)
     print('site : ' + ', '.join('%s %s' % kv for kv in state.items()))
     if state['slf.json'] == 'absent' or state['meteosuisse.json'] == 'absent':

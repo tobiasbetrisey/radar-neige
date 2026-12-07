@@ -1819,7 +1819,14 @@ document.addEventListener('change',function(e){if(!S)return;if(e.target.id==='so
 var qT=null;
 document.addEventListener('input',function(e){if(e.target.id!=='q')return;SQ=e.target.value;if(norm(SQ))geoSay('');clearTimeout(qT);qT=setTimeout(results,90)});
 document.addEventListener('keydown',function(e){if(e.key!=='Enter'||e.target.id!=='q')return;clearTimeout(qT);results();var a=document.querySelector('#sres a');if(a){e.preventDefault();location.hash=a.getAttribute('href')}});
-document.addEventListener('visibilitychange',function(){if(document.hidden||!S)return;setAge();if(Date.now()-LOADED>20*6e4)refresh(false);else autoCheck()});
+/* nouvelle version de la page en ligne (site GitHub) : rechargement automatique, une fois par version */
+var APPV='__APPV__';
+function appCheck(){if(APPV.indexOf('__')===0||!window.fetch)return;
+  fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){if(!j||!j.v||j.v===APPV)return;
+    try{if(sessionStorage.getItem('radar-neige-upd')===j.v)return;sessionStorage.setItem('radar-neige-upd',j.v)}catch(e){return}
+    location.replace(location.pathname+'?v='+encodeURIComponent(j.v)+location.hash)}).catch(function(){})}
+appCheck();
+document.addEventListener('visibilitychange',function(){if(document.hidden)return;appCheck();if(!S)return;setAge();if(Date.now()-LOADED>20*6e4)refresh(false);else autoCheck()});
 setInterval(autoCheck,6e4);
 setInterval(setAge,10*6e4);
 route();
