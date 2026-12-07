@@ -413,6 +413,13 @@ def collect_meteosuisse(force_run=None):
     FR3 = [[t0h + 3 * j + 1 - base + x for x in range(3)] for j in range(24)]
     FR3 = [f for f in FR3 if f[-1] < NH]
     FR1 = [i for i in (nowh + j + 1 - base for j in range(24)) if i < NH]  # heures, a partir de l'heure en cours
+    # grille jours x heures (heure suisse) : 9 jours a partir d'aujourd'hui, 24 heures de 0 h a 23 h
+    g0 = zurich(datetime.datetime(1970, 1, 1) + datetime.timedelta(hours=nowh)).date()
+    G9 = [(g0 + datetime.timedelta(days=j)).isoformat() for j in range(9)]
+    gpos = {}
+    for i in range(NH):
+        gpos.setdefault((LD[i], LH[i]), i)
+    GIDX = [gpos.get((day, hh)) for day in G9 for hh in range(24)]
     zref = HV['zprfr0hs'].get(next(iter(want)))
     last = max((i for i in range(NH) if zref is not None and zref[i] == zref[i]), default=-1)
     pk, PER = {}, []
@@ -500,7 +507,18 @@ def collect_meteosuisse(force_run=None):
             z = val(zt, i)
             return [r1(pm[i]), r1(pm[i] * (fr(t, z) if z is not None else 0.0)), r1(p1[i]), r1(p9[i])]
 
-        return [agg(idxs, True) for _, idxs in PER], [agg(idxs, False) for idxs in FR3], [hour1(i) for i in FR1]
+        # grille 9 jours x 24 h : precipitations en dixiemes de mm et part de neige en haut en dixiemes (null : pas de valeur)
+        raw = HV['rre150h0'].get(kt)
+        g, gf = [], []
+        for i in GIDX:
+            if i is None or raw is None or raw[i] != raw[i]:
+                g.append(None)
+                gf.append(None)
+                continue
+            z, v = val(zt, i), int(jsround(pm[i] * 10))
+            g.append(v)
+            gf.append(0 if not v else (int(jsround(10 * fr(t, z))) if z is not None else None))  # part de neige utile seulement s'il tombe quelque chose
+        return [agg(idxs, True) for _, idxs in PER], [agg(idxs, False) for idxs in FR3], [hour1(i) for i in FR1], [g, gf]
 
     def daily_rows(b, t, kb, kt, has_top):
         d = []
@@ -546,9 +564,10 @@ def collect_meteosuisse(force_run=None):
             continue
         kb, kt = pb[1]['k'], (pt or pb)[1]['k']
         d = daily_rows(b, t, kb, kt, bool(pt))
-        per, h3, h1 = station_series(b, t, kb, kt, bool(pt))
+        per, h3, h1, gg = station_series(b, t, kb, kt, bool(pt))
         out[s] = {'a': [b, t], 'b': [pb[1]['n'], pb[1]['e'], r1(pb[0]), pb[1]['ty']],
-                  't': [pt[1]['n'], pt[1]['e'], r1(pt[0]), pt[1]['ty']] if pt else None, 'd': d, 'p': per, 'h': h3, 'u': h1}
+                  't': [pt[1]['n'], pt[1]['e'], r1(pt[0]), pt[1]['ty']] if pt else None, 'd': d, 'p': per, 'h': h3, 'u': h1,
+                  'g': gg[0], 'gf': gg[1]}
         if any(x[0] is not None and x[8] is not None for x in d):
             ok += 1
 
@@ -611,7 +630,7 @@ def collect_meteosuisse(force_run=None):
 
     iso = lambda h: (datetime.datetime(1970, 1, 1) + datetime.timedelta(hours=h)).strftime('%Y-%m-%dT%H:%M:%SZ')
     ms = {'gen': now_iso(), 'src': 'MeteoSwiss', 'run': run, 'days': days, 'per': [k for k, _ in PER],
-          'h0': iso(t0h), 'u0': iso(nowh), 'hist': hist_runs, 'resorts': out}
+          'h0': iso(t0h), 'u0': iso(nowh), 'g0': G9[0], 'hist': hist_runs, 'resorts': out}
 
     # --- fiches par lieu : les memes series que pour une station, pour chaque point de prevision MeteoSuisse
     #     (stations de mesure, centres de codes postaux, sommets et cabanes), a l'altitude du point ---
@@ -622,9 +641,9 @@ def collect_meteosuisse(force_run=None):
         rows = []
         for p in ordered:
             e, k = p['e'], p['k']
-            per, h3, h1 = station_series(e, e, k, k, True)
-            rows.append({'d': daily_rows(e, e, k, k, True), 'p': per, 'h': h3, 'u': h1})
-        head = {'gen': ms['gen'], 'run': run, 'days': days, 'per': ms['per'], 'h0': ms['h0'], 'u0': ms['u0']}
+            per, h3, h1, gg = station_series(e, e, k, k, True)
+            rows.append({'d': daily_rows(e, e, k, k, True), 'p': per, 'h': h3, 'u': h1, 'g': gg[0], 'gf': gg[1]})
+        head = {'gen': ms['gen'], 'run': run, 'days': days, 'per': ms['per'], 'h0': ms['h0'], 'u0': ms['u0'], 'g0': ms['g0']}
         index = dict(head, size=LIEUX_SIZE, n=len(ordered),
                      id=[p['id'] for p in ordered], ty=[p['ty'] for p in ordered], nm=[p['n'] for p in ordered],
                      z=[p['z'] for p in ordered], e=[p['e'] for p in ordered],
