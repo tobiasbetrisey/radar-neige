@@ -467,9 +467,9 @@ table.ft{border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nu
 
 <header class="top"><div class="wrap">
   <div class="ttl"><div><h1>Radar neige</h1><span class="age" id="age"></span></div>
-    <div class="acts"><a class="ib" id="bsearch" href="#recherche" aria-label="Rechercher une station ou un lieu" title="Rechercher une station ou un lieu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20.5 20.5L16 16"/></svg></a><button type="button" class="ib" id="brefresh" aria-label="Actualiser les données" title="Actualiser les données"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4v6h-6"/><path d="M20.3 14.5A8.5 8.5 0 1 1 18.2 6L21 10"/></svg></button><button type="button" class="ib" id="btheme" aria-label="Changer de thème" title="Changer de thème"></button></div></div>
+    <div class="acts"><a class="ib" id="bsearch" href="#recherche" aria-label="Rechercher une station ou un lieu" title="Rechercher une station ou un lieu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20.5 20.5L16 16"/></svg></a><button type="button" class="ib" id="brefresh" aria-label="Actualiser les données" title="Actualiser les données"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4v6h-6"/><path d="M20.3 14.5A8.5 8.5 0 1 1 18.2 6L21 10"/></svg></button><a class="ib" id="binfo" href="#infos" aria-label="Infos, méthode et légendes" title="Infos, méthode et légendes"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.6v.01" stroke-width="2.6"/></svg></a><button type="button" class="ib" id="btheme" aria-label="Changer de thème" title="Changer de thème"></button></div></div>
   <nav class="tabs" aria-label="Vues">
-    <a href="#favoris" data-v="favoris">Favoris</a><a href="#freeride" data-v="freeride">Freeride</a><a href="#radar" data-v="radar">Radar</a><a href="#avalanches" data-v="avalanches">Avalanches</a><a href="#vol" data-v="vol" hidden>Vol</a><a href="#infos" data-v="infos">Infos</a>
+    <a href="#favoris" data-v="favoris">Favoris</a><a href="#freeride" data-v="freeride">Freeride</a><a href="#radar" data-v="radar">Radar</a><a href="#avalanches" data-v="avalanches">Avalanches</a><a href="#vol" data-v="vol" hidden>Vol</a>
   </nav>
 </div></header>
 <main class="wrap">
@@ -1743,8 +1743,8 @@ function refresh(manual){
 function show(v){
   RT.forEach(clearInterval);RT=[];
   VIEWS.concat(['station','recherche']).forEach(function(x){$('#v-'+x).hidden=x!==v});
-  if(v==='recherche')$('#bsearch').setAttribute('aria-current','page');else $('#bsearch').removeAttribute('aria-current');
-  VIEWS.forEach(function(x){var a=$('.tabs a[data-v="'+x+'"]');if(x===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  [['recherche','#bsearch'],['infos','#binfo']].forEach(function(x){var b=$(x[1]);if(v===x[0])b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+  VIEWS.forEach(function(x){var a=$('.tabs a[data-v="'+x+'"]');if(!a)return;if(x===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   $('#filters').hidden=v==='infos'||v==='station'||v==='recherche'||v==='favoris'||v==='vol';cur=v;
   if(v==='vol'&&!paraOn){paraOn=true;mountPara($('#v-vol'))}
   if(v==='favoris'&&S){var fm=$('#rdr-fav');if(fm&&!fm.getAttribute('data-m'))mountRadar(fm,{alt:2000,fav:true})}
