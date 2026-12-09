@@ -53,6 +53,7 @@ NA = 36                             # directions d'horizon
 WIND_LEVELS = [1500, 2000, 2500, 3000, 3500, 4000]
 WIND_STEP, WIND_OFF = 20, 10        # une fleche tous les 4 km
 WIND_SOL = ['10 m au-dessus du sol', '250 m au-dessus du sol', 'rafales à 10 m']   # apres les nuages, en fin de fichier
+GRAD_LEVELS = list(range(500, 4501, 250))   # gradient de temperature (stabilite), meme grille de 4 km, apres le vent au sol
 SUN_MIN = 12.0                      # hauteur minimale du soleil pour calculer une heure (degres)
 LOCAL_HOURS = range(10, 20)         # fin de l'heure, en heure suisse : de 9-10 h a 18-19 h
 BETA_BARE, BETA_SNOW = 0.40, 0.25   # part de l'ecart d'ensoleillement convertie en chaleur sensible
@@ -651,12 +652,22 @@ def thermals(ter, I, near, geom, hr, when):
     for i, (uu, vv) in enumerate(((hr.u10, hr.v10), (hr.u250, hr.v250), (hr.u10 * k10, hr.v10 * k10))):
         for j, c in enumerate((uu, vv)):
             wind2[i, j] = np.clip(np.round(Iw(c) * 3.6), -127, 127).astype(np.int8)
+    # gradient vertical de temperature (centiemes de degre par 100 m) : negatif = l'air se refroidit en montant ;
+    # vers -1 instable (adiabatique seche), au-dessus de 0 inversion. Sous le relief reel ou celui du modele : -128.
+    zm = Iw(geom.hs)
+    grad = np.full((len(GRAD_LEVELS), len(rows), len(cols)), -128, np.int8)
+    for i, lev in enumerate(GRAD_LEVELS):
+        k = int(round((lev - ZL[0]) / (ZL[1] - ZL[0])))
+        dth = (Iw(hr.thc[k + 1]) - Iw(hr.thc[k - 1])) / (ZL[k + 1] - ZL[k - 1])
+        f = (1 - 2.25577e-5 * lev) ** (5.25588 * 0.2857)             # T / theta en atmosphere standard
+        g = 100 * (f * dth - G / CP) * 100
+        grad[i] = np.where(lev >= np.maximum(zc, zm) + 50, np.clip(np.round(g), -127, 127), -128).astype(np.int8)
     # couches de nuages sur la grille de 1 km
     crow, ccol = np.arange(COARSE_OFF, ter.ny, COARSE_STEP), np.arange(COARSE_OFF, ter.nx, COARSE_STEP)
     Ic = I.sub(crow, ccol)
     CL = np.stack([Ic(hr.cloud[k]) for k in range(len(ZC))])
     layers = cloud_layers(CL, ter.z[crow][:, ccol])
-    return {'w': w, 'top': np.where(w >= 0.3, top, 0), 'base': base, 'clct': I(hr.clct), 'wind': wind, 'wind2': wind2,
+    return {'w': w, 'top': np.where(w >= 0.3, top, 0), 'base': base, 'clct': I(hr.clct), 'wind': wind, 'wind2': wind2, 'grad': grad,
             'el': math.degrees(el), 'inside': ter.inside, 'layers': layers, 'clch': Ic(hr.clch)}
 
 
@@ -685,7 +696,7 @@ def encode(r):
         v = np.where(L['has'], np.clip(np.round(L['cov'] / 5), 1, 20), 0).astype(np.uint8)
         clouds += b.tobytes() + t.tobytes() + v.tobytes()
     clouds += np.clip(np.round(r['clch'] / 5), 0, 20).astype(np.uint8).tobytes()
-    return pack(w.tobytes() + top.tobytes() + base.tobytes() + cl.tobytes() + r['wind'].tobytes() + clouds + r['wind2'].tobytes())
+    return pack(w.tobytes() + top.tobytes() + base.tobytes() + cl.tobytes() + r['wind'].tobytes() + clouds + r['wind2'].tobytes() + r['grad'].tobytes())
 
 
 def stats(r):
@@ -927,6 +938,7 @@ def run(out, prev=None, days=5, limit=None, work=None):
              'nuages3d': {'couches': 2, 'pas': 50, 'seuil': CLOUD_MIN, 'haut': float(ZC[-1])},
              'couches': {'w': 0.1, 'top': [300, 50], 'base': 100, 'nuages': 5, 'pas': COARSE_STEP, 'debut': COARSE_OFF,
                          'ny': len(range(COARSE_OFF, terr[0].ny, COARSE_STEP)), 'nx': len(range(COARSE_OFF, terr[0].nx, COARSE_STEP))},
+             'gradient': {'niveaux': GRAD_LEVELS, 'echelle': 0.01, 'unite': 'degre par 100 m'},
              'vent': {'niveaux': WIND_LEVELS, 'sol': WIND_SOL, 'pas': WIND_STEP, 'debut': WIND_OFF,
                       'ny': len(range(WIND_OFF, terr[0].ny, WIND_STEP)), 'nx': len(range(WIND_OFF, terr[0].nx, WIND_STEP))}}
     json.dump(index, open(os.path.join(dst, 'index.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))

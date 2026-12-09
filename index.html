@@ -423,6 +423,11 @@ table.ft{border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nu
 .pg .pk.now{box-shadow:inset 0 0 0 1.5px var(--ink)}
 .pg .pk.on{box-shadow:inset 0 0 0 2px var(--snow)}
 .pg .pk:focus-visible{outline:2px solid var(--snow);outline-offset:0}
+.stabh{margin:14px 0 6px;font-size:15px}
+.stab{display:block;max-width:100%;height:auto;background:none}
+.stab text{font:11px var(--body);fill:var(--muted)}
+.stabl{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:var(--muted);margin-top:6px}
+.stabl i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:3px;vertical-align:-2px;border:1px solid var(--line2)}
 /* meteogramme : axes fixes a gauche et a droite, 9 jours qui defilent au milieu */
 .mtg{display:grid;grid-template-columns:30px minmax(0,1fr) 30px;align-items:start;margin-bottom:4px}
 .mtgs{overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
@@ -1403,6 +1408,11 @@ function mountPara(el){
         var o=k*4;D[o]=c[0];D[o+1]=c[1];D[o+2]=c[2];D[o+3]=236}
       x.putImageData(im,0,0)};
     /* vent : niveaux d'altitude, puis en fin de fichier (apres les nuages) 10 m, 250 m au-dessus du sol et rafales */
+    /* gradient de temperature : apres le vent au sol, niveaux GR.niveaux, centiemes de degre par 100 m (-128 : sous le relief) */
+    var GR=P.gradient||null,WG=WE+2*WS.length*WN;
+    var hasGr=function(b){return !!(GR&&b&&b.length>=WG+GR.niveaux.length*WN)};
+    var grd=function(b,lev,j,i){var a=b[WG+lev*WN+i*WV.nx+j];return a===128?null:(a>127?a-256:a)/100};
+    var wndB=function(b,lev,j,i){var o=lev<WL?2*N+2*CN+(lev*2)*WN+i*WV.nx+j:WE+(lev-WL)*2*WN+i*WV.nx+j;if(lev>=WL&&b.length<WE+2*WS.length*WN)return null;var a=b[o],c=b[o+WN];if(a===128)return null;return [a>127?a-256:a,c>127?c-256:c]};
     var wnd=function(lev,j,i){var o;if(lev<WL)o=2*N+2*CN+(lev*2)*WN+i*WV.nx+j;else{if(!B||B.length<WE+2*WS.length*WN)return null;o=WE+(lev-WL)*2*WN+i*WV.nx+j}
       var a=B[o],b=B[o+WN];if(a===128)return null;return [a>127?a-256:a,b>127?b-256:b]};
     /* couches de nuages : base et sommet au pas de 50 m (base 1 = au sol), nebulosite au pas de 5 %, puis nuages hauts */
@@ -1518,7 +1528,29 @@ function mountPara(el){
         if(st.pt!==my||st.d!==dd||!cv.isConnected)return;var box=pt.querySelector('.pday');if(!box)return;
         var ci=cell(my.x,my.y),nuc=a.some(hasCl);
         box.innerHTML='<table><thead><tr><th>Heure</th><th>Force</th><th>Sommet</th>'+(nuc?'<th>Nuages les plus bas</th>':'')+'</tr></thead><tbody>'+D.h.map(function(i,q){var b=a[q];if(!b)return '';var w=b[k]/10,t=C.top[0]+b[N+k]*C.top[1],cc=cw(b[k]),L=hasCl(b)?lay(b,ci,0):null;
-          return '<tr'+(i===st.i?' class="on"':'')+'><td>'+hourTxt(HR[i])+'</td><td>'+(w?'<i style="background:var(--th'+cc+')"></i>'+num(w)+' m/s':'–')+'</td><td>'+(w?t+' m':'–')+'</td>'+(nuc?'<td>'+(L?'<i style="background:var(--cb'+(cbase(L)+1)+')"></i>'+(L.sol?'sol':L.b)+'–'+(L.t>NU.haut?NU.haut+'+':L.t)+' m':hasCl(b)?'aucun':'–')+'</td>':'')+'</tr>'}).join('')+'</tbody></table>'})};
+          return '<tr'+(i===st.i?' class="on"':'')+'><td>'+hourTxt(HR[i])+'</td><td>'+(w?'<i style="background:var(--th'+cc+')"></i>'+num(w)+' m/s':'–')+'</td><td>'+(w?t+' m':'–')+'</td>'+(nuc?'<td>'+(L?'<i style="background:var(--cb'+(cbase(L)+1)+')"></i>'+(L.sol?'sol':L.b)+'–'+(L.t>NU.haut?NU.haut+'+':L.t)+' m':hasCl(b)?'aucun':'–')+'</td>':'')+'</tr>'}).join('')+'</tbody></table>'
+          +stab(D,a,k,my)})};
+    /* instabilite et inversions au point touche : heures du jour x altitude, comme un emagramme dans le temps */
+    var GRC=[[0.1,'#c2549a'],[0,'#e39cc5'],[-0.16,'#f4d3e5'],[-0.32,'#fbeef5'],[-0.48,'#e1eef9'],[-0.65,'#b6d5f0'],[-0.82,'#80b4e4'],[-0.92,'#4f8fd3'],[-9,'#2b67b5']];
+    var grCol=function(g){for(var q=0;q<GRC.length;q++)if(g>=GRC[q][0])return GRC[q][1];return GRC[GRC.length-1][1]};
+    var WSC=[[50,'#111'],[40,'#e03131'],[30,'#f08c00'],[20,'#f2c200'],[10,'#2fb344'],[0,'#fff']];
+    var stab=function(D,a,k,my){if(!a.some(hasGr))return '';
+      var j=Math.max(0,Math.min(WV.nx-1,Math.round((my.x-WV.debut)/WV.pas))),i=Math.max(0,Math.min(WV.ny-1,Math.round((my.y-WV.debut)/WV.pas))),alt=SOL?SOL[k]*20:null;
+      var Lv=GR.niveaux,lo=0;while(lo<Lv.length-1&&a.every(function(b){return !hasGr(b)||grd(b,lo,j,i)==null}))lo++;
+      var n=D.h.length,AX=34,CW=Math.max(22,Math.min(46,Math.floor(300/n))),W=AX+n*CW,RH=13,top=Lv[Lv.length-1]+125,bot=alt!=null?Math.max(Lv[0]-125,Math.min(Lv[lo]-125,alt-60)):Lv[lo]-125,H=Math.round((top-bot)/250*RH),y=function(z){return (top-z)/250*RH};
+      var s='<svg class="stab" width="'+W+'" height="'+(H+18)+'" viewBox="0 0 '+W+' '+(H+18)+'" role="img" aria-label="Gradient de température selon l’altitude et l’heure">';
+      D.h.forEach(function(hi,q){var b=a[q],x=AX+q*CW;if(!hasGr(b)){s+='<rect x="'+x+'" y="0" width="'+(CW-1)+'" height="'+H+'" fill="var(--line)"/>';return}
+        for(var l=0;l<Lv.length;l++){var g=grd(b,l,j,i);s+='<rect x="'+x+'" y="'+y(Lv[l]+125).toFixed(1)+'" width="'+(CW-1)+'" height="'+RH+'" fill="'+(g==null?'var(--line)':grCol(g))+'"><title>'+Lv[l]+' m : '+(g==null?'sous le relief du modèle':(g>0?'+':'')+String(g).replace('.',',')+' °C/100 m')+'</title></rect>'}
+        var w=b[k]/10,tt=C.top[0]+b[N+k]*C.top[1];if(w&&tt>bot&&tt<top)s+='<line x1="'+x+'" x2="'+(x+CW-1)+'" y1="'+y(tt).toFixed(1)+'" y2="'+y(tt).toFixed(1)+'" stroke="#e8590c" stroke-width="2.5"><title>sommet des thermiques '+tt+' m</title></line>';
+        var arr=function(lev,z){var uv=wndB(b,lev,j,i);if(!uv||z<bot+60||z>top)return;var sp=Math.hypot(uv[0],uv[1]),c='#fff';for(var t=0;t<WSC.length;t++)if(sp>=WSC[t][0]){c=WSC[t][1];break}
+          s+='<path d="M0 -5.5 4 4.5 0 2.2 -4 4.5z" fill="'+c+'" stroke="#333" stroke-width=".7" transform="translate('+(x+CW/2)+' '+y(z).toFixed(1)+') rotate('+(Math.atan2(uv[0],uv[1])*180/Math.PI).toFixed(0)+')"><title>'+Math.round(sp)+' km/h</title></path>'};
+        WV.niveaux.forEach(function(lv,l){arr(l,lv)});if(alt!=null){arr(WL+1,alt+250);arr(WL,alt+60)}
+        s+='<text x="'+(x+CW/2)+'" y="'+(H+13)+'" text-anchor="middle">'+hourOf(new Date(new Date(HR[hi].t)-36e5))+'</text>'});
+      for(var z=Math.ceil(bot/500)*500;z<=top;z+=500)s+='<text x="'+(AX-4)+'" y="'+(y(z)+3.5).toFixed(1)+'" text-anchor="end">'+z+'</text><line x1="'+AX+'" x2="'+W+'" y1="'+y(z).toFixed(1)+'" y2="'+y(z).toFixed(1)+'" stroke="rgba(0,0,0,.12)"/>';
+      if(alt!=null)s+='<line x1="'+AX+'" x2="'+W+'" y1="'+y(alt).toFixed(1)+'" y2="'+y(alt).toFixed(1)+'" stroke="var(--ink)" stroke-width="1.5"/>';
+      s+='</svg>';
+      return '<h4 class="stabh">Instabilité et inversions</h4>'+s+'<div class="stabl">'+GRC.map(function(c,q){return '<span><i style="background:'+c[1]+'"></i>'+(q===0?'> 0,1':q===GRC.length-1?'< −0,92':String(c[0]).replace('-','−').replace('.',','))+'</span>'}).join('')+'</div>'
+        +'<p class="sub">Gradient de température en °C par 100 m, au point touché, par heure : rose = inversion (l’air se réchauffe en montant, il bloque les thermiques), bleu foncé = air instable (vers −1 °C par 100 m). Gris : sous le relief du modèle. Trait orange : sommet des thermiques ; trait noir : sol. Flèches : vent à 10 m et 250 m du sol puis de 1500 à 4000 m (blanc moins de 10 km/h, vert 10 à 20, jaune 20 à 30, orange 30 à 40, rouge 40 à 50, noir au-delà).</p>'};
     var need=function(){var my=++tok,f=zs(HR[st.i]).f;B=null;bars();req();
       paraBin(f).then(function(b){if(my!==tok||!cv.isConnected)return;B=b;ock='';draw();point()}).catch(function(e){if(my!==tok||!cv.isConnected)return;
         el.querySelector('.rnote').textContent=e&&e.message==='navigateur'?'Ce navigateur est trop ancien pour lire la carte des thermiques (mise à jour nécessaire).':'La carte de cette heure n’a pas pu être chargée (connexion ?).'})};
