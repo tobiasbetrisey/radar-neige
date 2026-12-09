@@ -1132,13 +1132,13 @@ function renderFav(){
   var st=[],pk=[];
   FAVS.forEach(function(x){if(x.k.indexOf('s-')===0){var o=bySlug(x.k.slice(2));if(o)st.push(o)}else pk.push(x.k.slice(2))});
   if(!st.length&&!pk.length){v.innerHTML='<div><h2>Mes favoris</h2><p class="sub">Les stations et les lieux que tu suis, réunis sur une page.</p></div><div class="card"><h3>Aucun favori pour l’instant</h3><p>Ouvrir la fiche d’une station ou d’un lieu et toucher « Ajouter aux favoris ». Cette page les réunit ensuite : danger d’avalanche, neige tombée et prévue, carte des prévisions centrée sur eux.</p><p><a href="#freeride">Voir le classement des stations</a> · <a href="#recherche">Chercher un lieu</a></p><p class="sub">Les favoris restent sur cet appareil.</p></div>';return}
-  v.innerHTML='<div id="fsum"></div><div class="fgrid" id="fgrid"></div><div id="flegend"></div><section class="blk"><h3>Prévisions autour de mes favoris</h3><div class="rdr" id="rdr-fav"></div></section>';
+  v.innerHTML='<div id="fsum"></div><div class="fgrid" id="fgrid"></div><section class="blk"><h3>Prévisions autour de mes favoris</h3><div class="rdr" id="rdr-fav"></div></section>';
   var paint=function(list,wait){if(tok!==favTok)return;
     var GM=8;list.forEach(function(o){o.wk=week(o);o.wk.days.forEach(function(d){GM=Math.max(GM,d.st,d.rr)})});
     list.sort(function(a,b){return (b.hn3+b.wk.tot)-(a.hn3+a.wk.tot)||a.name.localeCompare(b.name)});
     $('#fsum').innerHTML='<p class="eyebrow">Mes favoris · '+pl(list.length+wait,'favori')+'</p>'+verdict(list);
     $('#fgrid').innerHTML=list.map(function(o){return favCard(o,GM)}).join('')+(wait?'<p class="sub">Chargement '+(wait>1?'des lieux':'du lieu')+'…</p>':'');
-    var lg=$('#flegend');if(lg)lg.innerHTML='<p class="fline sun">'+ICON.mer+'<span>Mer de brouillard plus bas que le lieu, soleil au-dessus. '+ICON.fog.replace('class="ico"','class="ico" style="width:20px;height:20px;vertical-align:-5px"')+' Lieu dans le brouillard ou sous le stratus. Prévision des modèles de MétéoSuisse sur 5 jours, sommet de la nappe à quelques centaines de mètres près.'+(FOG?'':' (Indisponible pour le moment.)')+'</span></p><p class="sub">Lever et coucher du soleil sur un horizon dégagé : derrière une montagne, le soleil arrive plus tard et part plus tôt.</p>'};
+};
   paint(st.slice(),pk.length);
   if(cur==='favoris')mountRadar($('#rdr-fav'),{alt:2000,fav:true});
   if(pk.length)Promise.all(pk.map(getPlace)).then(function(pls){if(tok!==favTok)return;var ok=pls.filter(Boolean);paint(st.concat(ok),0);
