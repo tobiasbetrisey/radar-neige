@@ -1358,6 +1358,8 @@ function mountPara(el){
   loadPara().then(function(P){
     if(!el.isConnected)return;
     var Z=paraZone(P),N=Z.nx*Z.ny,C=Object.assign({},P.couches,Z.couches||{}),WV=Object.assign({},P.vent,Z.vent||{}),CN=C.nx*C.ny,WN=WV.nx*WV.ny,u=++MAPN,HR=P.heures,NU=P.nuages3d||null,CO=2*N+2*CN+2*WV.niveaux.length*WN,BAL=null,BMK=[];
+    var WL=WV.niveaux.length,WS=WV.sol||[],WE=CO+(NU?(3*NU.couches+1)*CN:0);
+    var wlab=function(k){return k<WL?'à '+WV.niveaux[k]+' m':WS[k-WL]};
     var BL=(P.balises||[]).filter(function(b){return b[3]>=Z.e0-3000&&b[3]<=Z.e0+Z.nx*P.cs+3000&&b[4]<=Z.n0+3000&&b[4]>=Z.n0-Z.ny*P.cs-3000});if(!BL.length)BL=null;
     var zs=function(h){return h.z[Z.id]},num=function(x,d){return x.toFixed(d==null?1:d).replace('.',',')};
     var days=[],byDay={};
@@ -1369,7 +1371,7 @@ function mountPara(el){
     var d0=0;for(var q=0;q<days.length;q++){if(new Date(HR[days[q].h[days[q].h.length-1]].t)>now){d0=q;break}}
     var st={d:d0,i:best(days[d0]),layer:'w',wind:-1,pt:null},B=null,SOL=null,tok=0,pv=PVW;PVW=null;
     if(pv){days.forEach(function(D,q){if(D.k===pv.k){st.d=q;st.i=best(D);D.h.forEach(function(i){if(HR[i].t===pv.t)st.i=i})}});
-      if(pv.layer!=='cloud'||NU)st.layer=pv.layer;if(pv.wind<WV.niveaux.length)st.wind=pv.wind}
+      if(pv.layer!=='cloud'||NU)st.layer=pv.layer;if(pv.wind<WV.niveaux.length+(WV.sol||[]).length)st.wind=pv.wind;if(pv.calt)st.calt=pv.calt}
     var TW=[5,8,12,16,20,25],TT=[1500,2000,2500,3000,3500];
     var cw=function(w){return w>=25?6:w>=20?5:w>=16?4:w>=12?3:w>=8?2:w>=5?1:0};
     var ZI='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',ZO='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>',ZH='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
@@ -1378,7 +1380,9 @@ function mountPara(el){
       +'<div><div class="phours" role="group" aria-label="Heure"></div><p class="sub">Force des meilleurs thermiques, heure par heure (le chiffre est le début de l’heure).</p></div>'
       +'<div class="ropt">'+(P.zones.length>1?'<label class="ctl" for="pzone'+u+'">Région <select id="pzone'+u+'" class="pzone">'+P.zones.map(function(z){return '<option value="'+esc(z.id)+'"'+(z.id===Z.id?' selected':'')+'>'+esc(z.nom)+'</option>'}).join('')+'</select></label>':'')
       +'<label class="ctl" for="play'+u+'">Affichage <select id="play'+u+'" class="play"><option value="w">force des thermiques</option><option value="top">sommet des thermiques</option>'+(NU?'<option value="cloud">nuages et leur altitude</option>':'')+'</select></label>'
-      +'<label class="ctl" for="pwind'+u+'">Vent prévu <select id="pwind'+u+'" class="pwind"><option value="-1">masqué</option>'+WV.niveaux.map(function(a,i){return '<option value="'+i+'">à '+a+' m</option>'}).join('')+'</select></label>'
+      +'<label class="ctl" for="pwind'+u+'">Vent prévu <select id="pwind'+u+'" class="pwind"><option value="-1">masqué</option>'+WV.niveaux.concat(WS).map(function(a,i){return '<option value="'+i+'">'+wlab(i)+'</option>'}).join('')+'</select></label>'
+      +(NU?'<label class="ctl pcaltl" for="pcalt'+u+'" hidden>Nuages à <select id="pcalt'+u+'" class="pcalt"><option value="all">toutes les altitudes</option><option value="sol">brouillard au sol seulement</option>'
+        +[1000,1500,2000,2500,3000,3500,4000].map(function(a){return '<option value="'+a+'">'+a+' m seulement</option>'}).join('')+'</select></label>':'')
       +(BL?'<label class="ctl" for="pbal'+u+'">Balises <select id="pbal'+u+'" class="pbal"><option value="0">masquées</option><option value="1">vent mesuré en direct</option></select></label>':'')+'</div>'
       +'<div class="rtime" aria-live="polite"></div>'
       +'<div class="rwrap pmap"><canvas role="img" aria-label="Carte des thermiques"></canvas><div class="rz"><button type="button" data-z="in" aria-label="Zoomer" title="Zoomer">'+ZI+'</button><button type="button" data-z="out" aria-label="Dézoomer" title="Dézoomer">'+ZO+'</button><button type="button" data-z="home" aria-label="Vue de départ" title="Vue de départ">'+ZH+'</button></div></div>'
@@ -1398,7 +1402,9 @@ function mountPara(el){
         if(top){if(w<8)continue;var t=C.top[0]+B[N+k]*C.top[1];c=TP[t>=3500?5:t>=3000?4:t>=2500?3:t>=2000?2:t>=1500?1:0]}else c=TH[cw(w)-1];
         var o=k*4;D[o]=c[0];D[o+1]=c[1];D[o+2]=c[2];D[o+3]=236}
       x.putImageData(im,0,0)};
-    var wnd=function(lev,j,i){var o=2*N+2*CN+(lev*2)*WN+i*WV.nx+j,a=B[o],b=B[o+WN];if(a===128)return null;return [a>127?a-256:a,b>127?b-256:b]};
+    /* vent : niveaux d'altitude, puis en fin de fichier (apres les nuages) 10 m, 250 m au-dessus du sol et rafales */
+    var wnd=function(lev,j,i){var o;if(lev<WL)o=2*N+2*CN+(lev*2)*WN+i*WV.nx+j;else{if(!B||B.length<WE+2*WS.length*WN)return null;o=WE+(lev-WL)*2*WN+i*WV.nx+j}
+      var a=B[o],b=B[o+WN];if(a===128)return null;return [a>127?a-256:a,b>127?b-256:b]};
     /* couches de nuages : base et sommet au pas de 50 m (base 1 = au sol), nebulosite au pas de 5 %, puis nuages hauts */
     var hasCl=function(b){return !!(NU&&b&&b.length>=CO+(3*NU.couches+1)*CN)};
     var lay=function(b,ci,n){var o=CO+3*n*CN+ci,bb=b[o];if(!bb)return null;return {sol:bb===1,b:bb*NU.pas,t:b[o+CN]*NU.pas,c:b[o+2*CN]*5}};
@@ -1409,10 +1415,15 @@ function mountPara(el){
     var layTxt=function(L){return L.sol?'au sol jusqu’à '+altTxt(L.t):'de '+L.b+' à '+altTxt(L.t)};
     /* nuages sur la carte : couleur selon l'altitude de la base de la couche la plus basse, opacite selon la couverture */
     var cc=document.createElement('canvas'),cck='',mk=document.createElement('canvas'),mkk='',hat=null;
-    var clouds=function(dark,CB){var key=tok+'|'+dark;if(cck===key)return;cck=key;cc.width=C.nx;cc.height=C.ny;
+    /* choix d'une altitude : seulement la couche qui la contient (sol : couche qui touche le sol), sinon la plus basse */
+    var pickLay=function(ci){var A=st.calt||'all';if(A==='all')return lay(B,ci,0);
+      for(var n=0;n<NU.couches;n++){var L=lay(B,ci,n);if(!L)break;if(A==='sol'){if(L.sol)return L;continue}
+        if((L.sol||+A>=L.b)&&+A<=L.t){if(L.sol&&SOL){var g=SOL[Math.min(Z.ny-1,C.debut+Math.floor(ci/C.nx)*C.pas)*Z.nx+Math.min(Z.nx-1,C.debut+(ci%C.nx)*C.pas)]*20;if(+A<g)continue}return L}}
+      return null};
+    var clouds=function(dark,CB){var key=tok+'|'+dark+'|'+(st.calt||'all')+'|'+(SOL?1:0);if(cck===key)return;cck=key;cc.width=C.nx;cc.height=C.ny;
       var x=cc.getContext('2d'),im=x.createImageData(C.nx,C.ny),D=im.data;
-      for(var ci=0;ci<CN;ci++){var L=lay(B,ci,0),c,a;
-        if(L){c=CB[cbase(L)];a=0.42+0.5*Math.max(0,L.c-30)/70}else{var hc=hiCl(B,ci);if(hc<30)continue;c=CB[5];a=0.42+0.5*(hc-30)/70}
+      for(var ci=0;ci<CN;ci++){var L=pickLay(ci),c,a;
+        if(L){c=CB[cbase(L)];a=0.42+0.5*Math.max(0,L.c-30)/70}else{if((st.calt||'all')!=='all')continue;var hc=hiCl(B,ci);if(hc<30)continue;c=CB[5];a=0.42+0.5*(hc-30)/70}
         var o=ci*4;D[o]=c[0];D[o+1]=c[1];D[o+2]=c[2];D[o+3]=Math.round(255*Math.min(0.92,a))}
       x.putImageData(im,0,0)};
     /* relief pris dans les nuages, a 200 m : sol entre la base et le sommet d'une couche couvrant au moins 50 % */
@@ -1478,14 +1489,14 @@ function mountPara(el){
       el.querySelector('.rleg').innerHTML='<span>'+(cloudMode?'Nuages, altitude de la base (m) :':top?'Altitude du sommet des thermiques (m) :':'Force du thermique (m/s) :')+'</span>'+tx.map(function(t,i){return '<span><i style="background:'+cl[i]+'"></i>'+t+(i===5?' et plus':'')+'</span>'}).join('')
         +(cloudMode?'<span>· plus la couleur est opaque, plus le ciel est couvert</span><span>· <i class="hatch"></i>relief pris dans les nuages</span>':'')
         +(st.bal&&BAL?'<span>· Balises, rafales :</span>'+['moins de 20','20 à 30','30 à 40','40 km/h et plus'].map(function(t,i){return '<span><i class="bdot" style="background:var(--'+['ok','wa','se','cr'][i]+')"></i>'+t+'</span>'}).join('')+'<span>(chiffres : vent moyen / rafales, flèche : vers où il souffle)</span>':'')
-        +(st.wind>=0?'<span>· Flèches : vent à '+WV.niveaux[st.wind]+' m, plus longues quand il est fort</span>':'')+(MK.length?'<span>· <span style="color:var(--snow)">★</span> favoris</span>':'');
+        +(st.wind>=0?'<span>· Flèches : '+(st.wind<WL?'vent ':'')+wlab(st.wind)+', plus longues quand il est fort</span>':'')+(MK.length?'<span>· <span style="color:var(--snow)">★</span> favoris</span>':'');
       el.querySelector('.rnote').textContent=(st.bal?(BAL?'Balises : stations automatiques de MétéoSuisse, moyenne sur 10 minutes, mesures de '+(BAL.last?hourOf(new Date(BAL.last))+' h '+String(new Date(BAL.last).getUTCMinutes()).padStart(2,'0'):'?')+'. ':BALERR?'Les balises n’ont pas pu être lues (cette page n’a peut-être pas accès à MétéoSuisse en direct). ':'Chargement des balises… '):'')+(B?'':'Chargement de la carte… ')+(Date.now()-new Date(P.gen)>20*36e5?'Attention : le dernier calcul des thermiques date du '+fmtDT(P.gen)+', les suivants n’ont pas eu lieu. ':'')+'Cette heure : prévision MétéoSuisse à '+(h.src==='ch1'?'1 km':'2 km')+' du '+fmtDT(h.run)+', affinée sur le relief à 200 m. '+(cloudMode?(B&&!hasCl(B)?'Les nuages ne sont pas disponibles pour cette heure, calculée avant leur ajout. ':'La carte montre la couche de nuages la plus basse (dès 30 % du ciel), sur une grille de 1 km ; toucher la carte donne toutes les couches. Les nuages hauts (au-dessus de 7000 m environ) prennent la couleur « 5500 et plus ». '):(top?'Le sommet n’est montré que là où le thermique atteint 0,8 m/s. ':'')+'Vario attendu en parapente : environ 1 m/s de moins que la force du thermique. ')+'Thermiques et nuages calculés le '+fmtDT(P.gen)+'.'};
     var req=function(){if(raf)return;raf=requestAnimationFrame(function(){raf=0;draw()})};
     var bars=function(){var D=days[st.d];ph.innerHTML=D.h.map(function(i){var h=HR[i],s=zs(h),k=cw(Math.round(s.mx*10)),a=new Date(new Date(h.t)-36e5);
         return '<button type="button" data-i="'+i+'" aria-pressed="'+(i===st.i)+'" aria-label="'+hourTxt(h)+', '+num(s.mx)+' m/s" title="'+hourTxt(h)+' : '+num(s.mx)+' m/s"><span class="pb"><i style="height:'+Math.max(6,Math.min(100,Math.round(s.mx/3.5*100)))+'%'+(k?';background:var(--th'+k+')':'')+'"></i></span><span>'+hourOf(a)+'</span></button>'}).join('');
       [].forEach.call(el.querySelectorAll('.pdays button'),function(b){b.setAttribute('aria-pressed',String(+b.getAttribute('data-d')===st.d))})};
     var windTxt=function(x,y){var j=Math.max(0,Math.min(WV.nx-1,Math.round((x-WV.debut)/WV.pas))),i=Math.max(0,Math.min(WV.ny-1,Math.round((y-WV.debut)/WV.pas))),a=[];
-      WV.niveaux.forEach(function(lv,k){var uv=wnd(k,j,i);if(!uv)return;var sp=Math.round(Math.hypot(uv[0],uv[1]));a.push(lv+' m : '+(sp<3?'calme':dirTxt((Math.atan2(-uv[0],-uv[1])*180/Math.PI+360)%360)+' '+sp+' km/h'))});return a.join(' · ')};
+      WV.niveaux.concat(WS).forEach(function(lv,k){var uv=wnd(k,j,i);if(!uv)return;var sp=Math.round(Math.hypot(uv[0],uv[1]));a.push((k<WL?lv+' m':WS[k-WL])+' : '+(sp<3?'calme':(k===WL+2?'':dirTxt((Math.atan2(-uv[0],-uv[1])*180/Math.PI+360)%360)+' ')+sp+' km/h'))});return a.join(' · ')};
     var point=function(){if(!st.pt){pt.hidden=true;return}
       if(st.pt.bal){var bs=st.pt.bal,nw=bs.now,o2='<div class="pph"><b>Balise '+esc(bs.nm)+' · '+bs.alt+' m</b><button type="button" aria-label="Fermer le détail">×</button></div>';
         o2+='<p>'+(nw?'Mesure de '+hourOf(new Date(nw.t))+' h '+String(new Date(nw.t).getUTCMinutes()).padStart(2,'0')+' : vent moyen <b>'+(nw.m==null?'–':Math.round(nw.m)+' km/h')+'</b>'+(nw.d!=null&&nw.m>=3?' (secteur '+dirTxt(nw.d)+')':'')+', rafales <b>'+(nw.g==null?'–':Math.round(nw.g)+' km/h')+'</b>'+(nw.ta!=null?', '+num(nw.ta).replace('-','−')+' °C':'')+'.'+(nw.f!=null?' Indice de fœhn MétéoSuisse : '+['pas de fœhn','air mélangé au fœhn','fœhn'][nw.f]+'.':''):'Pas de mesure récente.')+'</p>';
@@ -1537,13 +1548,16 @@ function mountPara(el){
     el.querySelector('.pdays').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;st.d=+b.getAttribute('data-d');st.i=best(days[st.d]);need()});
     ph.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;st.i=+b.getAttribute('data-i');need()});
     var needSol=function(){if(!SOL)paraBin(Z.id+'/sol.txt',PSOL).then(function(s){SOL=s;mkk='';if(cv.isConnected){draw();point()}}).catch(function(){})};
-    el.querySelector('.play').addEventListener('change',function(e){st.layer=e.target.value;if(st.layer==='cloud')needSol();draw()});
+    var pcl=el.querySelector('.pcaltl');
+    el.querySelector('.play').addEventListener('change',function(e){st.layer=e.target.value;if(pcl)pcl.hidden=st.layer!=='cloud';if(st.layer==='cloud')needSol();draw()});
+    if(pcl)el.querySelector('.pcalt').addEventListener('change',function(e){st.calt=e.target.value;draw()});
     el.querySelector('.pwind').addEventListener('change',function(e){st.wind=+e.target.value;draw()});
     var BALERR=false,needBal=function(){BALERR=false;loadSmn(BL).then(function(r){BAL=r;if(cv.isConnected)draw()}).catch(function(){BALERR=true;if(cv.isConnected)draw()})};
     if(BL)el.querySelector('.pbal').addEventListener('change',function(e){st.bal=e.target.value==='1';if(st.bal)needBal();else if(st.pt&&st.pt.bal){st.pt=null;point()}draw()});
     var pz=el.querySelector('.pzone');if(pz)pz.addEventListener('change',function(e){PZONE=e.target.value;try{localStorage.setItem(PZK,PZONE)}catch(x){}
-      PVW={k:days[st.d].k,t:HR[st.i].t,layer:st.layer,wind:st.wind,bal:!!st.bal};mountPara(el)});
+      PVW={k:days[st.d].k,t:HR[st.i].t,layer:st.layer,wind:st.wind,bal:!!st.bal,calt:st.calt};mountPara(el)});
     el.querySelector('.play').value=st.layer;el.querySelector('.pwind').value=String(st.wind);if(st.layer==='cloud')needSol();
+    if(pcl){pcl.hidden=st.layer!=='cloud';el.querySelector('.pcalt').value=st.calt||'all'}
     if(pv&&pv.bal&&BL){st.bal=true;el.querySelector('.pbal').value='1';needBal()}
     if(P.pression)pressBlock(el.querySelector('#pblk'+u),P.pression);
     RDRAW=RDRAW.filter(function(f){return f.el.isConnected});RDRAW.push({el:cv,f:draw});

@@ -52,6 +52,7 @@ CLOUD_MIN = 30.0                    # une couche de nuages commence la ou la neb
 NA = 36                             # directions d'horizon
 WIND_LEVELS = [1500, 2000, 2500, 3000, 3500, 4000]
 WIND_STEP, WIND_OFF = 20, 10        # une fleche tous les 4 km
+WIND_SOL = ['10 m au-dessus du sol', '250 m au-dessus du sol', 'rafales à 10 m']   # apres les nuages, en fin de fichier
 SUN_MIN = 12.0                      # hauteur minimale du soleil pour calculer une heure (degres)
 LOCAL_HOURS = range(10, 20)         # fin de l'heure, en heure suisse : de 9-10 h a 18-19 h
 BETA_BARE, BETA_SNOW = 0.40, 0.25   # part de l'ecart d'ensoleillement convertie en chaleur sensible
@@ -477,7 +478,7 @@ class Hour:
     def __init__(self, model, ref, h, geom, work, cache):
         self.model, self.h = model, h
         jobs = [(v, h, NLEV) for v in ('t', 'u', 'v')]
-        jobs += [(v, h, None) for v in ('ps', 'alb_rad', 'h_snow', 't_2m', 'td_2m', 'clct', 'clch', 'clc')]
+        jobs += [(v, h, None) for v in ('ps', 'alb_rad', 'h_snow', 't_2m', 'td_2m', 'clct', 'clch', 'clc', 'u_10m', 'v_10m', 'vmax_10m')]
         avg = ('ashfl_s', 'aswdir_s', 'aswdifd_s', 'asob_s')
         jobs += [(v, h, None) for v in avg]
         if h > 1:
@@ -520,6 +521,9 @@ class Hour:
         self.alb = two[('alb_rad', h)] / 100.0
         self.snow = two[('h_snow', h)]
         self.t2, self.td, self.clct, self.clch = two[('t_2m', h)], two[('td_2m', h)], two[('clct', h)], two[('clch', h)]
+        # vent pres du sol : 10 m et rafales (fichiers du modele), 250 m au-dessus du sol (niveaux du modele)
+        self.u10, self.v10, self.gust = two[('u_10m', h)], two[('v_10m', h)], two[('vmax_10m', h)]
+        self.u250, self.v250 = at_agl((U, V), geom.zf - geom.hs[None, :], 250.0)
         # pression par equilibre hydrostatique depuis le sol (ecart mesure : moins de 0,1 K sur la temperature potentielle)
         zf = geom.zf
         p = np.empty_like(T)
@@ -529,6 +533,19 @@ class Hour:
         self.thc, (self.uc, self.vc) = columns(T * (1e5 / p) ** 0.2857, zf, extra=(U, V), only=geom.near)
         self.cloud = cloud_columns(CC, zf, only=geom.near)
         self.fogtop, self.fogclear = fog_cells(CC, geom.hhl, geom.hs, self.clch)
+
+
+def at_agl(fields, hag, h):
+    """valeurs des champs (niveaux x mailles) a h metres au-dessus du sol du modele, par interpolation lineaire"""
+    out = [np.full(hag.shape[1], np.nan, np.float32) for _ in fields]
+    for k in range(hag.shape[0] - 1):
+        a, b = hag[k], hag[k + 1]
+        m = ((a - h) * (b - h) <= 0) & (a != b) & np.isnan(out[0])
+        if m.any():
+            t = (h - a[m]) / (b[m] - a[m])
+            for o, F in zip(out, fields):
+                o[m] = F[k][m] + t * (F[k + 1][m] - F[k][m])
+    return [np.nan_to_num(o) for o in out]
 
 
 def fog_cells(C, hhl, hs, clch):
@@ -627,12 +644,19 @@ def thermals(ter, I, near, geom, hr, when):
         ok = lev >= zc + 100
         for j, c in enumerate((hr.uc, hr.vc)):
             wind[i, j] = np.where(ok, np.clip(np.round(Iw(c[k]) * 3.6), -127, 127), -128).astype(np.int8)
+    # pres du sol : 10 m, 250 m au-dessus du sol, rafales (direction du vent a 10 m, longueur selon la rafale)
+    sp10 = np.hypot(hr.u10, hr.v10)
+    k10 = np.where(sp10 > 0.3, hr.gust / np.maximum(sp10, 0.3), 0.0)
+    wind2 = np.zeros((len(WIND_SOL), 2, len(rows), len(cols)), np.int8)
+    for i, (uu, vv) in enumerate(((hr.u10, hr.v10), (hr.u250, hr.v250), (hr.u10 * k10, hr.v10 * k10))):
+        for j, c in enumerate((uu, vv)):
+            wind2[i, j] = np.clip(np.round(Iw(c) * 3.6), -127, 127).astype(np.int8)
     # couches de nuages sur la grille de 1 km
     crow, ccol = np.arange(COARSE_OFF, ter.ny, COARSE_STEP), np.arange(COARSE_OFF, ter.nx, COARSE_STEP)
     Ic = I.sub(crow, ccol)
     CL = np.stack([Ic(hr.cloud[k]) for k in range(len(ZC))])
     layers = cloud_layers(CL, ter.z[crow][:, ccol])
-    return {'w': w, 'top': np.where(w >= 0.3, top, 0), 'base': base, 'clct': I(hr.clct), 'wind': wind,
+    return {'w': w, 'top': np.where(w >= 0.3, top, 0), 'base': base, 'clct': I(hr.clct), 'wind': wind, 'wind2': wind2,
             'el': math.degrees(el), 'inside': ter.inside, 'layers': layers, 'clch': Ic(hr.clch)}
 
 
@@ -661,7 +685,7 @@ def encode(r):
         v = np.where(L['has'], np.clip(np.round(L['cov'] / 5), 1, 20), 0).astype(np.uint8)
         clouds += b.tobytes() + t.tobytes() + v.tobytes()
     clouds += np.clip(np.round(r['clch'] / 5), 0, 20).astype(np.uint8).tobytes()
-    return pack(w.tobytes() + top.tobytes() + base.tobytes() + cl.tobytes() + r['wind'].tobytes() + clouds)
+    return pack(w.tobytes() + top.tobytes() + base.tobytes() + cl.tobytes() + r['wind'].tobytes() + clouds + r['wind2'].tobytes())
 
 
 def stats(r):
@@ -903,7 +927,7 @@ def run(out, prev=None, days=5, limit=None, work=None):
              'nuages3d': {'couches': 2, 'pas': 50, 'seuil': CLOUD_MIN, 'haut': float(ZC[-1])},
              'couches': {'w': 0.1, 'top': [300, 50], 'base': 100, 'nuages': 5, 'pas': COARSE_STEP, 'debut': COARSE_OFF,
                          'ny': len(range(COARSE_OFF, terr[0].ny, COARSE_STEP)), 'nx': len(range(COARSE_OFF, terr[0].nx, COARSE_STEP))},
-             'vent': {'niveaux': WIND_LEVELS, 'pas': WIND_STEP, 'debut': WIND_OFF,
+             'vent': {'niveaux': WIND_LEVELS, 'sol': WIND_SOL, 'pas': WIND_STEP, 'debut': WIND_OFF,
                       'ny': len(range(WIND_OFF, terr[0].ny, WIND_STEP)), 'nx': len(range(WIND_OFF, terr[0].nx, WIND_STEP))}}
     json.dump(index, open(os.path.join(dst, 'index.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     size = sum(os.path.getsize(os.path.join(r, f)) for r, _, fs in os.walk(dst) for f in fs)
