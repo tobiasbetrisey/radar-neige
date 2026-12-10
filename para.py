@@ -7,6 +7,7 @@
       heures deja passees de la journee. --max : nombre maximal d'heures (essais).
 
   python3 -I para.py relief DHM200.asc para_relief.npz
+  python3 -I para.py relief-regio para_relief.npz   (swissALTIRegio de swisstopo, moyenne a la maille CS ; rasterio)
       Convertit le modele de terrain swisstopo DHM25/200 (une fois pour toutes).
 
 Principe : le relief fin (pente, orientation, ombres portees) dit combien de soleil recoit chaque maille ;
@@ -44,14 +45,16 @@ COLL = {'ch1': 'ch.meteoschweiz.ogd-forecasting-icon-ch1', 'ch2': 'ch.meteoschwe
 SPAN = {'ch1': 33, 'ch2': 120}      # portee en heures
 EVERY = {'ch1': 3, 'ch2': 6}        # un calcul toutes les n heures
 NLEV = 54                           # niveaux du modele gardes depuis le sol (jusque vers 7500 m)
-CS = 200.0                          # maille de la grille fine (m)
+CS = 100.0                          # maille de la grille fine (m)
+HK = 2                              # horizons calcules sur une grille HK fois plus lache, puis ramenes a la grille fine
 MARGIN = 20000                      # relief pris en compte autour de la zone pour les ombres portees (m)
 ZL = np.arange(300.0, 6600.0, 100.0)  # altitudes du profil d'air (m)
 ZC = np.arange(300.0, 7600.0, 100.0)  # altitudes du profil de nuages (m)
 CLOUD_MIN = 30.0                    # une couche de nuages commence la ou la nebulosite d'un niveau atteint 30 %
 NA = 36                             # directions d'horizon
 WIND_LEVELS = [1500, 2000, 2500, 3000, 3500, 4000]
-WIND_STEP, WIND_OFF = 20, 10        # une fleche tous les 4 km
+WIND_STEP = int(round(4000 / CS))   # une fleche tous les 4 km
+WIND_OFF = WIND_STEP // 2
 WIND_SOL = ['10 m au-dessus du sol', '250 m au-dessus du sol', 'rafales à 10 m']   # apres les nuages, en fin de fichier
 GRAD_LEVELS = list(range(500, 4501, 250))   # gradient de temperature (stabilite), meme grille de 4 km, apres le vent au sol
 SUN_MIN = 12.0                      # hauteur minimale du soleil pour calculer une heure (degres)
@@ -374,32 +377,42 @@ class Terrain:
         gy, gx = np.gradient(z, CS)
         slope = np.arctan(np.hypot(gx, gy))
         aspect = np.arctan2(-gx, gy)                 # azimut de la pente descendante (0 = nord, vers l'est)
-        hor = np.zeros((NA, self.ny, self.nx), np.float32)
         core = (slice(m, m + self.ny), slice(m, m + self.nx))
+        # horizons (ombres portees jusqu'a MARGIN) sur une grille HK fois plus lache : meme cout qu'a 200 m
+        k = HK
+        zk = z[:ny // k * k, :nx // k * k].reshape(ny // k, k, nx // k, k).mean((1, 3))
+        nyk, nxk, mk = zk.shape[0], zk.shape[1], m // k
+        hor = np.zeros((NA, self.ny // k, self.nx // k), np.float32)
+        corek = (slice(mk, mk + self.ny // k), slice(mk, mk + self.nx // k))
         for a in range(NA):
             az = 2 * math.pi * a / NA
             dx, dy = math.sin(az), math.cos(az)
-            best = np.zeros((ny, nx), np.float32)
-            for s in range(1, m + 1):
+            best = np.zeros((nyk, nxk), np.float32)
+            for s in range(1, mk + 1):
                 sx, sy = int(round(dx * s)), int(round(-dy * s))
                 if sx == 0 and sy == 0:
                     continue
-                sh = np.zeros_like(z)
-                ys0, ys1, xs0, xs1 = max(0, -sy), min(ny, ny - sy), max(0, -sx), min(nx, nx - sx)
-                sh[ys0:ys1, xs0:xs1] = z[ys0 + sy:ys1 + sy, xs0 + sx:xs1 + sx]
-                np.maximum(best, (sh - z) / (math.hypot(sx, sy) * CS), out=best)
-            hor[a] = np.arctan(best[core])
-        self.hor = hor
+                sh = np.zeros_like(zk)
+                ys0, ys1, xs0, xs1 = max(0, -sy), min(nyk, nyk - sy), max(0, -sx), min(nxk, nxk - sx)
+                sh[ys0:ys1, xs0:xs1] = zk[ys0 + sy:ys1 + sy, xs0 + sx:xs1 + sx]
+                np.maximum(best, (sh - zk) / (math.hypot(sx, sy) * CS * k), out=best)
+            hor[a] = np.arctan(best[corek])
+        self.hor = hor                               # grille lache ; self.fine() la ramene a la grille fine
         self.z, self.slope, self.aspect = z[core], slope[core], aspect[core]
         r = real.copy()                              # donnees reelles, et pas au bord du relief de repli
         r[1:-1, 1:-1] &= real[:-2, 1:-1] & real[2:, 1:-1] & real[1:-1, :-2] & real[1:-1, 2:]
         self.inside = r[core]
-        self.svf = (np.cos(hor) ** 2).mean(0) * (1 + np.cos(self.slope)) / 2
+        self.svf = self.fine((np.cos(hor) ** 2).mean(0)) * (1 + np.cos(self.slope)) / 2
         self.lat, self.lon = wgs(float(self.E.mean()), float(self.N.mean()))
         self.interp = {}
         ex = 1.5                                     # ombrage du relief pour le fond de carte
         s2 = np.arctan(ex * np.tan(self.slope))
         self.shade = np.cos(s2) * math.sin(math.radians(45)) + np.sin(s2) * math.cos(math.radians(45)) * np.cos(math.radians(315) - self.aspect)
+
+    def fine(self, a):
+        """champ de la grille des horizons ramene a la grille fine"""
+        a = np.repeat(np.repeat(a, HK, 0), HK, 1)
+        return a[:self.ny, :self.nx]
 
     def beam(self, el, az):
         if el <= 0:
@@ -408,7 +421,7 @@ class Terrain:
         i0 = int(a) % NA
         i1 = (i0 + 1) % NA
         f = a - int(a)
-        lit = el > (self.hor[i0] * (1 - f) + self.hor[i1] * f)
+        lit = el > self.fine(self.hor[i0] * (1 - f) + self.hor[i1] * f)
         cosi = np.cos(self.slope) * math.sin(el) + np.sin(self.slope) * math.cos(el) * np.cos(az - self.aspect)
         return np.clip(cosi, 0, 1), lit
 
@@ -619,7 +632,7 @@ def thermals(ter, I, near, geom, hr, when):
     fs = np.clip(snow / 0.10, 0, 1)
     qh = I(hr.qh) + (BETA_BARE * (1 - fs) + BETA_SNOW * fs) * (swnet - I(hr.sob))
     from scipy.ndimage import gaussian_filter
-    qhs = gaussian_filter(np.clip(qh, 0, None), 1.5)          # un thermique se nourrit d'un voisinage d'environ 300 m
+    qhs = gaussian_filter(np.clip(qh, 0, None), 300.0 / CS)   # un thermique se nourrit d'un voisinage d'environ 300 m
     th0 = at_height(TH, ter.z)
     thp = th0 + np.minimum(EXCESS * qhs / 100.0, EXCESS_MAX)
     top = np.full(ter.z.shape, ZL[-1], np.float32)
@@ -671,7 +684,8 @@ def thermals(ter, I, near, geom, hr, when):
             'el': math.degrees(el), 'inside': ter.inside, 'layers': layers, 'clch': Ic(hr.clch)}
 
 
-COARSE_STEP, COARSE_OFF = 5, 2          # nuages : grille de 1 km
+COARSE_STEP = int(round(1000 / CS))      # nuages : grille de 1 km
+COARSE_OFF = COARSE_STEP // 2
 
 
 def pack(raw):
@@ -818,7 +832,8 @@ def run(out, prev=None, days=5, limit=None, work=None):
     old = {}
     if prev:
         try:
-            for e in json.load(open(os.path.join(prev, 'index.json'), encoding='utf-8')).get('heures', []):
+            pj = json.load(open(os.path.join(prev, 'index.json'), encoding='utf-8'))
+            for e in (pj.get('heures', []) if pj.get('cs') == CS else []):   # autre maille : rien a reprendre
                 if set(e['z']) == {z['id'] for z in ZONES} and all(os.path.exists(os.path.join(prev, *z['f'].split('/'))) for z in e['z'].values()):
                     old[e['t']] = e
         except Exception as e:
@@ -964,9 +979,42 @@ def relief(src, dst):
     return 0
 
 
+def relief_regio(dst, e0=470000, e1=855000, n0=55000, n1=310000):
+    """relief swissALTIRegio de swisstopo (open data), lu a distance (rasterio) dans sa version a 40 m, puis moyenne
+    exacte sur les mailles de CS (en passant par une grille de 10 m, alignee sur les bords des mailles)"""
+    import rasterio
+    from rasterio.windows import Window
+    url = '/vsicurl/https://data.geo.admin.ch/ch.swisstopo.swissaltiregio/swissaltiregio/swissaltiregio_2056_5728.tif'
+    x0, ytop = e0 - CS / 2, n1 + CS / 2                 # bords des mailles : centres sur les multiples de CS
+    nx, ny = int(round((e1 - e0) / CS)) + 1, int(round((n1 - n0) / CS)) + 1
+    f = int(round(CS / 10))
+    with rasterio.Env(GDAL_DISABLE_READDIR_ON_OPEN='EMPTY_DIR', CPL_VSIL_CURL_ALLOWED_EXTENSIONS='.tif'):
+        with rasterio.open(url, overview_level=0) as d:      # 40 m
+            px = d.transform.a
+            cx = (x0 + 2e6 - d.transform.c) / px              # position du bord gauche en pixels de 40 m
+            ry = (d.transform.f - (ytop + 1e6)) / px
+            c0, r0 = int(math.floor(cx)), int(math.floor(ry))
+            w = Window(c0, r0, int(math.ceil(nx * CS / px)) + 2, int(math.ceil(ny * CS / px)) + 2)
+            a = d.read(1, window=w, boundless=True, fill_value=0).astype(np.float32)
+    a[~np.isfinite(a) | (a > 9000) | (a < -100)] = 0
+    k = int(round(px / 10))                                    # 40 m -> 10 m : 4 sous-mailles par pixel
+    ox, oy = int(round((cx - c0) * k)), int(round((ry - r0) * k))
+    def axis(m, n, off, ax):                                   # sous-mailles de 10 m puis moyenne par maille de CS
+        m = np.repeat(m, k, axis=ax)
+        m = m[:, off:off + n * f] if ax == 1 else m[off:off + n * f]
+        return m.reshape(m.shape[0], n, f).mean(2) if ax == 1 else m.reshape(n, f, m.shape[1]).mean(1)
+    z = np.concatenate([axis(a[i:i + 256], nx, ox, 1) for i in range(0, a.shape[0], 256)], 0)
+    z = axis(z, ny, oy, 0)
+    np.savez_compressed(dst, z=np.round(z).astype(np.int16), x0=x0, ytop=ytop, cs=CS)
+    log('relief swissALTIRegio : %d x %d mailles de %d m, %.1f Mo' % (nx, ny, CS, os.path.getsize(dst) / 1e6))
+    return 0
+
+
 def main(a):
     if len(a) == 3 and a[0] == 'relief':
         return relief(a[1], a[2])
+    if len(a) == 2 and a[0] == 'relief-regio':
+        return relief_regio(a[1])
     if len(a) >= 2 and a[0] == 'run':
         opt = {'prev': None, 'jours': '5', 'max': None, 'travail': None}
         i = 2

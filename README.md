@@ -19,7 +19,7 @@ Si une source ne répond pas, ses dernières données valides restent en ligne e
 
 ## Thermiques pour le vol libre
 
-`para.py` calcule deux fois par jour (vers 6 h et 21 h) la force et le sommet des thermiques de toute la Suisse sur une grille de 200 m, pour cinq jours, en huit régions qui se chevauchent un peu (liste `ZONES` ; la page en affiche une à la fois) : relief de swisstopo, prévisions ICON-CH1 (1 km, jusqu'à 33 heures) puis ICON-CH2 (2 km) de MétéoSuisse. Le flux de travail `thermiques.yml` sauvegarde le résultat dans la branche `para-donnees`, puis republie le site (onglet « Vol »). Modèle expérimental, pas encore comparé à des vols réels.
+`para.py` calcule deux fois par jour (vers 6 h et 21 h) la force et le sommet des thermiques de toute la Suisse sur une grille de 100 m, pour cinq jours, en huit régions qui se chevauchent un peu (liste `ZONES` ; la page en affiche une à la fois) : relief swissALTIRegio de swisstopo (moyenné à 100 m, `para.py relief-regio`), prévisions ICON-CH1 (1 km, jusqu'à 33 heures) puis ICON-CH2 (2 km) de MétéoSuisse. Le flux de travail `thermiques.yml` sauvegarde le résultat dans la branche `para-donnees`, puis republie le site (onglet « Vol »). Modèle expérimental, pas encore comparé à des vols réels.
 
 ## Sources
 
