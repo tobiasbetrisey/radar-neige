@@ -93,7 +93,7 @@ h1{font-size:21px;font-weight:600}
 .tabs .ind{position:absolute;top:3px;left:0;width:56px;height:30px;border-radius:var(--r-pill);background:var(--raise);background:color-mix(in srgb,var(--snow) 14%,transparent);opacity:0;pointer-events:none}
 .tin.ready .ind{transition:transform 240ms var(--ease),opacity var(--m-in) var(--ease)}
 .tabs a:focus-visible{outline-offset:-3px;border-radius:12px}
-main.wrap{padding-block:16px calc(84px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:16px}
+main.wrap{padding-block:16px calc(84px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:16px;overflow-x:clip}
 .view{display:flex;flex-direction:column;gap:14px}
 .view[hidden],.filters[hidden],.note[hidden]{display:none}
 .note{background:var(--panel);border-radius:var(--r-md);padding:11px 14px;font-size:15px}
@@ -295,6 +295,7 @@ details ul,.card ul{margin:0;padding-left:18px;display:flex;flex-direction:colum
 .pmap{max-width:980px}
 .pmap canvas{display:block;width:100%;border-radius:12px;background:var(--raise)}
 .pdays{flex:none;max-width:none}
+.pdays button{white-space:nowrap;padding:0 4px}
 .phours{display:flex;gap:3px;align-items:flex-end}
 .phours button{flex:1 1 0;min-width:0;max-width:64px;background:none;border:0;border-radius:10px;padding:5px 2px 3px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--muted);font:600 13px var(--body)}
 .phours button[aria-pressed="true"]{background:var(--chip);color:var(--ink)}
@@ -474,7 +475,7 @@ table.ft{border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nu
 label.cf{display:flex;flex-direction:column;align-items:stretch;gap:6px;min-height:0;min-width:0;color:var(--ink)}
 label.cf[hidden]{display:none}
 .cfl{font:600 13px var(--body);color:var(--muted)}
-.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin:0 -16px;padding:0 16px}
+.chips{display:flex;gap:6px;overflow-x:auto;contain:inline-size;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin:0 -16px;padding:0 16px}
 .chips::-webkit-scrollbar{display:none}
 .chips button{flex:none;min-height:36px;padding:0 14px;border:0;border-radius:var(--r-pill);background:var(--chip);color:var(--ink);font:500 14.5px var(--body);cursor:pointer;white-space:nowrap}
 .chips button[aria-pressed="true"]{background:var(--snow);color:var(--on-snow)}
@@ -525,8 +526,8 @@ a.trow:active,.res a:active,.fopen:active{background:var(--raise)}
 <main class="wrap">
   <p class="note" id="note" role="status" hidden></p>
   <div class="filters" id="filters"></div>
-  <section class="view" id="v-freeride"><p class="sub">Chargement des données…</p></section>
-  <section class="view" id="v-favoris" hidden></section>
+  <section class="view" id="v-favoris"><p class="sub">Chargement des données…</p></section>
+  <section class="view" id="v-freeride" hidden></section>
   <section class="view" id="v-radar" hidden></section>
   <section class="view" id="v-station" hidden></section>
   <section class="view" id="v-recherche" hidden></section>
@@ -1882,7 +1883,7 @@ function route(keepY){
       if(o){placeTok++;CURO=o;renderStation(o);remember(o);show('station')}else openPlace(l[1],keepY);
       window.scrollTo(0,keepY||0);return}}
   placeTok++;
-  var was=cur,v=h==='recherche'?'recherche':VIEWS.indexOf(h)>=0?h:'freeride';
+  var was=cur,v=h==='recherche'?'recherche':VIEWS.indexOf(h)>=0?h:'favoris';
   show(v);
   if(v==='recherche')renderSearch();
   if(keepY!=null)window.scrollTo(0,keepY);
@@ -1964,7 +1965,7 @@ setInterval(autoCheck,6e4);
 setInterval(setAge,10*6e4);
 route();
 
-load().then(function(a){apply(a);route();autoCheck();loadPara().then(function(){$('.tabs a[data-v="vol"]').hidden=false;setHdr()}).catch(function(){})}).catch(function(e){$('#v-freeride').innerHTML='<div class="err"><b>Données indisponibles.</b> Les fichiers de données de la page n’ont pas pu être lus ('+esc(e.message)+'). Demander à Claude de relancer la collecte.</div>'});
+load().then(function(a){apply(a);route();autoCheck();loadPara().then(function(){$('.tabs a[data-v="vol"]').hidden=false;setHdr()}).catch(function(){})}).catch(function(e){var t='<div class="err"><b>Données indisponibles.</b> Les fichiers de données de la page n’ont pas pu être lus ('+esc(e.message)+'). Demander à Claude de relancer la collecte.</div>';$('#v-favoris').innerHTML=t;$('#v-freeride').innerHTML=t});
 })();
 </script>
 
