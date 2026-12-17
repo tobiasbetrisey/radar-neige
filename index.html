@@ -1873,7 +1873,10 @@ function show(v){
   if(v==='favoris'&&S){var fm=$('#rdr-fav');if(fm&&!fm.getAttribute('data-m'))mountRadar(fm,{alt:2000,fav:true})}
   if(v==='radar'&&S&&!radarOn){radarOn=true;mountRadar($('#rdr-ch'),{alt:2000})}}
 function route(keepY){
-  var h=(location.hash||'').replace('#',''),m=/^s-(\d+)$/.exec(h),l=/^l-(\d+-\d+)$/.exec(h);
+  var h=(location.hash||'').replace('#',''),ws=/^st-([a-z0-9.-]+)$/.exec(h);
+  /* #st-<station> : lien stable (widget iPhone), remplace par le lien de la fiche une fois les donnees chargees */
+  if(ws){if(!S)return;var wo=bySlug(ws[1]);if(wo){h='s-'+wo.id;try{history.replaceState(null,'','#'+h)}catch(e){}}}
+  var m=/^s-(\d+)$/.exec(h),l=/^l-(\d+-\d+)$/.exec(h);
   if((m||l)&&!S)return;
   if(m||l){
     var o=m?byId(+m[1]):null;
