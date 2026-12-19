@@ -21,6 +21,10 @@ Si une source ne répond pas, ses dernières données valides restent en ligne e
 
 `para.py` calcule deux fois par jour (vers 6 h et 21 h) la force et le sommet des thermiques de toute la Suisse sur une grille de 100 m, pour cinq jours, en huit régions qui se chevauchent un peu (liste `ZONES` ; la page en affiche une à la fois) : relief swissALTIRegio de swisstopo (moyenné à 100 m, `para.py relief-regio`), prévisions ICON-CH1 (1 km, jusqu'à 33 heures) puis ICON-CH2 (2 km) de MétéoSuisse. Le flux de travail `thermiques.yml` sauvegarde le résultat dans la branche `para-donnees`, puis republie le site (onglet « Vol »). Modèle expérimental, pas encore comparé à des vols réels.
 
+## Avis des skieurs
+
+Chaque fiche de station reçoit les avis des visiteurs : note de 1 à 5, neige sur les pistes et en hors-piste, attente, commentaire et pseudo. Ils sont stockés dans le projet Supabase « radar-neige » (Zurich, offre gratuite), que la page lit et écrit directement avec la clé publique. La structure, les droits et les règles sont dans `supabase/avis.sql` : un avis par station, par jour et par appareil, l'identifiant d'appareil n'est jamais lisible, un avis signalé trois fois est masqué. La note affichée est la moyenne des 3 derniers jours ; les avis sont gardés toute la saison (dès le 1er septembre) pour les commentaires et le bilan. La collecte interroge la base à chaque passage, ce qui l'empêche d'être mise en pause pour inactivité. Pour supprimer un avis : tableau de bord Supabase, Table Editor, table `avis`.
+
 ## Sources
 
 - Prévisions locales : MétéoSuisse, données ouvertes (licence CC BY 4.0). Source : MétéoSuisse.

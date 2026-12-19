@@ -34,20 +34,20 @@
   --d0:#cdd5dc; --d1:#c5f07a; --d2:#ffe94a; --d3:#ff9d1c; --d4:#e23b34; --d5:#6d0b0b; --on-d:#1a1a1a; --on-d-hi:#ffffff;
   --body:"Funnel Sans",system-ui,-apple-system,"Segoe UI","Helvetica Neue",Arial,sans-serif;
   --display:"Funnel Display","Funnel Sans",system-ui,-apple-system,"Segoe UI","Helvetica Neue",Arial,sans-serif;
-  --chip:#e3e8ed; --r-sm:10px; --r-md:16px; --r-pill:999px;
+  --chip:#e3e8ed; --star:#d99a00; --r-sm:10px; --r-md:16px; --r-pill:999px;
   --ease:cubic-bezier(.2,.8,.2,1); --ease-in:cubic-bezier(.22,1,.36,1); --m-in:150ms; --m-press:90ms;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
     --bg:#0d1217; --panel:#151b22; --raise:#1a222b; --ink:#e4e9ee; --muted:#93a1ae; --line:#27313b; --line2:#3b4753;
-    --snow:#5ab9e8; --on-snow:#04202f; --warn:#f2a65e; --d0:#3a4752; --sel:#2c3947; --chip:#232d38;
+    --snow:#5ab9e8; --on-snow:#04202f; --warn:#f2a65e; --d0:#3a4752; --sel:#2c3947; --chip:#232d38; --star:#f2c14e;
     --bar:#121920; --on-bar:#e9eef2; --bar-muted:#93a1ae; --bar-hi:#232e3a; color-scheme:dark;
     --s1:#16384f; --s2:#1f5a82; --s3:#2f7fb6; --s4:#3d98d4; --s5:#8ccaf2; --r1:#47340f; --r2:#7d5a18; --r3:#c98a2c; --r4:#f0c070; --th1:#5a2a10; --th2:#8a3f14; --th3:#c2571a; --th4:#ef7a2e; --th5:#f9a45f; --th6:#fdd6ad; --tp1:#12365f; --tp2:#1b4f8a; --tp3:#2b6fb8; --tp4:#4a90dc; --tp5:#7fb4ee; --tp6:#b9d8fa; --cb1:#e2d9fd; --cb2:#c2b1f8; --cb3:#a08af1; --cb4:#7e66de; --cb5:#5d49b3; --cb6:#41347f; --k1:#338ced; --k2:#e76624; --grid:#2a333d;
   }
 }
 :root[data-theme="dark"]{
   --bg:#0d1217; --panel:#151b22; --raise:#1a222b; --ink:#e4e9ee; --muted:#93a1ae; --line:#27313b; --line2:#3b4753;
-  --snow:#5ab9e8; --on-snow:#04202f; --warn:#f2a65e; --d0:#3a4752; --sel:#2c3947; --chip:#232d38;
+  --snow:#5ab9e8; --on-snow:#04202f; --warn:#f2a65e; --d0:#3a4752; --sel:#2c3947; --chip:#232d38; --star:#f2c14e;
   --bar:#121920; --on-bar:#e9eef2; --bar-muted:#93a1ae; --bar-hi:#232e3a; color-scheme:dark;
   --s1:#16384f; --s2:#1f5a82; --s3:#2f7fb6; --s4:#3d98d4; --s5:#8ccaf2; --r1:#47340f; --r2:#7d5a18; --r3:#c98a2c; --r4:#f0c070; --th1:#5a2a10; --th2:#8a3f14; --th3:#c2571a; --th4:#ef7a2e; --th5:#f9a45f; --th6:#fdd6ad; --tp1:#12365f; --tp2:#1b4f8a; --tp3:#2b6fb8; --tp4:#4a90dc; --tp5:#7fb4ee; --tp6:#b9d8fa; --cb1:#e2d9fd; --cb2:#c2b1f8; --cb3:#a08af1; --cb4:#7e66de; --cb5:#5d49b3; --cb6:#41347f; --k1:#338ced; --k2:#e76624; --grid:#2a333d;
 }
@@ -498,6 +498,52 @@ a.trow:active,.res a:active,.fopen:active{background:var(--raise)}
 @keyframes fin{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 .top{transition:transform .26s var(--ease)}
 
+/* avis des skieurs */
+.avl{margin:0;font-size:15px;color:var(--muted)}.avl b{color:var(--ink)}
+.st{color:var(--star)}.avr{white-space:nowrap}
+.stars{display:inline-flex;gap:1px;color:var(--line2);font-size:20px;line-height:1}.stars .on{color:var(--star)}.stars i{font-style:normal}.stars.sm{font-size:15px}
+.avb{display:flex;flex-direction:column;gap:14px;min-width:0}
+.avh{display:flex;align-items:center;gap:14px}.avh>div{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--muted)}
+.avbig{font:600 44px/1 var(--display);color:var(--ink)}
+.avbars{display:grid;grid-template-columns:84px minmax(0,1fr) 28px;gap:7px 10px;align-items:center;font-size:14px}
+.avbars i{display:block;height:8px;border-radius:4px;background:var(--chip);overflow:hidden}.avbars i b{display:block;height:100%;border-radius:4px;background:var(--snow)}
+.avbars .n{text-align:right;color:var(--muted)}
+.avbtn{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;border:0;border-radius:var(--r-pill);background:var(--snow);color:var(--on-snow);font:600 16px var(--body);cursor:pointer}
+.avbtn:disabled{opacity:.6}
+.avok{margin:0;padding:12px 14px;border-radius:12px;background:var(--raise);font-weight:600}
+.avf{display:flex;flex-direction:column;gap:16px}.avf fieldset{border:0;margin:0;padding:0;min-width:0}
+.avf legend{font-weight:600;padding:0;margin-bottom:8px}
+.avf label{display:flex;flex-direction:column;gap:6px;font-weight:600}
+.avf textarea,.avf input{font:16px var(--body);color:var(--ink);background:var(--panel);border:1px solid var(--line2);border-radius:12px;padding:10px 12px;width:100%;box-sizing:border-box}
+.avf textarea{resize:vertical;min-height:84px}.avf input{min-height:46px}
+.avstars{display:flex;gap:4px}.avstars button{width:48px;height:48px;padding:0;border:0;border-radius:12px;background:none;color:var(--line2);font-size:36px;line-height:1;cursor:pointer}
+.avstars button[aria-pressed="true"]{color:var(--star)}
+.avsl{margin:6px 0 0;font-size:14px;color:var(--muted)}
+.avch{display:flex;flex-wrap:wrap;gap:8px}
+.avch button{min-height:38px;padding:0 15px;border:0;border-radius:var(--r-pill);background:var(--chip);color:var(--ink);font:500 15px var(--body);cursor:pointer}
+.avch button[aria-pressed="true"]{background:var(--snow);color:var(--on-snow)}
+.avf .seg{max-width:none}
+.avmsg{margin:0;font-weight:600;color:var(--warn)}.avmsg:empty{display:none}
+.avlist{display:flex;flex-direction:column}
+.avi{border-top:1px solid var(--line);padding:12px 0;display:flex;flex-direction:column;gap:6px;min-width:0}
+.avi header{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.avi .who{font-weight:600;overflow-wrap:anywhere}
+.avi time{flex:none;font-size:13px;color:var(--muted)}.avi p{margin:0;line-height:1.4;overflow-wrap:anywhere}
+.avm{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px}.avm .tg{font-size:13px;color:var(--muted)}
+.avact{display:flex;gap:18px}.avact button{border:0;background:none;padding:0;min-height:32px;color:var(--muted);font:500 13.5px var(--body);cursor:pointer}
+.avact button.sure{color:var(--warn);font-weight:600}.avact button:disabled{cursor:default;opacity:.75}
+.avsea{display:flex;flex-direction:column;gap:12px;border-top:1px solid var(--line);padding-top:14px}
+.avt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.avt div{background:var(--raise);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.avt span{font-size:12px;color:var(--muted)}.avt b{font:600 22px var(--display)}.avt small{font:500 13px var(--body);color:var(--muted)}
+.avstack{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--chip)}.avstack i{display:block;height:100%}
+.avleg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--muted)}.avleg i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px}
+.avwk{display:flex;align-items:flex-end;gap:6px;height:84px}
+.avwk div{flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;height:100%;min-width:0}
+.avwk b{font-size:12px}.avwk i{display:block;width:100%;max-width:40px;background:var(--star);border-radius:6px 6px 0 0}.avwk small{font-size:11.5px;color:var(--muted)}
+.avbtn,.avch button,.avstars button{transition:transform var(--m-press) var(--ease),background-color var(--m-in) var(--ease),color var(--m-in) var(--ease)}
+.avbtn:active,.avch button:active,.avstars button:active{transform:translateY(1px) scale(.97)}
+@media (prefers-reduced-motion:reduce){.avbtn:active,.avch button:active,.avstars button:active{transform:none}}
+
 /* sections repliables de la fiche, sur telephone */
 .blk>h3>.acc{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;font:inherit;color:inherit;cursor:default}
 @media (max-width:699px){
@@ -574,7 +620,7 @@ function favsChanged(){renderFreeride();renderAval();renderFav();RDRAW.forEach(f
 function favBtn(o){var on=isFav(o);return '<button type="button" class="favb" id="bfav" aria-pressed="'+on+'">'+(on?'★ Favori':'☆ Ajouter aux favoris')+'</button>'}
 var ROM={VS:1,VD:1,FR:1,NE:1,JB:1,'BE/VD':1};
 var VIEWS=['favoris','freeride','radar','avalanches','vol','infos'];
-var SORTS=[['score','neige fraîche + prévue'],['hn','tombée en 72 h'],['f3','prévue sur 3 jours'],['hs','neige au sol'],['dg','danger le plus bas']];
+var SORTS=[['score','neige fraîche + prévue'],['hn','tombée en 72 h'],['f3','prévue sur 3 jours'],['hs','neige au sol'],['dg','danger le plus bas'],['av','avis des skieurs (3 jours)']];
 var CITIES=[['Genève',46.204,6.143],['Lausanne',46.52,6.633],['Sion',46.233,7.36],['Berne',46.948,7.447],['Zurich',47.377,8.54],['Lugano',46.004,8.951],['Coire',46.85,9.53],['Bâle',47.56,7.59],['Martigny',46.102,7.073],['Brigue',46.317,7.988],['Fribourg',46.806,7.162],['Neuchâtel',46.99,6.93],['Lucerne',47.05,8.31]];
 var CH_CITIES={'Genève':1,'Sion':1,'Berne':1,'Zurich':1,'Lugano':1,'Coire':1,'Bâle':1};
 var CLOUD='<path d="M7 18.5h10a4 4 0 0 0 .7-7.94A5.5 5.5 0 0 0 7.1 11.6 3.5 3.5 0 0 0 7 18.5z"/>';
@@ -705,6 +751,7 @@ function sorter(k){return function(a,b){
   if(k==='f3')return (b.f3||0)-(a.f3||0)||b.hn3-a.hn3||hsOf(b)-hsOf(a);
   if(k==='hs')return hsOf(b)-hsOf(a)||b.score-a.score;
   if(k==='dg')return a.lvl-b.lvl||b.score-a.score||hsOf(b)-hsOf(a);
+  if(k==='av'){var x=AV[a.s],y=AV[b.s];return (y&&y.n3?y.note3:-1)-(x&&x.n3?x.note3:-1)||((y&&y.n3)||0)-((x&&x.n3)||0)||b.score-a.score}
   return b.score-a.score||(b.f3||0)-(a.f3||0)||hsOf(b)-hsOf(a)}}
 function pill(l,s){return '<span class="pill l'+l+'" title="Degré de danger '+DN[l]+'">'+(l?l+(l<5?s:''):'–')+'</span>'}
 function tomTxt(o){if(!o.tom||!DL[o.tom[1]])return '';var t=DL[o.tom[1]],s=SUB[o.tom[2]]||'';if(t===o.lvl&&s===o.sub)return '';
@@ -753,7 +800,7 @@ function row(o){
   var sp=d3.some(function(d){return d.st>=0.5})?'<span class="spark" aria-hidden="true">'+d3.map(function(d){return d.st>=0.5?'<i style="height:'+Math.max(3,Math.round(14*Math.min(1,d.st/GMAX)))+'px"></i>':'<i class="z"></i>'}).join('')+'</span>':'';
   var lab=o.name+(isFav(o)?' (favori)':'')+' : danger '+(o.lvl?o.lvl+o.sub:'non évalué')+', '+(hn==null?'pas de mesure':hn+' cm tombés en 72 h')+', '+(o.f3==null?'pas de prévision':o.f3+' cm prévus sur 3 jours')+(hs==null?'':', '+hs+' cm au sol');
   return '<li><a class="trow" href="#s-'+o.id+'" aria-label="'+esc(lab)+'"><span class="dgc">'+pill(o.lvl,o.sub)+trend(o)+'</span>'
-    +'<span class="nm"><b>'+(state.scope!=='FAV'&&isFav(o)?'<i class="star" aria-hidden="true">★</i>':'')+esc(o.name)+'</b><small>'+esc(o.canton)+' · '+o.base+'–'+o.top+' m'+(o.mp&&!state.mp?' · Magic Pass':'')+'</small></span>'
+    +'<span class="nm"><b>'+(state.scope!=='FAV'&&isFav(o)?'<i class="star" aria-hidden="true">★</i>':'')+esc(o.name)+'</b><small>'+esc(o.canton)+' · '+o.base+'–'+o.top+' m'+(o.mp&&!state.mp?' · Magic Pass':'')+avisBadge(o)+'</small></span>'
     +vcell(h1,'Tombée en 24 h',false,true)+vcell(hn,'Tombée en 72 h')+'<span class="f3">'+vcell(o.f3,'Prévue sur 3 jours',true)+sp+'</span>'
     +dcell(d3[0])+dcell(d3[1])+dcell(d3[2])+vcell(hs,'Neige au sol',false,false,true)
     +(M.none?'':'<span class="v xw'+(m.lifts>0?'':' z')+'" title="Installations ouvertes">'+(m.lifts==null?'–':m.lifts>0?m.lifts+(m.liftsT?'/'+m.liftsT:' ouv.'):'fermé')+'</span>')+'</a></li>'}
@@ -1169,7 +1216,7 @@ function favCard(o,GM){
     +'<div class="dg">'+pill(o.lvl,o.sub)+tomTxt(o)+'</div><button type="button" class="fstar" data-unfav="'+esc(favKey(o))+'" aria-label="Retirer '+esc(o.name)+' des favoris" title="Retirer des favoris">★</button></div>';
   w.days.forEach(function(d){d.fog=fogAt(o,d.dt)});
   h+=fogLine(o,w)+sunLine(o);
-  h+='<div class="risk">'+rose(p0?p0.a:[],o.lvl)+'<div><b>'+(o.lvl?'Danger '+o.lvl+o.sub+' ('+DN[o.lvl]+') · ':'')+esc(o.lab)+'</b><span>'+(pr?esc(cap(pr)):o.R?'':'Hors des régions du bulletin SLF')+'</span></div></div>';
+  h+='<div class="risk">'+rose(p0?p0.a:[],o.lvl)+'<div><b>'+(o.lvl?'Danger '+o.lvl+o.sub+' ('+DN[o.lvl]+') · ':'')+esc(o.lab)+'</b><span>'+(pr?esc(cap(pr)):o.R?'':'Hors des régions du bulletin SLF')+'</span></div></div>'+avisLine(o);
   h+='<dl class="nums"><div><dt>Tombée 72 h</dt><dd>'+(o.ref?n(o.hn3)+'<small>cm</small>':'–')+'</dd><span>'+(o.ref&&o.ref.hn1!=null?n(o.ref.hn1)+' cm en 24 h':o.ref?'mesuré':'pas de mesure proche')+'</span></div>'
     +'<div><dt>Prévue 7 j</dt><dd>'+(w.days.length?(w.tot>=0.5?'+':'')+Math.round(w.tot)+'<small>cm</small>':'–')+'</dd><span>à '+o.top+' m</span></div>'
     +'<div><dt>Au sol</dt><dd>'+(o.hsRef?n(o.hsRef.hs)+'<small>cm</small>':'–')+'</dd><span>'+(o.hsRef?'à '+o.hsRef.e+' m':'')+'</span></div></dl>';
@@ -1194,12 +1241,133 @@ function renderFav(){
     RDRAW.forEach(function(x){x.f()})})}
 var fromView='freeride';
 function backLink(o){return fromView==='favoris'?'<a class="back" href="#favoris">‹ Mes favoris</a>':o.place?'<a class="back" href="#recherche">‹ Recherche</a>':'<a class="back" href="#freeride">‹ Toutes les stations</a>'}
-/* resume en tete de fiche, ouvert : brouillard et soleil, danger, neige tombee et prevue, les 3 prochains jours */
+/* ---------- avis des skieurs (base Supabase « radar-neige », Zurich) ----------
+   Un avis par station, par jour et par telephone. La note affichee est la moyenne des 3 derniers jours ;
+   les avis sont gardes toute la saison (des le 1er septembre) pour les commentaires et le bilan.
+   Le texte des avis vient des visiteurs : toujours echappe. La cle est la cle publique du projet. */
+var SB={u:'https://gzbatlhbefhkzzgrkqqq.supabase.co/rest/v1/',k:'sb_publishable_faDI-f9CUEcGOD_P010PEg_skjnFJOQ'};
+var AV={},AVT=0,AVL={},AVN={};
+var PISTE=[['poudreuse','Poudreuse','var(--s5)'],['damee','Damée','var(--s3)'],['dure','Dure','var(--s2)'],['glacee','Glacée','var(--line2)'],['soupe','Soupe','var(--r3)'],['croutee','Croûtée','var(--r2)']];
+var HORS=[['poudreuse','Poudreuse'],['tracee','Tracée'],['croutee','Croûtée'],['lourde','Lourde'],['pas-teste','Pas testé']];
+var ATT=[['aucune','Aucune'],['courte','Courte'],['longue','Longue']];
+function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function appareil(){var a=lsGet('radar-neige-appareil');
+  if(!a||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(a)){
+    a=window.crypto&&crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,function(c){var r=Math.random()*16|0;return (c==='x'?r:(r&3|8)).toString(16)});
+    lsSet('radar-neige-appareil',a)}return a}
+function sb(path,body){var h={apikey:SB.k};if(body){h['Content-Type']='application/json';h.Prefer='return=minimal'}
+  return fetch(SB.u+path,{method:body?'POST':'GET',headers:h,body:body?JSON.stringify(body):undefined,cache:'no-store'}).then(function(r){
+    if(!r.ok){var e=new Error('HTTP '+r.status);e.status=r.status;throw e}return body?null:r.json()})}
+function dayAdd(d,k){return new Date(Date.parse(d+'T12:00:00Z')+k*864e5).toISOString().slice(0,10)}
+function saisonDebut(){var t=today(),y=+t.slice(0,4);return (+t.slice(5,7)>=9?y:y-1)+'-09-01'}
+function avNum(v){return v==null?'–':(Math.round(v*10)/10).toFixed(1).replace('.',',')}
+function avCnt(k){return k+' avis'}
+function starsHTML(v,cls){var r=Math.round(v),h='<span class="stars'+(cls?' '+cls:'')+'" role="img" aria-label="'+r+' étoile'+(r>1?'s':'')+' sur 5">';
+  for(var i=1;i<=5;i++)h+='<i'+(i<=r?' class="on"':'')+' aria-hidden="true">★</i>';return h+'</span>'}
+/* resume de toutes les stations (3 jours et saison), relu toutes les 5 minutes au plus */
+function avisLoad(force){if(!window.fetch||(!force&&Date.now()-AVT<5*6e4))return;AVT=Date.now();
+  sb('avis_stats?select=station,n3,note3,n0,ns,notes,jours_poudreuse').then(function(a){var m={};(a||[]).forEach(function(x){m[x.station]=x});AV=m;
+    if(S){renderFreeride();[].forEach.call(document.querySelectorAll('[data-avl]'),function(el){var o=bySlug(el.getAttribute('data-avl'));if(o)el.outerHTML=avisLine(o)})}}).catch(function(){AVT=0})}
+function avisLine(o){if(o.place)return '';var a=AV[o.s],t;
+  if(a&&a.n3)t='<span class="st" aria-hidden="true">★</span> <b>'+avNum(a.note3)+'</b> · '+avCnt(a.n3)+' sur 3 jours';
+  else if(a&&a.ns)t='Aucun avis depuis 3 jours · saison <span class="st" aria-hidden="true">★</span> <b>'+avNum(a.notes)+'</b>';
+  else t='Pas encore d’avis cette saison';
+  return '<p class="avl" data-avl="'+esc(o.s)+'">'+t+'</p>'}
+function avisBadge(o){var a=AV[o.s];return a&&a.n3?' · <span class="avr"><span class="st" aria-hidden="true">★</span> '+avNum(a.note3)+'</span>':''}
+function secAvis(o){if(o.place)return '';
+  return '<section class="blk" id="avis"><h3>Avis des skieurs</h3><div class="avb" data-st="'+esc(o.s)+'"><p class="sub">Chargement des avis…</p></div></section>'}
+function avisMount(o){if(o.place||!window.fetch)return;var st=o.s;
+  sb('avis?select=id,cree,jour,note,piste,horspiste,attente,texte,pseudo,utile&station=eq.'+encodeURIComponent(st)+'&jour=gte.'+saisonDebut()+'&order=cree.desc&limit=1000')
+    .then(function(a){AVL[st]=a||[];avisPaint(st)})
+    .catch(function(){var b=document.querySelector('.avb[data-st="'+st+'"]');if(b)b.innerHTML='<p class="sub">Avis indisponibles pour le moment.</p>'})}
+function avWhen(c){var d=new Date(c),day=d.toLocaleDateString('en-CA',{timeZone:'Europe/Zurich'}),t=today();
+  var hm=d.toLocaleTimeString('fr-CH',{timeZone:'Europe/Zurich',hour:'2-digit',minute:'2-digit'}).replace(':',' h ');
+  if(day===t)return 'Auj. '+hm;if(day===dayAdd(t,-1))return 'Hier '+hm;
+  return cap(d.toLocaleDateString('fr-CH',{timeZone:'Europe/Zurich',weekday:'short'}).replace('.',''))+' '+day.slice(8,10)+'.'+day.slice(5,7)}
+function avLab(list,v){for(var i=0;i<list.length;i++)if(list[i][0]===v)return list[i][1];return v}
+function avForm(st){var p=esc(lsGet('radar-neige-pseudo')||'');
+  var chips=function(g,list){return '<div class="avch" role="group">'+list.map(function(x){return '<button type="button" data-avg="'+g+'" data-v="'+x[0]+'" aria-pressed="false">'+x[1]+'</button>'}).join('')+'</div>'};
+  return '<form class="avf" data-st="'+esc(st)+'" hidden novalidate>'
+    +'<fieldset><legend>Ta journée</legend><div class="avstars" role="group" aria-label="Note de 1 à 5">'+[1,2,3,4,5].map(function(i){return '<button type="button" data-avn="'+i+'" aria-pressed="false" aria-label="'+i+' étoile'+(i>1?'s':'')+'">★</button>'}).join('')+'</div><p class="avsl">Touche une étoile.</p></fieldset>'
+    +'<fieldset><legend>Neige sur les pistes</legend>'+chips('piste',PISTE)+'</fieldset>'
+    +'<fieldset><legend>Hors-piste</legend>'+chips('horspiste',HORS)+'</fieldset>'
+    +'<fieldset><legend>Attente aux remontées</legend><div class="seg" role="group">'+ATT.map(function(x){return '<button type="button" data-avg="attente" data-v="'+x[0]+'" aria-pressed="false">'+x[1]+'</button>'}).join('')+'</div></fieldset>'
+    +'<label>Commentaire<textarea maxlength="280" rows="3" placeholder="Où était la meilleure neige ? Une piste à éviter ?"></textarea></label>'
+    +'<label>Pseudo<input type="text" maxlength="24" autocomplete="nickname" placeholder="Visible avec ton avis" value="'+p+'"></label>'
+    +'<button type="submit" class="avbtn">Publier mon avis</button><p class="avmsg" aria-live="polite"></p>'
+    +'<p class="sub">Un avis par station et par jour. Il est public : n’y mets rien de personnel.</p></form>'}
+function avisPaint(st){var b=document.querySelector('.avb[data-st="'+st+'"]'),a=AVL[st];if(!b||!a)return;
+  var t=today(),d3=dayAdd(t,-2),r3=a.filter(function(x){return x.jour>=d3}),n0=a.filter(function(x){return x.jour===t}).length;
+  var avg=function(l){return l.length?l.reduce(function(s,x){return s+x.note},0)/l.length:null};
+  var h='',done=lsGet('radar-neige-avis-'+st)===t;
+  if(r3.length){var m3=avg(r3);
+    h+='<div class="avh"><span class="avbig">'+avNum(m3)+'</span><div>'+starsHTML(m3)+'<span>'+avCnt(r3.length)+' sur 3 jours'+(n0?', dont '+n0+' aujourd’hui':'')+'</span></div></div>';
+    var mx=r3.length;var bars=PISTE.map(function(p){var k=r3.filter(function(x){return (x.piste||[]).indexOf(p[0])>=0}).length;
+      return k?'<span>'+p[1]+'</span><i><b style="width:'+Math.round(100*k/mx)+'%"></b></i><span class="n">'+k+'</span>':''}).join('');
+    if(bars)h+='<p class="eyebrow">Neige sur les pistes, 3 jours</p><div class="avbars">'+bars+'</div>';
+    var top=function(f,list){var c={};r3.forEach(function(x){[].concat(x[f]||[]).forEach(function(v){if(v)c[v]=(c[v]||0)+1})});var best=null;Object.keys(c).forEach(function(k){if(!best||c[k]>c[best])best=k});return best?avLab(list,best):null};
+    var hp=top('horspiste',HORS),at=top('attente',ATT),tg=[];
+    if(hp)tg.push('<span class="tag">Hors-piste : '+esc(hp.toLowerCase())+'</span>');if(at)tg.push('<span class="tag">Attente '+esc(at.toLowerCase())+'</span>');
+    if(tg.length)h+='<div class="tags">'+tg.join('')+'</div>'}
+  else h+='<p>'+(a.length?'Aucun avis ces 3 derniers jours.':'Pas encore d’avis cette saison. Le premier peut être le tien.')+'</p>';
+  h+=done?'<p class="avok">Merci, ton avis du jour est publié.</p>':'<button type="button" class="avbtn" data-avopen="'+esc(st)+'">Donner mon avis</button>'+avForm(st);
+  if(a.length){var k=AVN[st]||5,list=a.slice(0,k),votes={};try{votes=JSON.parse(lsGet('radar-neige-avis-votes')||'{}')}catch(e){}
+    h+='<div class="avlist"><p class="eyebrow">Commentaires de la saison</p>'+list.map(function(x){
+      var tg=[].concat((x.piste||[]).map(function(v){return avLab(PISTE,v)}),(x.horspiste||[]).map(function(v){return 'hors-piste '+avLab(HORS,v).toLowerCase()}),x.attente?['attente '+avLab(ATT,x.attente).toLowerCase()]:[]);
+      return '<article class="avi"><header><span class="who">'+esc(x.pseudo||'Anonyme')+'</span><time datetime="'+esc(x.cree)+'">'+avWhen(x.cree)+'</time></header>'
+        +'<div class="avm">'+starsHTML(x.note,'sm')+(tg.length?'<span class="tg">'+esc(tg.join(' · '))+'</span>':'')+'</div>'
+        +(x.texte?'<p>'+esc(x.texte)+'</p>':'')
+        +'<div class="avact"><button type="button" data-avact="utile" data-id="'+x.id+'"'+(votes[x.id]?' disabled':'')+'>Utile · '+(x.utile||0)+'</button><button type="button" data-avact="signaler" data-id="'+x.id+'"'+(votes[x.id]?' disabled':'')+'>Signaler</button></div></article>'}).join('');
+    if(a.length>k)h+='<button type="button" class="more" data-avmore="'+esc(st)+'">Voir plus de commentaires ('+(a.length-k)+')</button>';
+    h+='</div>';
+    var days={},tags={},tot=0,wk={};a.forEach(function(x){
+      if((x.piste||[]).indexOf('poudreuse')>=0||(x.horspiste||[]).indexOf('poudreuse')>=0)days[x.jour]=1;
+      (x.piste||[]).forEach(function(v){tags[v]=(tags[v]||0)+1;tot++});
+      var dw=(new Date(x.jour+'T12:00:00Z').getUTCDay()+6)%7,mo=dayAdd(x.jour,-dw);(wk[mo]=wk[mo]||[]).push(x.note)});
+    var ws=Object.keys(wk).sort().slice(-8);
+    h+='<div class="avsea"><p class="eyebrow">Bilan de la saison</p><div class="avt"><div><span>Satisfaction</span><b>'+avNum(avg(a))+'<small> / 5</small></b></div><div><span>Avis</span><b>'+a.length+'</b></div><div><span>Jours de poudreuse</span><b>'+Object.keys(days).length+'</b></div></div>';
+    if(tot)h+='<div class="avstack" role="img" aria-label="'+esc(PISTE.filter(function(p){return tags[p[0]]}).map(function(p){return p[1]+' '+Math.round(100*tags[p[0]]/tot)+' %'}).join(', '))+'">'
+      +PISTE.map(function(p){return tags[p[0]]?'<i style="width:'+(100*tags[p[0]]/tot).toFixed(1)+'%;background:'+p[2]+'"></i>':''}).join('')+'</div><div class="avleg">'
+      +PISTE.filter(function(p){return tags[p[0]]}).map(function(p){return '<span><i style="background:'+p[2]+'"></i>'+p[1]+' '+Math.round(100*tags[p[0]]/tot)+' %</span>'}).join('')+'</div>';
+    if(ws.length>1)h+='<p class="eyebrow">Satisfaction par semaine</p><div class="avwk">'+ws.map(function(w){var m=wk[w].reduce(function(s,v){return s+v},0)/wk[w].length;
+      return '<div><b>'+avNum(m)+'</b><i style="height:'+Math.round(46*m/5)+'px"></i><small>'+w.slice(8,10)+'.'+w.slice(5,7)+'</small></div>'}).join('')+'</div>';
+    h+='</div>'}
+  b.innerHTML=h}
+document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var f=b.closest('.avf');
+  if(b.hasAttribute('data-avopen')){var fm=b.parentNode.querySelector('.avf');if(fm){fm.hidden=false;b.hidden=true;var s1=fm.querySelector('[data-avn]');if(s1)s1.focus()}return}
+  if(b.hasAttribute('data-avmore')){var st=b.getAttribute('data-avmore');AVN[st]=(AVN[st]||5)+10;avisPaint(st);return}
+  if(b.hasAttribute('data-avn')&&f){var n=+b.getAttribute('data-avn');f.setAttribute('data-n',n);
+    [].forEach.call(f.querySelectorAll('[data-avn]'),function(x){x.setAttribute('aria-pressed',String(+x.getAttribute('data-avn')<=n))});
+    f.querySelector('.avsl').textContent=['','Mauvaise journée','Bof','Correcte','Bonne journée','Journée parfaite'][n];return}
+  if(b.hasAttribute('data-avg')&&f){var g=b.getAttribute('data-avg'),on=b.getAttribute('aria-pressed')!=='true';
+    if(g==='attente')[].forEach.call(f.querySelectorAll('[data-avg="attente"]'),function(x){x.setAttribute('aria-pressed','false')});
+    b.setAttribute('aria-pressed',String(on));return}
+  if(b.hasAttribute('data-avact')){var id=+b.getAttribute('data-id'),act=b.getAttribute('data-avact');if(!id)return;
+    if(act==='signaler'&&!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Confirmer le signalement';return}
+    var row=b.closest('.avact');[].forEach.call(row.querySelectorAll('button'),function(x){x.disabled=true});
+    sb('rpc/'+(act==='utile'?'avis_utile':'avis_signaler'),{avis_id:id}).then(function(){
+      var v={};try{v=JSON.parse(lsGet('radar-neige-avis-votes')||'{}')}catch(x){}v[id]=act==='utile'?'u':'s';lsSet('radar-neige-avis-votes',JSON.stringify(v));
+      if(act==='utile'){var m=/(\d+)$/.exec(b.textContent);b.textContent='Utile · '+((m?+m[1]:0)+1)}else b.textContent='Signalé, merci'})
+      .catch(function(){[].forEach.call(row.querySelectorAll('button'),function(x){x.disabled=false})})}});
+document.addEventListener('submit',function(e){var f=e.target;if(!f.classList||!f.classList.contains('avf'))return;e.preventDefault();
+  var st=f.getAttribute('data-st'),n=+(f.getAttribute('data-n')||0),msg=f.querySelector('.avmsg'),btn=f.querySelector('[type="submit"]');
+  if(!n){msg.textContent='Choisis une note de 1 à 5 étoiles.';return}
+  var pick=function(g){return [].map.call(f.querySelectorAll('[data-avg="'+g+'"][aria-pressed="true"]'),function(x){return x.getAttribute('data-v')})};
+  var tx=f.querySelector('textarea').value.trim().slice(0,280),ps=f.querySelector('input').value.trim().slice(0,24);
+  if(ps)lsSet('radar-neige-pseudo',ps);
+  btn.disabled=true;msg.textContent='Envoi…';
+  sb('avis',{station:st,appareil:appareil(),note:n,piste:pick('piste'),horspiste:pick('horspiste'),attente:pick('attente')[0]||null,texte:tx||null,pseudo:ps||null})
+    .then(function(){lsSet('radar-neige-avis-'+st,today());AVT=0;avisLoad(true);var o=bySlug(st);if(o)avisMount(o)})
+    .catch(function(x){btn.disabled=false;
+      if(x.status===409){lsSet('radar-neige-avis-'+st,today());msg.textContent='Tu as déjà donné ton avis aujourd’hui pour cette station.'}
+      else msg.textContent='Envoi impossible pour le moment. Réessaie plus tard.'})});
+/* resume en tete de fiche, ouvert : brouillard et soleil, danger, avis des skieurs, neige tombee et prevue, les 3 prochains jours */
 function stSum(o){
   var w=week(o),GM=8,p0=o.R&&o.R.p&&o.R.p[0],pr=probs(o);
   w.days.forEach(function(d){d.fog=fogAt(o,d.dt);GM=Math.max(GM,d.st,d.rr)});
   var h='<section class="sum" aria-label="En bref">'+fogLine(o,w)+sunLine(o);
-  h+='<div class="risk">'+rose(p0?p0.a:[],o.lvl)+'<div><b>'+(o.lvl?'Danger '+o.lvl+o.sub+' ('+DN[o.lvl]+') · ':'')+esc(o.lab)+'</b><span>'+(pr?esc(cap(pr)):o.R?'':'Hors des régions du bulletin SLF')+'</span></div></div>';
+  h+='<div class="risk">'+rose(p0?p0.a:[],o.lvl)+'<div><b>'+(o.lvl?'Danger '+o.lvl+o.sub+' ('+DN[o.lvl]+') · ':'')+esc(o.lab)+'</b><span>'+(pr?esc(cap(pr)):o.R?'':'Hors des régions du bulletin SLF')+'</span></div></div>'+avisLine(o);
   h+='<dl class="nums"><div><dt>Tombée 72 h</dt><dd>'+(o.ref?n(o.hn3)+'<small>cm</small>':'–')+'</dd><span>'+(o.ref&&o.ref.hn1!=null?n(o.ref.hn1)+' cm en 24 h':o.ref?'mesuré':'pas de mesure proche')+'</span></div>'
     +'<div><dt>Prévue 7 j</dt><dd>'+(w.days.length?(w.tot>=0.5?'+':'')+Math.round(w.tot)+'<small>cm</small>':'–')+'</dd><span>à '+o.top+' m</span></div>'
     +'<div><dt>Au sol</dt><dd>'+(o.hsRef?n(o.hsRef.hs)+'<small>cm</small>':'–')+'</dd><span>'+(o.hsRef?'à '+o.hsRef.e+' m':'')+'</span></div></dl>';
@@ -1207,9 +1375,9 @@ function stSum(o){
 function renderStation(o){
   var per=msPer(o),v=$('#v-station');if(v.getAttribute('data-id')!==String(o.id))ACC={};
   var h=backLink(o)+'<div class="shead"><div><h2>'+esc(o.name)+'</h2><p class="meta">'+meta(o)+'</p>'+favBtn(o)+'</div><div class="dg">'+pill(o.lvl,o.sub)+tomTxt(o)+'</div></div>'+tags(o)+stSum(o);
-  h+='<div class="sgrid">'+secHalf(o,per)+secPrecip(o)+secSnow(o)+secDanger(o)+secTable(o,per)
+  h+='<div class="sgrid">'+secAvis(o)+secHalf(o,per)+secPrecip(o)+secSnow(o)+secDanger(o)+secTable(o,per)
     +'<section class="blk wide"><h3>Radar des précipitations</h3><div class="rdr" id="rdr-st"></div></section>'+secProfiles(o)+secMeasures(o)+(o.place?secNearby(o):'')+'</div>';
-  v.innerHTML=h;v.setAttribute('data-id',o.id);accordion(v);mtgMount(o);
+  v.innerHTML=h;v.setAttribute('data-id',o.id);accordion(v);mtgMount(o);avisMount(o);
   mountRadar($('#rdr-st'),{center:[o.lat,o.lon],alt:o.top,name:o.name,fixed:true})}
 function renderFreeride(){
   var list=current().sort(sorter(state.sort)),h=verdict(list);
@@ -1791,6 +1959,7 @@ function renderInfos(){
   h+='<div class="card"><h3>Les 3 jours</h3><p>Pour chaque jour : temps en montagne, centimètres de neige prévus en haut du domaine, températures minimale et maximale en haut, vent moyen de 7 h à 17 h. Les rafales sont signalées dès 50 km/h. « ≈ » indique une température estimée d’après l’isotherme 0 °C, faute de point de prévision en montagne.</p></div>';
   h+='<div class="card"><h3>Radar des précipitations</h3><p>Carte animée heure par heure sur une grille de 2 km. Les 24 dernières heures sont mesurées par le radar de MétéoSuisse, ajusté aux pluviomètres (produit CombiPrecip, cumuls horaires). La suite est la prévision : heure par heure sur 48 heures, puis par tranches de 3 heures jusqu’à 72 heures, calculée à partir des prévisions de MétéoSuisse pour environ 5 800 lieux. Pluie et neige sont séparées d’après l’isotherme 0 °C prévu, à l’altitude choisie : bleu pour la neige, orange pour la pluie ; les points sont les stations de la sélection. La carte se zoome avec les boutons + et −, à deux doigts sur téléphone ou avec Ctrl et la molette. Elle suit les collectes : '+['','une','deux','trois','quatre'][SCHED.length]+' fois par jour.</p></div>';
   h+='<div class="card"><h3>Neige prévue</h3><p>Estimation tirée des prévisions locales de MétéoSuisse (données ouvertes, 9 jours) : les précipitations de chaque jour sont converties en neige d’après l’isotherme 0 °C, avec une limite pluie-neige prise 300 m plus bas et 1 mm d’eau compté pour 1 cm de neige. La fourchette vient des scénarios bas et haut. Au-delà de 3 à 4 jours, c’est une tendance.</p></div>';
+  h+='<div class="card"><h3>Avis des skieurs</h3><p>Chacun peut noter sa journée dans une station (1 à 5 étoiles), dire l’état de la neige sur les pistes et en hors-piste, l’attente aux remontées et laisser un commentaire. Un avis par station, par jour et par téléphone ; pas besoin de compte. La note affichée est la moyenne des 3 derniers jours ; les avis sont gardés toute la saison (dès le 1er septembre) pour les commentaires et le bilan de la station. Les avis sont publics : n’y mets rien de personnel. Le téléphone est reconnu par un numéro tiré au hasard et gardé dans le navigateur, jamais affiché. Un avis signalé plusieurs fois est masqué.</p></div>';
   h+='<div class="card"><h3>Graphiques d’une fiche</h3><p><b>Jour et nuit</b> : neige prévue par demi-journée (jour 6 h–18 h, nuit 18 h–6 h) avec la fourchette basse–haute ; température maximale le jour, minimale la nuit. <b>Précipitations</b> : millimètres par heure, par 3 h ou par demi-journée selon la plage, heure suisse ; fond gris la nuit ; couleur d’après la limite pluie-neige ; en neige, 1 mm donne environ 1 cm. <b>Neige</b> : centimètres prévus par jour en haut du domaine. Partout, le trait noir donne la fourchette entre le scénario bas et le scénario haut. <b>Prévision détaillée</b> : température (courbe rouge, bande : fourchette), précipitations par heure, soleil en minutes par heure (barres jaunes), pictogramme MétéoSuisse et vent moyen par 3 h ; toucher le graphique donne le détail d’une heure, le faire glisser montre les jours suivants. Le tableau donne la neige en haut et en station, la limite pluie-neige, le vent et les rafales en km/h.</p></div>';
   h+='<div class="card"><h3>Vol libre</h3><p>Thermiques, nuages et vent prévus sur une grille de 100 m (relief de swisstopo, prévisions de MétéoSuisse), balises et différences de pression mesurées en direct. Modèle expérimental, pas encore comparé à des vols réels : une indication, pas une décision de vol.</p><p>Les barres sous les jours donnent la force des meilleurs thermiques heure par heure ; le chiffre est le début de l’heure. Toucher la carte donne le détail du point ou de la balise (vent des 6 dernières heures, toutes les 30 minutes, SwissMetNet). Le graphique Instabilité et inversions montre le gradient de température par 100 m au point touché : rose pour une inversion (l’air se réchauffe en montant et bloque les thermiques), bleu foncé pour de l’air instable (vers −1 °C par 100 m), gris sous le relief du modèle ; trait orange au sommet des thermiques, trait noir au sol ; flèches de vent à 10 m et 250 m du sol puis de 1500 à 4000 m (blanc moins de 10 km/h, vert 10 à 20, jaune 20 à 30, orange 30 à 40, rouge 40 à 50, noir au-delà).</p></div>';
   h+='<div class="card"><h3>Danger et manteau neigeux</h3><p>Le degré, les expositions (rose : secteurs colorés) et les problèmes viennent du bulletin SLF de la région. La lecture en une ligne, par exemple « fragile » dès le degré 3 avec neige ancienne fragile, est une aide et ne remplace pas le bulletin complet. Le bulletin vaut pour le hors-piste. Les profils de neige sont ceux publiés sur White Risk depuis 7 jours ; leurs fiches sont celles du SLF, et l’explication des tests reprend les barèmes usuels (bloc glissant, colonne étendue, compression).</p></div>';
@@ -1963,12 +2132,12 @@ function appCheck(){if(APPV.indexOf('__')===0||!window.fetch)return;
     try{if(sessionStorage.getItem('radar-neige-upd')===j.v)return;sessionStorage.setItem('radar-neige-upd',j.v)}catch(e){return}
     location.replace(location.pathname+'?v='+encodeURIComponent(j.v)+location.hash)}).catch(function(){})}
 appCheck();
-document.addEventListener('visibilitychange',function(){if(document.hidden)return;appCheck();if(!S)return;setAge();if(Date.now()-LOADED>20*6e4)refresh(false);else autoCheck()});
+document.addEventListener('visibilitychange',function(){if(document.hidden)return;appCheck();if(!S)return;setAge();avisLoad();if(Date.now()-LOADED>20*6e4)refresh(false);else autoCheck()});
 setInterval(autoCheck,6e4);
 setInterval(setAge,10*6e4);
 route();
 
-load().then(function(a){apply(a);route();autoCheck();loadPara().then(function(){$('.tabs a[data-v="vol"]').hidden=false;setHdr()}).catch(function(){})}).catch(function(e){var t='<div class="err"><b>Données indisponibles.</b> Les fichiers de données de la page n’ont pas pu être lus ('+esc(e.message)+'). Demander à Claude de relancer la collecte.</div>';$('#v-favoris').innerHTML=t;$('#v-freeride').innerHTML=t});
+load().then(function(a){apply(a);route();autoCheck();avisLoad(true);loadPara().then(function(){$('.tabs a[data-v="vol"]').hidden=false;setHdr()}).catch(function(){})}).catch(function(e){var t='<div class="err"><b>Données indisponibles.</b> Les fichiers de données de la page n’ont pas pu être lus ('+esc(e.message)+'). Demander à Claude de relancer la collecte.</div>';$('#v-favoris').innerHTML=t;$('#v-freeride').innerHTML=t});
 })();
 </script>
 
