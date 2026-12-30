@@ -11,6 +11,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: balises
@@ -42,3 +43,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A && git commit -q -m "Parcours balises du $(date -u '+%Y-%m-%d')"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" balises-donnees
+      - name: Mise en ligne
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run publication.yml -R "${{ github.repository }}" --ref main

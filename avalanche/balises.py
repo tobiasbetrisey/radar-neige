@@ -48,6 +48,12 @@ def main(pbf, out):
     sac = [LineString(a).buffer(60) for r in c.execute('select "%s" from "%s"' % (g, fond.SRC[0][2])) if r[0] for a in fond.lines(r[0]) if len(a) > 1]
     M = rasterize([(s, 1) for s in sac], (A.H // 2, A.W // 2), transform=from_origin(A.E0, A.N1, 20, 20), dtype='u1')
     box = defaultdict(list); km = tot = 0; anz = []
+    # un parcours nomme, surtout nouveau, est garde en entier ; un parcours surtout present chez swisstopo ne l'est que pour ses parties nouvelles
+    part = defaultdict(lambda: [0., 0.])
+    for n, d, p in W:
+        xy = np.column_stack(tr.transform(p[:, 0], p[:, 1])); s = np.r_[0, np.cumsum(np.hypot(*np.diff(xy, axis=0).T))]; t = np.arange(0, s[-1], 20)
+        ij = ((np.column_stack([np.interp(t, s, xy[:, k]) for k in (0, 1)]) - [A.E0, A.N1]) * [1, -1] / 20).astype(int)
+        ij = ij[((ij >= 0) & (ij < [A.W // 2, A.H // 2])).all(1)]; part[n][0] += len(ij); part[n][1] += (M[ij[:, 1], ij[:, 0]] == 0).sum()
     for n, d, p in W:
         xy = np.column_stack(tr.transform(p[:, 0], p[:, 1])); s = np.r_[0, np.cumsum(np.hypot(*np.diff(xy, axis=0).T))]
         if s[-1] < 1:
@@ -55,6 +61,8 @@ def main(pbf, out):
         tot += s[-1] / 1000; t = np.unique(np.r_[s, np.arange(0, s[-1], 20)]); q = np.column_stack([np.interp(t, s, xy[:, k]) for k in (0, 1)])
         ij = ((q - [A.E0, A.N1]) * [1, -1] / 20).astype(int); ok = ((ij >= 0) & (ij < [A.W // 2, A.H // 2])).all(1)
         new = ok.copy(); new[ok] = M[ij[ok][:, 1], ij[ok][:, 0]] == 0
+        if n and part[n][1] > .4 * part[n][0]:
+            new = ok.copy()
         i = 0
         while i < len(q):
             if not new[i]:
@@ -63,7 +71,7 @@ def main(pbf, out):
             while j + 1 < len(q) and new[j + 1]:
                 j += 1
             seg = q[max(0, i - 1):j + 2]; i = j + 1; ln = np.hypot(*np.diff(seg, axis=0).T).sum() if len(seg) > 1 else 0
-            if ln < min(150, .5 * s[-1]) or not ok[max(0, j - 1)]:
+            if ln < min(150, .45 * s[-1]) or not ok[max(0, j - 1)]:
                 continue
             km += ln / 1000; v = np.round((fond.dp(seg, 3.) - [A.E0, A.N1]) * [1, -1] / 5).astype(int)
             row = [n, d, np.r_[v[:1], np.diff(v, axis=0)].ravel().tolist()]
