@@ -1,0 +1,37 @@
+name: Satellite hiver
+
+# Fond satellite d'hiver : fabrique une seule fois, a relancer si l'on change de dates.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['avalanche/satellite.py', '.github/workflows/satellite.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: satellite
+  cancel-in-progress: false
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install --quiet numpy scipy rasterio pillow
+      - run: |
+          python3 -I avalanche/satellite.py out
+          du -sh out/s out/s/*
+      - name: Sauvegarde
+        run: |
+          cd out
+          git init -q -b satellite-donnees
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -q -m "Fond satellite hiver"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" satellite-donnees
