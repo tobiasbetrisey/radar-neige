@@ -532,7 +532,7 @@ def collect_meteosuisse(force_run=None):
         # q10 et q90 (dixiemes de mm), soleil (min), vent et rafales (km/h), direction (dizaines de degres), pictogramme 3 h
         dz = LAPSE * (t - et)
         tq1, tq9, sy = series('treq10h0', kt), series('treq90h0', kt), series('jww003i0', kt)
-        m = {k_: [] for k_ in ('t', 'tl', 'th', 'q1', 'q9', 's', 'w', 'gu', 'dd', 'y')}
+        m = {k_: [] for k_ in ('t', 'tl', 'th', 'q1', 'q9', 's', 'w', 'gu', 'dd', 'y', 'p')}
 
         def tenth(a, i, off=0.0):
             v = val(a, i)
@@ -557,6 +557,8 @@ def collect_meteosuisse(force_run=None):
                         yv = int(sy[j])
                         break
             m['y'].append(yv)
+            v = next((x for x in (val(pr, j) for j in range(i, min(i + 3, NH))) if x is not None), None) if ok else None
+            m['p'].append(None if v is None else int(jsround(v)))  # probabilite de precipitations sur 3 h, %
         return [agg(idxs, True) for _, idxs in PER], [agg(idxs, False) for idxs in FR3], [hour1(i) for i in FR1], [g, gf, m]
 
     def daily_rows(b, t, kb, kt, has_top, eb, et):

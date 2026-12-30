@@ -26,7 +26,7 @@ import sys
 import tempfile
 import urllib.request
 
-DATA = ['slf.json', 'meteosuisse.json', 'radar.json', 'meteo.json']
+DATA = ['slf.json', 'meteosuisse.json', 'radar.json', 'meteo.json', 'climat.json']
 STATIC = ['index.html', 'regions.json', 'manifest.webmanifest', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'widget.js']
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -135,6 +135,8 @@ def build(out, old, dst):
     os.makedirs(os.path.join(dst, 'lieux'))
     state = {}
     for name in DATA:
+        if name == 'climat.json' and os.path.exists(os.path.join(out, name)):  # ecart aux normales (climat.py), facultatif
+            pub = list(pub) + [name]
         src = os.path.join(out if name in pub else old, name)
         if os.path.exists(src):
             shutil.copy(src, os.path.join(dst, name))

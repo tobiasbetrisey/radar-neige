@@ -29,6 +29,7 @@ Chaque fiche de station reçoit les avis des visiteurs : note de 1 à 5, neige s
 
 - Prévisions locales : MétéoSuisse, données ouvertes (licence CC BY 4.0). Source : MétéoSuisse.
 - Bulletin d'avalanches, mesures des stations et profils de neige : SLF (WSL Institut pour l'étude de la neige et des avalanches), via White Risk. Les fiches de profil restent sur le site du SLF ; la page y renvoie.
+- Écart aux normales (`climat.py`) : mesures mensuelles des stations automatiques de MétéoSuisse (données ouvertes) ; la moyenne 1991–2020 est calculée à partir de ces mesures.
 - Thermiques : modèles ICON-CH1-EPS et ICON-CH2-EPS de MétéoSuisse (données ouvertes, CC BY 4.0) et modèle de terrain DHM25/200 de swisstopo.
 - Bulletins d'enneigement des exploitants : search.ch (installations et pistes ouvertes, neige annoncée ; lien vers le bulletin depuis chaque fiche).
 

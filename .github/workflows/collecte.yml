@@ -40,6 +40,9 @@ jobs:
           opt=""
           if [ -f prev/slf.json ]; then opt="--prev prev/slf.json"; fi
           if python3 -I radar.py collect out --only meteosuisse,slf,meteo $opt; then echo "ok=1" >> "$GITHUB_OUTPUT"; else echo "ok=0" >> "$GITHUB_OUTPUT"; fi
+      - name: Ecart aux normales (mesures mensuelles MeteoSuisse)
+        continue-on-error: true
+        run: python3 -I climat.py out/climat.json prev/climat.json
       - name: Avis des skieurs (garde la base Supabase active)
         continue-on-error: true
         run: |
