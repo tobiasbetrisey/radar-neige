@@ -1,6 +1,7 @@
 import asyncio
 from playwright.async_api import async_playwright
 from PIL import Image
+# deuxieme passage : couleurs
 async def main():
   async with async_playwright() as p:
     b=await p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
