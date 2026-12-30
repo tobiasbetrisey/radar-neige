@@ -53,3 +53,6 @@ regles a cette maille. Ajouts par rapport au prototype : aucun itineraire au deg
 avertissement a accepter avant le premier trace, controle des zones de protection de la faune (service OFEV).
 `avalanche/fond.py` et `relief.yml` preparent une seule fois le relief 10 m, les parcours connus et la liste des carres a
 2 m (branche `relief-donnees`, 290 Mo).
+
+Fond « satellite hiver » : `avalanche/satellite.py` et `satellite.yml` assemblent une seule fois les images Sentinel-2 des 4 et
+6 mars 2025 (swissEO S2-SR, swisstopo) sur la branche `satellite-donnees`. De pres, le relief a 2 m ajoute le detail.

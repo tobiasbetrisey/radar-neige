@@ -95,6 +95,9 @@ h1{font-size:21px;font-weight:600}
 .tabs a:focus-visible{outline-offset:-3px;border-radius:12px}
 main.wrap{padding-block:16px calc(78px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:16px;overflow-x:clip}
 .view{display:flex;flex-direction:column;gap:14px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+/* carte de ski de rando : tout l'ecran, sauf la barre d'onglets */
+.carte{overflow:hidden}.carte header.top,.carte body::before{display:none}#v-rando{position:fixed;inset:0 0 var(--tabh,60px);z-index:5}#v-rando .avhost{position:absolute;inset:0}
 .view[hidden],.filters[hidden],.note[hidden]{display:none}
 .note{background:var(--panel);border-radius:var(--r-md);padding:11px 14px;font-size:15px}
 .note.warn{box-shadow:inset 0 0 0 1.5px var(--warn);color:var(--warn);font-weight:600}
@@ -249,6 +252,11 @@ details ul,.card ul{margin:0;padding-left:18px;display:flex;flex-direction:colum
 .fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px;align-items:start}
 .fcard{position:relative;background:var(--panel);border-radius:var(--r-md);padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
 .fcard h3 a::after{content:"";position:absolute;inset:0;border-radius:var(--r-md)}
+/* favoris : une carte compacte par lieu */
+.fmini{padding:14px 0 0;gap:9px;overflow:hidden}.fmini h3{margin:0;padding:0 64px 0 16px;font:600 20px/1.25 var(--display)}.fmini h3 a{color:var(--ink);text-decoration:none}.fmini .fdg{position:absolute;top:0;right:0;min-width:46px;height:38px;border-radius:0 var(--r-md) 0 16px;display:grid;place-items:center;font:700 17px var(--body);padding:0 6px;box-sizing:border-box;background:var(--d0);color:var(--on-d)}.fdg.l1{background:var(--d1)}.fdg.l2{background:var(--d2)}.fdg.l3{background:var(--d3)}.fdg.l4{background:var(--d4);color:var(--on-d-hi)}.fdg.l5{background:var(--d5);color:var(--on-d-hi)}
+.fvj{display:grid}.fvj>div{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;font-variant-numeric:tabular-nums}.fvj b{font:500 15px var(--body);color:var(--muted)}.fvj .ico{width:29px;height:29px}.fvj span{font:600 15px/1.2 var(--body);white-space:nowrap}.fvj .mn{font-weight:500;color:var(--muted);margin-top:-2px}.fvj em{font:600 13px/1.2 var(--body);color:var(--snow);min-height:16px}
+.fvg{position:relative;height:74px}.fvg svg{width:100%;height:100%;display:block}.fvg line{stroke:var(--line);stroke-width:1;vector-effect:non-scaling-stroke}.fvg .gz{stroke:var(--line2)}.fvg .bd{fill:var(--hot);opacity:.2}.fvg .tp{fill:none;stroke:var(--hot);stroke-width:2.4;vector-effect:non-scaling-stroke;stroke-linejoin:round}.fvg small{position:absolute;left:5px;font:500 11px/1 var(--body);color:var(--muted);transform:translateY(-110%)}.fvg small[style="top:0"]{transform:translateY(2px)}
+.fvs{display:grid;grid-template-columns:1fr 1fr;padding:0 16px 13px;gap:12px}.fvs small{display:block;font:500 13px var(--body);color:var(--muted)}.fvs b{font:600 21px/1.25 var(--body);font-variant-numeric:tabular-nums}.fvs span{font-size:13.5px;color:var(--muted);margin-left:7px;white-space:nowrap}.fmini .fline{padding:0 16px 14px;margin:-3px 0 0;font-size:15px}
 .fcard .fstar,.fcard .fopen{position:relative;z-index:1}
 .fcard .risk{grid-template-columns:auto minmax(0,1fr)}
 .fcard .nums dd{font-size:25px}
@@ -589,7 +597,7 @@ a.trow:active,.res a:active,.fopen:active{background:var(--raise)}
   <section class="view" id="v-radar" hidden></section>
   <section class="view" id="v-station" hidden></section>
   <section class="view" id="v-recherche" hidden></section>
-  <section class="view" id="v-rando" hidden><h2>Ski de rando</h2><div id="avhost" class="avhost"></div></section>
+  <section class="view" id="v-rando" hidden><h2 class="vh">Ski de rando</h2><div id="avhost" class="avhost"></div></section>
   <section class="view" id="v-avalanches" hidden></section>
   <section class="view" id="v-vol" hidden></section>
   <section class="view" id="v-infos" hidden></section>
@@ -1232,7 +1240,7 @@ function secNearby(o){
 /* ---------- favoris : tableau de bord ---------- */
 var favTok=0;
 function getPlace(key){return loadIndex().then(function(L){var i=L.pos[key];if(i==null)return null;
-  return loadChunk(Math.floor(i/L.size)).then(function(c){var off=i-c.i0;if(!c.k||c.k[off]!==key||!c.pts[off])return null;return mkPlace(L,i,c.pts[off],c)})}).catch(function(){return null})}
+  return loadChunk(Math.floor(i/L.size)).then(function(c){var off=i-c.i0;if(!c.k||c.k[off]!==key||!c.pts[off])return null;var o=mkPlace(L,i,c.pts[off],c);o.mtgc=Math.floor(i/L.size);o.mtgi=off;return o})}).catch(function(){return null})}
 /* 7 jours, jour par jour : jour (6-18 h) et nuit (18-6 h) avec temps, temperature et neige prevue a l'altitude de la fiche */
 function week(o){
   var per=msPer(o),days=[],map={};
@@ -1288,33 +1296,43 @@ function fogLine(o,w){
   w.days.forEach(function(d){if(!d.fog||out)return;var k=d.dt.toLocaleDateString('en-CA',{timeZone:'Europe/Zurich'}),lab=k===dayKey(0)?(hr<14?'Aujourd’hui':''):k===dayKey(1)?'Demain':'';
     if(lab)out='<p class="fline fog">'+(d.fog.k==='above'?ICON.mer:ICON.fog)+'<span>'+lab+' : '+fogTxt(d.fog,o)+'.</span></p>'});
   return out}
-function favCard(o,GM){
-  var href=o.place?'#'+o.id:'#s-'+o.id,p0=o.R&&o.R.p&&o.R.p[0],pr=probs(o),w=o.wk;
-  var h='<article class="fcard"><div class="fhead"><div><h3><a href="'+href+'">'+esc(o.name)+'</a></h3><p class="meta">'+(o.place?esc(o.kind)+' · '+o.top+' m':esc(o.canton)+' · '+o.base+'–'+o.top+' m'+(o.mp?' · Magic Pass':''))+'</p></div>'
-    +'<div class="dg">'+pill(o.lvl,o.sub)+tomTxt(o)+'</div><button type="button" class="fstar" data-unfav="'+esc(favKey(o))+'" aria-label="Retirer '+esc(o.name)+' des favoris" title="Retirer des favoris">★</button></div>';
-  w.days.forEach(function(d){d.fog=fogAt(o,d.dt)});
-  h+=fogLine(o,w)+sunLine(o);
-  h+='<div class="risk">'+rose(p0?p0.a:[],o.lvl)+'<div><b>'+(o.lvl?'Danger '+o.lvl+o.sub+' ('+DN[o.lvl]+') · ':'')+esc(o.lab)+'</b><span>'+(pr?esc(cap(pr)):o.R?'':'Hors des régions du bulletin SLF')+'</span></div></div>'+avisLine(o);
-  h+='<dl class="nums"><div><dt>Tombée 72 h</dt><dd>'+(o.ref?n(o.hn3)+'<small>cm</small>':'–')+'</dd><span>'+(o.ref&&o.ref.hn1!=null?n(o.ref.hn1)+' cm en 24 h':o.ref?'mesuré':'pas de mesure proche')+'</span></div>'
-    +'<div><dt>Prévue 7 j</dt><dd>'+(w.days.length?(w.tot>=0.5?'+':'')+Math.round(w.tot)+'<small>cm</small>':'–')+'</dd><span>à '+o.top+' m</span></div>'
-    +'<div><dt>Au sol</dt><dd>'+(o.hsRef?n(o.hsRef.hs)+'<small>cm</small>':'–')+'</dd><span>'+(o.hsRef?'à '+o.hsRef.e+' m':'')+'</span></div></dl>';
-  h+=weekHTML(w,GM);
-  return h+'<a class="fopen" href="'+href+'"><span>Fiche détaillée</span><span aria-hidden="true">›</span></a></article>'}
+/* carte d'un favori : 6 jours (temps, minimum et maximum, neige), courbe de temperature et precipitations heure par heure,
+   puis la neige attendue sur 3 jours et la hauteur au sol. Tout le reste est dans la fiche. */
+function favCard(o){
+  var href=o.place?'#'+o.id:'#s-'+o.id,D=o.wk.days.slice(0,6),m=o.mt,g=o.ms&&o.ms.g||[],gf=o.ms&&o.ms.gf||[],d0=o.ctx&&o.ctx.g0?Date.parse(o.ctx.g0+'T00:00:00Z'):NaN,N=D.length;
+  D.forEach(function(d){d.fog=fogAt(o,d.dt);d.q=Math.round((Date.parse(d.dt.toISOString().slice(0,10)+'T00:00:00Z')-d0)/864e5)*24;d.a=null;d.b=null;
+    if(m)for(var h=0;h<24;h++){var v=m.t[d.q+h];if(v!=null){v/=10;d.a=d.a==null?v:Math.min(d.a,v);d.b=d.b==null?v:Math.max(d.b,v)}}
+    if(d.a==null){var t=[];[d.J,d.N].forEach(function(p){if(p){if(p.tn!=null)t.push(p.tn);if(p.tx!=null)t.push(p.tx)}});if(t.length){d.a=Math.min.apply(0,t);d.b=Math.max.apply(0,t)}}});
+  var h='<article class="fcard fmini"><h3><a href="'+href+'">'+esc(o.name)+'</a></h3>'+(o.lvl?'<span class="fdg l'+o.lvl+'" title="Danger d’avalanche '+o.lvl+esc(o.sub)+' ('+DN[o.lvl]+')"><span class="vh">Danger d’avalanche </span>'+o.lvl+esc(o.sub)+'</span>':'');
+  h+='<div class="fvj" style="grid-template-columns:repeat('+N+',minmax(0,1fr))">'+D.map(function(d){var p=d.J||d.N,sn=Math.round(d.st);
+    return '<div><b>'+wd(d.dt).slice(0,2)+'</b>'+(p?d.fog&&d.J?(d.fog.k==='above'?ICON.mer:ICON.fog):ICON[d.st>=1&&d.J&&d.J.k==='dry'&&d.st>=3?'snow':pico(p)]:'')+'<span>'+(d.a==null?'–':sg(d.b)+'°')+'</span><span class="mn">'+(d.a==null?'':sg(d.a)+'°')+'</span><em>'+(sn>=1?sn+' cm':'')+'</em></div>'}).join('')+'</div>'+favGraph(o,D,m,g,gf);
+  var s3=0,l3=0,h3=0;D.slice(0,3).forEach(function(d){s3+=d.st;l3+=d.lo;h3+=d.hi});
+  h+='<div class="fvs"><div><small>Neige sur 3 jours</small><b>'+(s3>=.5?'+'+Math.round(s3):'0')+' cm</b>'+(h3>=l3+2?'<span>'+Math.round(l3)+' à '+Math.round(h3)+'</span>':'')+'</div><div><small>Au sol'+(o.hsRef?' à '+o.hsRef.e+' m':'')+'</small><b>'+(o.hsRef?n(o.hsRef.hs)+' cm':'–')+'</b></div></div>';
+  return h+fogLine(o,o.wk)+'</article>'}
+function favGraph(o,D,m,g,gf){if(!m||!D.length)return '';var W=D.length*24,H=64,j,v,lo=99,hi=-99,pm=3,at=function(j){return D[Math.floor(j/24)].q+j%24};
+  for(j=0;j<W;j++){[m.t,m.tl,m.th].forEach(function(a){v=a[at(j)];if(v!=null){lo=Math.min(lo,v/10);hi=Math.max(hi,v/10)}});pm=Math.max(pm,(g[at(j)]||0)/10)}
+  if(lo>hi)return '';lo=Math.floor(lo/5)*5;hi=Math.max(lo+10,Math.ceil(hi/5)*5);
+  var y=function(t){return (H-(t-lo)/(hi-lo)*H).toFixed(1)},s='',a='',b='',ln='',up=false;
+  for(v=Math.ceil(lo/10)*10;v<=hi;v+=10)s+='<line class="'+(v?'gl':'gz')+'" x1="0" x2="'+W+'" y1="'+y(v)+'" y2="'+y(v)+'"/>';
+  for(j=24;j<W;j+=24)s+='<line class="gd" x1="'+j+'" x2="'+j+'" y1="0" y2="'+H+'"/>';
+  for(j=0;j<W;j++){var i=at(j),rr=(g[i]||0)/10,c=pcol(rr,rr*(gf[i]||0)/10,1);if(c&&rr>0)s+='<rect x="'+(j+.06)+'" width=".88" y="'+(H-Math.max(1.5,rr/pm*H*.72)).toFixed(1)+'" height="'+Math.max(1.5,rr/pm*H*.72).toFixed(1)+'" style="fill:'+c+'"/>';
+    if(m.tl[i]!=null&&m.th[i]!=null){a+=(a?'L':'M')+(j+.5)+' '+y(m.th[i]/10);b='L'+(j+.5)+' '+y(m.tl[i]/10)+b}
+    if(m.t[i]==null){up=false;continue}ln+=(up?'L':'M')+(j+.5)+' '+y(m.t[i]/10);up=true}
+  return '<div class="fvg"><svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" role="img" aria-label="Température de '+lo+' à '+hi+' degrés et précipitations, heure par heure">'+s+(a?'<path class="bd" d="'+a+b+'Z"/>':'')+'<path class="tp" d="'+ln+'"/></svg>'+(lo<0&&hi>0&&y(0)>14?'<small style="top:'+(+y(0)/H*100)+'%">0°</small>':'')+(hi>0&&y(0)<H*.25?'':'<small style="top:0">')+(hi>0&&y(0)<H*.25?'':sg(hi)+'°</small>')+'</div>'}
 function renderFav(){
   var v=$('#v-favoris'),tok=++favTok;if(!S)return;
   var st=[],pk=[];
   FAVS.forEach(function(x){if(x.k.indexOf('s-')===0){var o=bySlug(x.k.slice(2));if(o)st.push(o)}else pk.push(x.k.slice(2))});
   if(!st.length&&!pk.length){v.innerHTML='<div><h2>Mes favoris</h2></div><div class="card"><h3>Aucun favori pour l’instant</h3><p>Sur la fiche d’une station ou d’un lieu, touche « Ajouter aux favoris ».</p><p><a href="#freeride">Voir les stations</a> · <a href="#recherche">Chercher un lieu</a></p></div>';return}
-  v.innerHTML='<div id="fsum"></div><div class="fgrid" id="fgrid"></div><section class="blk"><h3>Prévisions autour de mes favoris</h3><div class="rdr" id="rdr-fav"></div></section>';
+  v.innerHTML='<h2 class="vh">Mes favoris</h2><div class="fgrid" id="fgrid"></div><section class="blk"><h3>Prévisions autour de mes favoris</h3><div class="rdr" id="rdr-fav"></div></section>';
   var paint=function(list,wait){if(tok!==favTok)return;
-    var GM=8;list.forEach(function(o){o.wk=week(o);o.wk.days.forEach(function(d){GM=Math.max(GM,d.st,d.rr)})});
-    list.sort(function(a,b){return (b.hn3+b.wk.tot)-(a.hn3+a.wk.tot)||a.name.localeCompare(b.name)});
-    $('#fsum').innerHTML='<p class="eyebrow">Mes favoris · '+pl(list.length+wait,'favori')+'</p>'+verdict(list);
-    $('#fgrid').innerHTML=list.map(function(o){return favCard(o,GM)}).join('')+(wait?'<p class="sub">Chargement '+(wait>1?'des lieux':'du lieu')+'…</p>':'');
+    list.forEach(function(o){o.wk=week(o);if(o.ms&&o.ms.m)o.mt=o.ms.m});
+    list.sort(function(a,b){return b.wk.tot-a.wk.tot||a.name.localeCompare(b.name)});
+    $('#fgrid').innerHTML=list.map(function(o){return favCard(o)}).join('')+(wait?'<p class="sub">Chargement '+(wait>1?'des lieux':'du lieu')+'…</p>':'');
 };
   paint(st.slice(),pk.length);
   if(cur==='favoris')mountRadar($('#rdr-fav'),{alt:2000,fav:true});
-  if(pk.length)Promise.all(pk.map(getPlace)).then(function(pls){if(tok!==favTok)return;var ok=pls.filter(Boolean);paint(st.concat(ok),0);
+  if(pk.length)Promise.all(pk.map(function(k){return getPlace(k).then(function(o){return o?mtgData(o).then(function(m){o.mt=m;return o},function(){return o}):o})})).then(function(pls){if(tok!==favTok)return;var ok=pls.filter(Boolean);paint(st.concat(ok),0);
     if(ok.length<pk.length)$('#fgrid').insertAdjacentHTML('beforeend','<p class="sub">'+(pk.length-ok.length>1?(pk.length-ok.length)+' lieux favoris sont introuvables':'Un lieu favori est introuvable')+' dans les prévisions actuelles.</p>');
     RDRAW.forEach(function(x){x.f()})})}
 var fromView='freeride';
@@ -2124,7 +2142,7 @@ function show(v){
   if(v!==cur&&cur){var nv=$('#v-'+v);nv.classList.remove('vin');void nv.offsetWidth;nv.classList.add('vin')}
   navInd();
   $('#filters').hidden=v==='infos'||v==='station'||v==='recherche'||v==='favoris'||v==='vol'||v==='rando';cur=v;
-  if(v==='rando'&&S)mountAv();
+  ROOT.classList.toggle('carte',v==='rando');if(v==='rando'){setHdr();if(S)mountAv()}
   if(v==='vol'&&!paraOn){paraOn=true;mountPara($('#v-vol'))}
   if(v==='favoris'&&S){var fm=$('#rdr-fav');if(fm&&!fm.getAttribute('data-m'))mountRadar(fm,{alt:2000,fav:true})}
   if(v==='radar'&&S&&!radarOn){radarOn=true;mountRadar($('#rdr-ch'),{alt:2000})}}
@@ -2166,7 +2184,7 @@ function setTheme(t){
 try{new MutationObserver(function(){if(themePref&&ROOT.getAttribute('data-theme')!==themePref){ROOT.setAttribute('data-theme',themePref);return}themeUI()}).observe(ROOT,{attributes:true,attributeFilter:['data-theme']})}catch(e){}
 try{MQ.addEventListener('change',themeUI)}catch(e){}
 themeUI();
-function setHdr(){try{ROOT.style.setProperty('--hdr',$('header.top').offsetHeight+'px')}catch(e){}navInd()}
+function setHdr(){try{ROOT.style.setProperty('--hdr',$('header.top').offsetHeight+'px');ROOT.style.setProperty('--tabh',$('.tabs').offsetHeight+'px')}catch(e){}navInd()}
 /* pastille de l'onglet actif : glisse d'un onglet a l'autre (transform seulement) ; cachee hors des onglets */
 function navInd(){var i=$('.tabs .ind'),a=$('.tabs a[aria-current="page"]');if(!i)return;
   if(!a||a.hidden){i.style.opacity='0';return}

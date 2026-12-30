@@ -117,6 +117,10 @@ def avalanches(dst):
         if r.returncode != 0:
             return 'sans itineraire'
         shutil.move(os.path.join(tmp, 'fond', 'fond'), os.path.join(dst, 'av', 'fond'))
+        # fond satellite d'hiver, facultatif (satellite.yml)
+        r = subprocess.run(['git', 'clone', '-q', '--depth', '1', '--branch', 'satellite-donnees', url, os.path.join(tmp, 'sat')], capture_output=True, text=True)
+        if r.returncode == 0:
+            shutil.move(os.path.join(tmp, 'sat', 's'), os.path.join(dst, 'av', 'fond', 's'))
         return 'sauvegarde'
     except Exception as e:
         print('carte avalanches illisible (%s)' % e)
