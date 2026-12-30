@@ -388,6 +388,10 @@ def window(z, lc, x0, y0, jobs):
     return out
 
 
+def enc(v):
+    return np.clip(np.round((np.log2(np.maximum(v, 2 ** -6)) + 6) * 8), 0, 80).astype('u1')
+
+
 def tile(k):
     j, i = k; y, x = j * N, i * N; reg = S_['reg'][y // 10:y // 10 + 64, x // 10:x // 10 + 64]
     if not reg.any():
@@ -399,7 +403,8 @@ def tile(k):
     no = np.repeat(np.repeat(reg == 0, 10, 0), 10, 1); res = {}
     for (s, d), v in o.items():
         v = v[y - ya:y - ya + N, x - xa:x - xa + N]
-        res[s, d] = np.clip(np.round((np.log2(np.maximum(v.reshape(160, 4, 160, 4).mean((1, 3)), 2 ** -6)) + 6) * 8), 0, 80).astype('u1')
+        res[s, d] = enc(v.reshape(160, 4, 160, 4).mean((1, 3)))
+        res[s, d] = res[s, d], enc(v.reshape(128, 5, 128, 5).mean((1, 3))).reshape(64, 2, 64, 2).max((1, 3))   # 40 m ; 100 m pour l'itineraire
         if s == 'c':
             c = np.digitize(v, TH); c[no] = 6
             webp(PAL[c], '%s/av/2/%d/%d_%d.webp' % (S_['out'], d, i, j))
@@ -409,14 +414,15 @@ def tile(k):
 def run(rel, out):
     t = time.time()
     M = meteo(rel); init(rel, out); reg, nodes = S_['reg'], M['nodes']
-    code = {k: np.zeros((H // 4, W // 4), 'u1') for k in JOBS}; state = [['.'] * TX for _ in range(TY)]
+    code = {k: np.zeros((H // 4, W // 4), 'u1') for k in JOBS}; c100 = {k: np.zeros((H // 10, W // 10), 'u1') for k in JOBS}; state = [['.'] * TX for _ in range(TY)]
     ks = [(j, i) for j in range(TY) for i in range(TX)]
     with Pool(4, init, (rel, out)) as p:
         for (j, i), st, r in p.imap_unordered(tile, ks, chunksize=4):
             state[j][i] = st
             if r:
                 for q, v in r.items():
-                    code[q][j * 160:j * 160 + 160, i * 160:i * 160 + 160] = v
+                    code[q][j * 160:j * 160 + 160, i * 160:i * 160 + 160] = v[0]
+                    c100[q][j * 64:j * 64 + 64, i * 64:i * 64 + 64] = v[1]
     n = sum(s == '1' for r in state for s in r)
     print('%d tuiles calculees en %.0f s' % (n, time.time() - t))
     if n < 300:
@@ -438,6 +444,18 @@ def run(rel, out):
     xx, yy = np.meshgrid((np.arange(W // 20) + .5) * 20, (np.arange(H // 20) + .5) * 20); bl = blend(xx, yy); hs = S_['hs'][:-1, :-1]
     sn = np.vstack([np.clip(np.round(np.maximum(0, hs * .99 ** (d + M['hd']) + field(nodes, bl, z20, 'c', 'h', d)) / 2), 0, 255) for d in range(4)]).astype('u1')
     webp(np.dstack([sn] * 3), out + '/av/neige.webp'); webp(np.dstack([reg] * 3), out + '/av/regions.webp')
+    # itineraire : indice a 100 m par carres de 25,6 km, et donnees du modele, que le telephone refait tourner a 10 m
+    for (s, d), v in c100.items():
+        v = np.pad(v, ((0, -(H // 10) % 256), (0, -(W // 10) % 256)))
+        for j in range(v.shape[0] // 256):
+            for i in range(v.shape[1] // 256):
+                q = v[j * 256:j * 256 + 256, i * 256:i * 256 + 256]
+                if q.any():
+                    webp(np.dstack([q] * 3), '%s/av/k/%d%s/%d_%d.webp' % (out, d, s, i, j))
+    webp(np.dstack([(S_['hs'] / 2).astype('u1')] * 3), out + '/av/hs.webp')
+    for s in SC:
+        json.dump(dict(hd=M['hd'], reg=[{k: r[k] for k in ('d0', 'd1', 'p', 'off', 'dg')} for r in M['reg']],
+                       nodes=[{s: {k: n[s][k] for k in 'hqwt'}, 'o': n['o']} for n in nodes]), open('%s/av/m_%s.json' % (out, s), 'w'), separators=(',', ':'))
     now = datetime.now(timezone.utc).isoformat(timespec='seconds')
     json.dump(dict(gen=now, day=M['day'], bs=M['bs'], be=M['be'], hv=M['hv'], run=M['run'], e0=E0, n1=N1, tx=TX, ty=TY,
                    reg=[{k: r[k] for k in ('id', 'n', 'd0', 'd1', 'dg', 'pb')} for r in M['reg']], t2=''.join(''.join(r) for r in state), t1=sorted(T1), part=share),

@@ -28,7 +28,7 @@ import tempfile
 import urllib.request
 
 DATA = ['slf.json', 'meteosuisse.json', 'radar.json', 'meteo.json', 'climat.json']
-STATIC = ['index.html', 'regions.json', 'manifest.webmanifest', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'widget.js', 'avalanche/carte.js', 'avalanche/three.min.js', 'avalanche/geotiff.js']
+STATIC = ['index.html', 'regions.json', 'manifest.webmanifest', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'widget.js', 'avalanche/carte.js', 'avalanche/itineraire.js', 'avalanche/three.min.js', 'avalanche/geotiff.js']
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
@@ -112,6 +112,11 @@ def avalanches(dst):
             return 'absent'
         json.load(open(os.path.join(src, 'index.json'), encoding='utf-8'))
         shutil.copytree(src, os.path.join(dst, 'av'))
+        # fond fixe de l'itineraire (relief 10 m, parcours connus), depose une fois par relief.yml
+        r = subprocess.run(['git', 'clone', '-q', '--depth', '1', '--branch', 'relief-donnees', url, os.path.join(tmp, 'fond')], capture_output=True, text=True)
+        if r.returncode != 0:
+            return 'sans itineraire'
+        shutil.move(os.path.join(tmp, 'fond', 'fond'), os.path.join(dst, 'av', 'fond'))
         return 'sauvegarde'
     except Exception as e:
         print('carte avalanches illisible (%s)' % e)
@@ -185,7 +190,7 @@ def build(out, old, dst):
         shutil.copy(os.path.join(HERE, name), os.path.join(dst, os.path.basename(name)))
     # version de la page : la page compare la sienne a version.json et se recharge si une plus recente est en ligne
     page = open(os.path.join(HERE, 'index.html'), encoding='utf-8').read()
-    ver = hashlib.sha256((page + open(os.path.join(HERE, 'avalanche', 'carte.js'), encoding='utf-8').read()).encode('utf-8')).hexdigest()[:12]
+    ver = hashlib.sha256((page + ''.join(open(os.path.join(HERE, 'avalanche', n), encoding='utf-8').read() for n in ('carte.js', 'itineraire.js'))).encode('utf-8')).hexdigest()[:12]
     open(os.path.join(dst, 'index.html'), 'w', encoding='utf-8').write(page.replace("'__APPV__'", "'%s'" % ver))
     json.dump({'v': ver}, open(os.path.join(dst, 'version.json'), 'w'))
     state['thermiques'] = para(out, dst)

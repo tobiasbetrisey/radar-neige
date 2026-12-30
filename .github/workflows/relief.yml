@@ -1,0 +1,45 @@
+name: Relief itineraire
+
+# Fond fixe de l'itineraire (relief 10 m, parcours connus) : a relancer seulement si les donnees swisstopo changent.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['avalanche/fond.py', '.github/workflows/relief.yml']
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: relief
+  cancel-in-progress: false
+
+jobs:
+  fond:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install --quiet numpy scipy rasterio shapely pyproj pillow
+      - id: rel
+        uses: actions/cache@v4
+        with:
+          path: rel
+          key: relief-avalanche-v1
+      - if: steps.rel.outputs.cache-hit != 'true'
+        run: python3 -I avalanche/avalanche.py relief rel
+      - run: |
+          python3 -I avalanche/fond.py rel out
+          du -sh out/fond out/fond/*
+      - name: Sauvegarde
+        run: |
+          mkdir sauvegarde && mv out/fond sauvegarde/fond && cd sauvegarde
+          git init -q -b relief-donnees
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -q -m "Fond fixe de l'itineraire"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" relief-donnees
