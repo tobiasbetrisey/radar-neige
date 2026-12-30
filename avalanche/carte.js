@@ -48,7 +48,7 @@ function wmts(x,n,name,alpha,op){var r=n.s/TS,z=RES[0];RES.forEach(function(q){i
   for(var b=b0;b<=b1;b++)for(var a=a0;a<=a1;a++)(function(a,b){L.push(img('https://wmts.geo.admin.ch/1.0.0/'+W[0]+'/default/'+W[2]+'/2056/'+z[0]+'/'+a+'/'+b+'.'+W[1]).then(function(i){return [i,(2420000+a*w-x0)/n.s*TS,(y0-1350000+b*w)/n.s*TS,w/n.s*TS]},function(){return null}))})(a,b);
   return Promise.all(L).then(function(L){return function(){x.save();x.globalAlpha=alpha;x.globalCompositeOperation=op;L.forEach(function(q){if(q)x.drawImage(q[0],q[1],q[2],q[3]+.4,q[3]+.4)});x.restore()}})}
 function risk(x,n){
-  var d=st.d,s=d?st.s:'c',f=function(u,sx,sy,sw){return img(D+u+'?'+I.v).then(function(i){return function(){x.save();x.globalAlpha=st.b==='photo'?.62:.85;x.globalCompositeOperation=st.b==='photo'?'source-over':'multiply';x.imageSmoothingEnabled=sw>TS;x.drawImage(i,sx,sy,sw,sw,0,0,TS,TS);x.restore()}})};
+  var d=st.d,s=d?st.s:'c',f=function(u,sx,sy,sw){return img(D+u+'?'+I.v).then(function(i){return function(){x.save();x.globalAlpha=.62;x.imageSmoothingEnabled=sw>TS;x.drawImage(i,sx,sy,sw,sw,0,0,TS,TS);x.restore()}})};
   var grey=function(){return function(){x.save();x.fillStyle='rgba(110,122,134,.4)';x.fillRect(0,0,TS,TS);x.restore()}};
   if(n.l===0)return f('0/'+d+s+'.webp',n.x/160,n.y/160,n.s/160).then(function(g){return function(){g();var a=(GW-n.x)/n.s*TS,b=(GH-n.y)/n.s*TS;x.save();x.fillStyle='rgba(110,122,134,.4)';if(b<TS)x.fillRect(0,b,TS,TS-b);if(a<TS)x.fillRect(a,0,TS-a,Math.min(b,TS));x.restore()}}).catch(grey);
   var one=function(){var a=Math.floor(n.x/25600),b=Math.floor(n.y/25600);if(I.s1.indexOf(a+'_'+b)<0)return Promise.resolve(grey());return f('1/'+d+s+'/'+a+'_'+b+'.webp',(n.x-a*25600)/40,(n.y-b*25600)/40,n.s/40).catch(grey)};
@@ -56,7 +56,7 @@ function risk(x,n){
   var i=Math.floor(n.x/6400),j=Math.floor(n.y/6400),c=I.t2.charAt(j*I.tx+i);if(c!=='1')return c==='0'?one():Promise.resolve(grey());
   return f('2/'+d+'/'+i+'_'+j+'.webp',(n.x-i*6400)/10,(n.y-j*6400)/10,n.s/10).catch(one)}
 function skin(n){var k=key(),c=document.createElement('canvas');c.width=c.height=TS;var x=c.getContext('2d');n.wk=k;x.fillStyle='#e9eef1';x.fillRect(0,0,TS,TS);
-  return Promise.all([wmts(x,n,st.b,1,'source-over'),st.m==='r'?risk(x,n):wmts(x,n,'pente',.8,'multiply')]).then(function(F){
+  return Promise.all([wmts(x,n,st.b,1,'source-over'),st.m==='r'?risk(x,n):wmts(x,n,'pente',.6,'source-over')]).then(function(F){
     if(k!==key()){n.wk='';return}F.forEach(function(f){f()});var t=new T.CanvasTexture(c);t.anisotropy=opt.small?4:8;t.onUpdate=function(){t.onUpdate=null;c.width=c.height=1};
     if(n.m.material.map)n.m.material.map.dispose();n.m.material.map=t;n.m.material.needsUpdate=true;n.tk=k;n.wk='';n.ok=true})}
 function pump(){while(busy<4&&wait.length){wait.sort(function(a,b){return b.pr-a.pr});var n=wait.pop();n.q=false;if(n.t<seq-30&&n.l){continue}
