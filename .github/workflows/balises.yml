@@ -1,0 +1,44 @@
+name: Parcours balises
+
+# Parcours de ski de randonnee des stations, d'apres OpenStreetMap : une fois par semaine en saison.
+on:
+  schedule:
+    - cron: '25 2 * 11,12,1,2,3,4 1'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['avalanche/balises.py', '.github/workflows/balises.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: balises
+  cancel-in-progress: false
+
+jobs:
+  parcours:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          pip install --quiet numpy scipy rasterio shapely pyproj pillow osmium
+          sudo apt-get install -y -qq osmium-tool >/dev/null
+      - name: Extrait OpenStreetMap de la Suisse
+        run: |
+          curl -sSfL --retry 4 -o ch.osm.pbf https://download.geofabrik.de/europe/switzerland-latest.osm.pbf
+          osmium tags-filter ch.osm.pbf 'wr/piste:type=skitour,*skitour*' -o ski.osm.pbf
+          ls -la *.pbf
+      - run: python3 -I avalanche/balises.py ski.osm.pbf out && du -sh out/b
+      - name: Sauvegarde
+        run: |
+          cd out
+          git init -q -b balises-donnees
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -q -m "Parcours balises du $(date -u '+%Y-%m-%d')"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" balises-donnees
