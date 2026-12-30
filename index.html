@@ -97,7 +97,9 @@ main.wrap{padding-block:16px calc(78px + env(safe-area-inset-bottom,0px));displa
 .view{display:flex;flex-direction:column;gap:14px}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 /* carte de ski de rando : tout l'ecran, sauf la barre d'onglets */
-.carte{overflow:hidden}.carte header.top,.carte body::before{display:none}#v-rando{position:fixed;inset:0 0 var(--tabh,60px);z-index:5}#v-rando .avhost{position:absolute;inset:0}
+/* iOS, app installee : un document plus court que l'ecran raccourcit la zone d'affichage et fait remonter la barre du bas */
+.carte body{min-height:calc(100vh + 90px)}.carte .tabs{touch-action:none}.tabs{transition:transform .22s ease}.nofoot .tabs{transform:translateY(105%);visibility:hidden}.nofoot #v-rando{bottom:0}
+.carte header.top,.carte body::before{display:none}#v-rando{position:fixed;inset:0 0 var(--tabh,60px);z-index:5}#v-rando .avhost{position:absolute;inset:0}
 .view[hidden],.filters[hidden],.note[hidden]{display:none}
 .note{background:var(--panel);border-radius:var(--r-md);padding:11px 14px;font-size:15px}
 .note.warn{box-shadow:inset 0 0 0 1.5px var(--warn);color:var(--warn);font-weight:600}
@@ -255,7 +257,7 @@ details ul,.card ul{margin:0;padding-left:18px;display:flex;flex-direction:colum
 /* favoris : une carte compacte par lieu */
 .fmini{padding:14px 0 0;gap:9px;overflow:hidden}.fmini h3{margin:0;padding:0 64px 0 16px;font:600 20px/1.25 var(--display)}.fmini h3 a{color:var(--ink);text-decoration:none}.fmini .fdg{position:absolute;top:0;right:0;min-width:46px;height:38px;border-radius:0 var(--r-md) 0 16px;display:grid;place-items:center;font:700 17px var(--body);padding:0 6px;box-sizing:border-box;background:var(--d0);color:var(--on-d)}.fdg.l1{background:var(--d1)}.fdg.l2{background:var(--d2)}.fdg.l3{background:var(--d3)}.fdg.l4{background:var(--d4);color:var(--on-d-hi)}.fdg.l5{background:var(--d5);color:var(--on-d-hi)}
 .fvj{display:grid}.fvj>div{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;font-variant-numeric:tabular-nums}.fvj b{font:500 15px var(--body);color:var(--muted)}.fvj .ico{width:29px;height:29px}.fvj span{font:600 15px/1.2 var(--body);white-space:nowrap}.fvj .mn{font-weight:500;color:var(--muted);margin-top:-2px}.fvj em{font:600 13px/1.2 var(--body);color:var(--snow);min-height:16px}
-.fvg{position:relative;height:74px}.fvg svg{width:100%;height:100%;display:block}.fvg line{stroke:var(--line);stroke-width:1;vector-effect:non-scaling-stroke}.fvg .gz{stroke:var(--line2)}.fvg .bd{fill:var(--hot);opacity:.2}.fvg .tp{fill:none;stroke:var(--hot);stroke-width:2.4;vector-effect:non-scaling-stroke;stroke-linejoin:round}.fvg small{position:absolute;left:5px;font:500 11px/1 var(--body);color:var(--muted);transform:translateY(-110%)}.fvg small[style="top:0"]{transform:translateY(2px)}
+.fvg{position:relative;height:104px}.fvg svg{width:100%;height:100%;display:block}.fvg line{stroke:var(--line);stroke-width:1;vector-effect:non-scaling-stroke}.fvg .gz{stroke:var(--line2)}.fvg .bd{fill:var(--hot);opacity:.2}.fvg .tp{fill:none;stroke:var(--hot);stroke-width:2.4;vector-effect:non-scaling-stroke;stroke-linejoin:round}.fvg small{position:absolute;left:4px;font:600 11px/1 var(--body);color:var(--muted);transform:translateY(calc(-100% - 1px));background:color-mix(in srgb,var(--panel) 78%,transparent);border-radius:4px;padding:1px 3px}.fvg small.hi{transform:translateY(2px)}
 .fvs{display:grid;grid-template-columns:1fr 1fr;padding:0 16px 13px;gap:12px}.fvs small{display:block;font:500 13px var(--body);color:var(--muted)}.fvs b{font:600 21px/1.25 var(--body);font-variant-numeric:tabular-nums}.fvs span{font-size:13.5px;color:var(--muted);margin-left:7px;white-space:nowrap}.fmini .fline{padding:0 16px 14px;margin:-3px 0 0;font-size:15px}
 .fcard .fstar,.fcard .fopen{position:relative;z-index:1}
 .fcard .risk{grid-template-columns:auto minmax(0,1fr)}
@@ -1309,16 +1311,16 @@ function favCard(o){
   var s3=0,l3=0,h3=0;D.slice(0,3).forEach(function(d){s3+=d.st;l3+=d.lo;h3+=d.hi});
   h+='<div class="fvs"><div><small>Neige sur 3 jours</small><b>'+(s3>=.5?'+'+Math.round(s3):'0')+' cm</b>'+(h3>=l3+2?'<span>'+Math.round(l3)+' à '+Math.round(h3)+'</span>':'')+'</div><div><small>Au sol'+(o.hsRef?' à '+o.hsRef.e+' m':'')+'</small><b>'+(o.hsRef?n(o.hsRef.hs)+' cm':'–')+'</b></div></div>';
   return h+fogLine(o,o.wk)+'</article>'}
-function favGraph(o,D,m,g,gf){if(!m||!D.length)return '';var W=D.length*24,H=64,j,v,lo=99,hi=-99,pm=3,at=function(j){return D[Math.floor(j/24)].q+j%24};
+function favGraph(o,D,m,g,gf){if(!m||!D.length)return '';var W=D.length*24,H=96,j,v,lo=99,hi=-99,pm=3,at=function(j){return D[Math.floor(j/24)].q+j%24};
   for(j=0;j<W;j++){[m.t,m.tl,m.th].forEach(function(a){v=a[at(j)];if(v!=null){lo=Math.min(lo,v/10);hi=Math.max(hi,v/10)}});pm=Math.max(pm,(g[at(j)]||0)/10)}
   if(lo>hi)return '';lo=Math.floor(lo/5)*5;hi=Math.max(lo+10,Math.ceil(hi/5)*5);
   var y=function(t){return (H-(t-lo)/(hi-lo)*H).toFixed(1)},s='',a='',b='',ln='',up=false;
-  for(v=Math.ceil(lo/10)*10;v<=hi;v+=10)s+='<line class="'+(v?'gl':'gz')+'" x1="0" x2="'+W+'" y1="'+y(v)+'" y2="'+y(v)+'"/>';
+  var sp=hi-lo>15?10:5,tk='';lo=Math.min(lo,Math.floor(lo/sp)*sp);for(v=Math.ceil(lo/sp)*sp;v<=hi;v+=sp){s+='<line class="'+(v?'gl':'gz')+'" x1="0" x2="'+W+'" y1="'+y(v)+'" y2="'+y(v)+'"/>';var yp=y(v)/H*100;tk+='<small style="top:'+yp.toFixed(1)+'%"'+(yp<9?' class="hi"':'')+'>'+sg(v)+'°</small>'}
   for(j=24;j<W;j+=24)s+='<line class="gd" x1="'+j+'" x2="'+j+'" y1="0" y2="'+H+'"/>';
   for(j=0;j<W;j++){var i=at(j),rr=(g[i]||0)/10,c=pcol(rr,rr*(gf[i]||0)/10,1);if(c&&rr>0)s+='<rect x="'+(j+.06)+'" width=".88" y="'+(H-Math.max(1.5,rr/pm*H*.72)).toFixed(1)+'" height="'+Math.max(1.5,rr/pm*H*.72).toFixed(1)+'" style="fill:'+c+'"/>';
     if(m.tl[i]!=null&&m.th[i]!=null){a+=(a?'L':'M')+(j+.5)+' '+y(m.th[i]/10);b='L'+(j+.5)+' '+y(m.tl[i]/10)+b}
     if(m.t[i]==null){up=false;continue}ln+=(up?'L':'M')+(j+.5)+' '+y(m.t[i]/10);up=true}
-  return '<div class="fvg"><svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" role="img" aria-label="Température de '+lo+' à '+hi+' degrés et précipitations, heure par heure">'+s+(a?'<path class="bd" d="'+a+b+'Z"/>':'')+'<path class="tp" d="'+ln+'"/></svg>'+(lo<0&&hi>0&&y(0)>14?'<small style="top:'+(+y(0)/H*100)+'%">0°</small>':'')+(hi>0&&y(0)<H*.25?'':'<small style="top:0">')+(hi>0&&y(0)<H*.25?'':sg(hi)+'°</small>')+'</div>'}
+  return '<div class="fvg"><svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" role="img" aria-label="Température de '+lo+' à '+hi+' degrés et précipitations, heure par heure">'+s+(a?'<path class="bd" d="'+a+b+'Z"/>':'')+'<path class="tp" d="'+ln+'"/></svg>'+tk+'</div>'}
 function renderFav(){
   var v=$('#v-favoris'),tok=++favTok;if(!S)return;
   var st=[],pk=[];
@@ -2142,7 +2144,7 @@ function show(v){
   if(v!==cur&&cur){var nv=$('#v-'+v);nv.classList.remove('vin');void nv.offsetWidth;nv.classList.add('vin')}
   navInd();
   $('#filters').hidden=v==='infos'||v==='station'||v==='recherche'||v==='favoris'||v==='vol'||v==='rando';cur=v;
-  ROOT.classList.toggle('carte',v==='rando');if(v==='rando'){setHdr();if(S)mountAv()}
+  ROOT.classList.toggle('carte',v==='rando');if(v!=='rando'&&window.AvCarte)AvCarte.foot(false);if(v==='rando'){setHdr();if(S)mountAv()}
   if(v==='vol'&&!paraOn){paraOn=true;mountPara($('#v-vol'))}
   if(v==='favoris'&&S){var fm=$('#rdr-fav');if(fm&&!fm.getAttribute('data-m'))mountRadar(fm,{alt:2000,fav:true})}
   if(v==='radar'&&S&&!radarOn){radarOn=true;mountRadar($('#rdr-ch'),{alt:2000})}}
