@@ -86,14 +86,14 @@ h1{font-size:21px;font-weight:600}
 .top a:focus-visible,.top button:focus-visible{outline-color:var(--on-bar);outline-offset:-2px}
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-content:center;padding:3px max(6px,env(safe-area-inset-right,0px)) calc(2px + env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-left,0px));background:var(--panel);background:color-mix(in srgb,var(--panel) 84%,transparent);-webkit-backdrop-filter:saturate(1.6) blur(18px);backdrop-filter:saturate(1.6) blur(18px);border-top:1px solid var(--line)}
 .tin{position:relative;display:flex;width:100%;max-width:560px}
-.tabs a{flex:1 1 0;min-width:0;position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:52px;padding:3px 0 1px;font:600 11px/1.15 var(--body);color:var(--muted);text-decoration:none;white-space:nowrap;-webkit-tap-highlight-color:transparent}
-.tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabs a{flex:1 1 0;min-width:0;position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:46px;color:var(--muted);text-decoration:none;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+.tabs svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tabs a[aria-current="page"]{color:var(--snow)}
 .tabs a[aria-current="page"] .fi{fill:currentColor;fill-opacity:.18}
-.tabs .ind{position:absolute;top:3px;left:0;width:56px;height:30px;border-radius:var(--r-pill);background:var(--raise);background:color-mix(in srgb,var(--snow) 14%,transparent);opacity:0;pointer-events:none}
+.tabs .ind{position:absolute;top:3px;left:0;width:56px;height:40px;border-radius:var(--r-pill);background:var(--raise);background:color-mix(in srgb,var(--snow) 14%,transparent);opacity:0;pointer-events:none}
 .tin.ready .ind{transition:transform 240ms var(--ease),opacity var(--m-in) var(--ease)}
 .tabs a:focus-visible{outline-offset:-3px;border-radius:12px}
-main.wrap{padding-block:16px calc(84px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:16px;overflow-x:clip}
+main.wrap{padding-block:16px calc(78px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:16px;overflow-x:clip}
 .view{display:flex;flex-direction:column;gap:14px}
 .view[hidden],.filters[hidden],.note[hidden]{display:none}
 .note{background:var(--panel);border-radius:var(--r-md);padding:11px 14px;font-size:15px}
@@ -579,7 +579,7 @@ a.trow:active,.res a:active,.fopen:active{background:var(--raise)}
     <div class="acts"><a class="ib" id="bsearch" href="#recherche" aria-label="Rechercher une station ou un lieu" title="Rechercher une station ou un lieu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20.5 20.5L16 16"/></svg></a><button type="button" class="ib" id="brefresh" aria-label="Actualiser les données" title="Actualiser les données"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4v6h-6"/><path d="M20.3 14.5A8.5 8.5 0 1 1 18.2 6L21 10"/></svg></button><a class="ib" id="binfo" href="#infos" aria-label="Infos, méthode et légendes" title="Infos, méthode et légendes"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.6v.01" stroke-width="2.6"/></svg></a><button type="button" class="ib" id="btheme" aria-label="Changer de thème" title="Changer de thème"></button></div></div>
 </div></header>
 <nav class="tabs" aria-label="Vues"><div class="tin"><span class="ind" aria-hidden="true"></span>
-  <a href="#favoris" data-v="favoris"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fi" d="M12 3.3l2.6 5.4 5.9.8-4.3 4.1 1.1 5.9L12 16.7l-5.3 2.8 1.1-5.9-4.3-4.1 5.9-.8z"/></svg><span>Favoris</span></a><a href="#freeride" data-v="freeride"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fi" d="M2.5 19.5L9 8.2l3.6 6 2.4-3.3 6.5 8.6z"/><path d="M6.6 12.4L9 11l1.9 1.4"/></svg><span>Freeride</span></a><a href="#radar" data-v="radar"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fi" d="M7 14.5h10a4 4 0 0 0 .7-7.94A5.5 5.5 0 0 0 7.1 7.6 3.5 3.5 0 0 0 7 14.5z"/><path d="M8.5 17.5l-1 3M12.5 17.5l-1 3M16.5 17.5l-1 3"/></svg><span>Radar</span></a><a href="#avalanches" data-v="avalanches"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fi" d="M12 3.8l9.2 16H2.8z"/><path d="M12 9.6v4.6"/><path d="M12 17.1v.01" stroke-width="2.6"/></svg><span>Avalanches</span></a><a href="#vol" data-v="vol" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fi" d="M3 9.2C7.6 4.4 16.4 4.4 21 9.2c-2.6-1-5.6-1.5-9-1.5s-6.4.5-9 1.5z"/><path d="M3.6 9l8.4 8.2L20.4 9M12 7.7v9.5"/><circle cx="12" cy="19.2" r="1.5"/></svg><span>Vol</span></a>
+  <a href="#favoris" data-v="favoris" aria-label="Favoris" title="Favoris"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fi" d="M12 3.3l2.6 5.4 5.9.8-4.3 4.1 1.1 5.9L12 16.7l-5.3 2.8 1.1-5.9-4.3-4.1 5.9-.8z"/></svg></a><a href="#freeride" data-v="freeride" aria-label="Freeride" title="Freeride"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 5.2l19-2.7M12 3.9v4.3"/><rect class="fi" x="4.5" y="8.2" width="15" height="12.6" rx="3.2"/><path d="M4.5 14.8h15M12 8.2v6.6"/></svg></a><a href="#radar" data-v="radar" aria-label="Radar" title="Radar"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fi" d="M7 14.5h10a4 4 0 0 0 .7-7.94A5.5 5.5 0 0 0 7.1 7.6 3.5 3.5 0 0 0 7 14.5z"/><path d="M8.5 17.5l-1 3M12.5 17.5l-1 3M16.5 17.5l-1 3"/></svg></a><a href="#rando" data-v="rando" aria-label="Ski de rando" title="Ski de rando"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="fi" cx="13.6" cy="4" r="2"/><path d="M12 8.2l-1.9 5.3 3.7 2.4-.5 4.3M10.1 13.5l-1.7 3.3-3.2 2.6M12 8.2l1.5 2.9 3.2.9M16.4 9.6l2.3 9.8M2.8 21.2h14.4c1.6 0 2.8-.5 3.6-1.5"/></svg></a><a href="#avalanches" data-v="avalanches" aria-label="Avalanches" title="Avalanches"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fi" d="M12 3.8l9.2 16H2.8z"/><path d="M12 9.6v4.6"/><path d="M12 17.1v.01" stroke-width="2.6"/></svg></a><a href="#vol" data-v="vol" hidden aria-label="Vol" title="Vol"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fi" d="M3 9.2C7.6 4.4 16.4 4.4 21 9.2c-2.6-1-5.6-1.5-9-1.5s-6.4.5-9 1.5z"/><path d="M3.6 9l8.4 8.2L20.4 9M12 7.7v9.5"/><circle cx="12" cy="19.2" r="1.5"/></svg></a>
 </div></nav>
 <main class="wrap">
   <p class="note" id="note" role="status" hidden></p>
@@ -589,6 +589,7 @@ a.trow:active,.res a:active,.fopen:active{background:var(--raise)}
   <section class="view" id="v-radar" hidden></section>
   <section class="view" id="v-station" hidden></section>
   <section class="view" id="v-recherche" hidden></section>
+  <section class="view" id="v-rando" hidden><h2>Ski de rando</h2><div id="avhost" class="avhost"></div></section>
   <section class="view" id="v-avalanches" hidden></section>
   <section class="view" id="v-vol" hidden></section>
   <section class="view" id="v-infos" hidden></section>
@@ -631,7 +632,7 @@ function favPts(){var a=[];FAVS.forEach(function(x){
 function favsChanged(){renderFreeride();renderAval();renderFav();RDRAW.forEach(function(x){x.f()})}
 function favBtn(o){var on=isFav(o);return '<button type="button" class="favb" id="bfav" aria-pressed="'+on+'">'+(on?'★ Favori':'☆ Ajouter aux favoris')+'</button>'}
 var ROM={VS:1,VD:1,FR:1,NE:1,JB:1,'BE/VD':1};
-var VIEWS=['favoris','freeride','radar','avalanches','vol','infos'];
+var VIEWS=['favoris','freeride','radar','rando','avalanches','vol','infos'];
 var SORTS=[['score','neige fraîche + prévue'],['hn','tombée en 72 h'],['f3','prévue sur 3 jours'],['hs','neige au sol'],['dg','danger le plus bas'],['av','avis des skieurs (3 jours)']];
 var CITIES=[['Genève',46.204,6.143],['Lausanne',46.52,6.633],['Sion',46.233,7.36],['Berne',46.948,7.447],['Zurich',47.377,8.54],['Lugano',46.004,8.951],['Coire',46.85,9.53],['Bâle',47.56,7.59],['Martigny',46.102,7.073],['Brigue',46.317,7.988],['Fribourg',46.806,7.162],['Neuchâtel',46.99,6.93],['Lucerne',47.05,8.31]];
 var CH_CITIES={'Genève':1,'Sion':1,'Berne':1,'Zurich':1,'Lugano':1,'Coire':1,'Bâle':1};
@@ -1998,7 +1999,7 @@ function pressBlock(box,PR){
 /* ---------- avalanches ---------- */
 function renderAval(){
   var list=current().sort(sorter('score')),T=S.bulletin.texts,v=S.bulletin.valid||{};
-  var h='<div><h2>Danger d’avalanche et manteau neigeux</h2><p class="sub">Bulletin SLF du '+fmtDT(v.startTime)+' au '+fmtDT(v.endTime)+'</p></div><div id="avhost" class="avhost"></div>';
+  var h='<div><h2>Danger d’avalanche et manteau neigeux</h2><p class="sub">Bulletin SLF du '+fmtDT(v.startTime)+' au '+fmtDT(v.endTime)+'</p></div><p class="sub"><a href="#rando">Carte de risque pente par pente, dans Ski de rando</a></p>';
   h+='<div class="map">'+mapSVG(list,[])+'<div class="legend"><span>Danger :</span>'+[1,2,3,4].map(function(l){return pill(l,'')}).join(' ')+'<span>· points : stations de la sélection</span></div></div>';
   var by=[[],[],[],[],[],[]];list.forEach(function(o){by[o.lvl].push(o)});
   if(list.length){
@@ -2026,8 +2027,8 @@ function renderAval(){
   h+='</div><div class="card"><h3>Avalanches signalées, 3 derniers jours</h3>';
   if(S.avalanches.length)h+='<ul class="rows">'+S.avalanches.slice().sort(function(a,b){return a.d<b.d?1:-1}).map(function(a){var nr=a.lat?nearest(a.lat,a.lon):null;return '<li><span class="stab">'+(a.el?a.el+' m':'altitude ?')+'</span><span>'+cap(SIZE[a.size]||'taille inconnue')+', '+(TRIG[a.trig]||'déclenchement inconnu')+(a.asp?', exposition '+esc(a.asp):'')+'<small>'+fmtDT(a.d)+(nr?' · à '+nr.km.toFixed(0)+' km de '+esc(nr.o.name):'')+'</small></span></li>'}).join('')+'</ul>';
   else h+='<p>Aucune avalanche signalée sur White Risk.</p>';
-  $('#v-avalanches').innerHTML=h+'</div></div>';if(cur==='avalanches')mountAv()}
-/* carte de risque 3D (avalanche/carte.js), chargee a la premiere ouverture de l'onglet */
+  $('#v-avalanches').innerHTML=h+'</div></div>';}
+/* carte de risque 3D (avalanche/carte.js), chargee a la premiere ouverture de l'onglet Ski de rando */
 var avLoad=null;
 function mountAv(){var host=$('#avhost');if(!host||host.firstChild)return;
   var go=function(){var h2=$('#avhost');if(!h2||h2.firstChild)return;var fp=favPts(),fn={};fp.forEach(function(o){fn[o.n]=1});AvCarte.mount(h2,{places:fp.map(function(o){o.f=1;return o}).concat(ALL.filter(function(o){return !fn[o.name]}).map(function(o){return {n:o.name,lat:o.lat,lon:o.lon,f:0}})).map(function(o){var q=lv95(o.lat,o.lon);return {e:q[0],n:q[1],t:o.n,f:o.f}})})};
@@ -2062,7 +2063,7 @@ function renderInfos(){
 function renderFilters(){
   $('#filters').innerHTML='<div class="seg" role="group" aria-label="Périmètre">'+SCOPES.map(function(sc){return '<button type="button" data-scope="'+sc[0]+'" aria-pressed="'+(state.scope===sc[0])+'">'+sc[1]+'</button>'}).join('')+'</div>'
     +(state.scope==='FAV'?'':'<div class="tog"><button type="button" data-tog="mp" aria-pressed="'+state.mp+'"><i></i>Magic Pass</button>'+(M&&M.none?'':'<button type="button" data-tog="open" aria-pressed="'+state.open+'"><i></i>Stations ouvertes</button>')+'</div>')}
-function renderAll(){renderFilters();renderFreeride();renderRadar();renderAval();renderInfos();renderFav();if(cur==='radar')show('radar')}
+function renderAll(){renderFilters();renderFreeride();renderRadar();renderAval();renderInfos();renderFav();if(cur==='radar'||cur==='rando')show(cur)}
 function slotH(x){return x[1]>=30?x[0]+1:x[0]}
 function schedTxt(){return SCHED.map(function(x){return slotH(x)+' h'}).join(', ').replace(/, ([^,]*)$/,' et $1')}
 function nextRun(){
@@ -2122,8 +2123,8 @@ function show(v){
   VIEWS.forEach(function(x){var a=$('.tabs a[data-v="'+x+'"]');if(!a)return;if(x===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   if(v!==cur&&cur){var nv=$('#v-'+v);nv.classList.remove('vin');void nv.offsetWidth;nv.classList.add('vin')}
   navInd();
-  $('#filters').hidden=v==='infos'||v==='station'||v==='recherche'||v==='favoris'||v==='vol';cur=v;
-  if(v==='avalanches'&&S)mountAv();
+  $('#filters').hidden=v==='infos'||v==='station'||v==='recherche'||v==='favoris'||v==='vol'||v==='rando';cur=v;
+  if(v==='rando'&&S)mountAv();
   if(v==='vol'&&!paraOn){paraOn=true;mountPara($('#v-vol'))}
   if(v==='favoris'&&S){var fm=$('#rdr-fav');if(fm&&!fm.getAttribute('data-m'))mountRadar(fm,{alt:2000,fav:true})}
   if(v==='radar'&&S&&!radarOn){radarOn=true;mountRadar($('#rdr-ch'),{alt:2000})}}

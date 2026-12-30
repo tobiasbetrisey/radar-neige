@@ -35,7 +35,7 @@ Chaque fiche de station reçoit les avis des visiteurs : note de 1 à 5, neige s
 
 Ce site n'est affilié ni à Magic Pass, ni à MétéoSuisse, ni au SLF. Il ne remplace pas le bulletin d'avalanches complet.
 
-## Carte de risque d'avalanche (onglet Avalanches)
+## Carte 3D et risque d'avalanche (onglet Ski de rando)
 
 Indice experimental, jamais valide par un nivologue. `avalanche/avalanche.py` le calcule pour toute la Suisse a 10 m
 (bulletin et neige SLF, previsions MeteoSuisse, vent des stations IMIS, relief swissALTIRegio, foret ESA WorldCover),
