@@ -121,6 +121,10 @@ def avalanches(dst):
         r = subprocess.run(['git', 'clone', '-q', '--depth', '1', '--branch', 'satellite-donnees', url, os.path.join(tmp, 'sat')], capture_output=True, text=True)
         if r.returncode == 0:
             shutil.move(os.path.join(tmp, 'sat', 's'), os.path.join(dst, 'av', 'fond', 's'))
+        # parcours des stations d'apres OpenStreetMap, facultatifs (balises.yml)
+        r = subprocess.run(['git', 'clone', '-q', '--depth', '1', '--branch', 'balises-donnees', url, os.path.join(tmp, 'bal')], capture_output=True, text=True)
+        if r.returncode == 0:
+            shutil.move(os.path.join(tmp, 'bal', 'b'), os.path.join(dst, 'av', 'fond', 'b'))
         return 'sauvegarde'
     except Exception as e:
         print('carte avalanches illisible (%s)' % e)
