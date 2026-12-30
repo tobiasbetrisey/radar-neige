@@ -31,7 +31,7 @@ jobs:
           sudo apt-get install -y -qq osmium-tool >/dev/null
       - name: Extrait OpenStreetMap de la Suisse
         run: |
-          curl -sSfL --retry 4 -o ch.osm.pbf https://download.geofabrik.de/europe/switzerland-latest.osm.pbf
+          curl -sSfL --retry 8 --retry-all-errors --retry-delay 20 -o ch.osm.pbf https://download.geofabrik.de/europe/switzerland-latest.osm.pbf
           osmium tags-filter ch.osm.pbf wr/piste:type -o ski.osm.pbf
           ls -la *.pbf
       - run: python3 -I avalanche/balises.py ski.osm.pbf out && du -sh out/b
