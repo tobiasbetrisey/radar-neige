@@ -1,0 +1,52 @@
+name: Publication
+
+# Remet le site en ligne avec les donnees deja publiees et la derniere carte avalanches. Lance par avalanches.yml.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: collecte
+  cancel-in-progress: false
+
+jobs:
+  publication:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - id: pages
+        uses: actions/configure-pages@v5
+      - name: Donnees actuellement en ligne
+        run: python3 -I site.py prev "${{ steps.pages.outputs.base_url }}" prev
+      - name: Assemblage du site
+        run: mkdir -p out && python3 -I site.py build out prev site
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      # GitHub ne retrouve parfois pas le site qui vient d'etre envoye ("No artifacts named github-pages") :
+      # deux nouvelles tentatives, 1 puis 2 minutes plus tard
+      - id: deploy
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - if: steps.deploy.outcome == 'failure'
+        run: sleep 60
+      - id: deploy2
+        if: steps.deploy.outcome == 'failure'
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - if: steps.deploy.outcome == 'failure' && steps.deploy2.outcome == 'failure'
+        run: sleep 120
+      - id: deploy3
+        if: steps.deploy.outcome == 'failure' && steps.deploy2.outcome == 'failure'
+        uses: actions/deploy-pages@v4

@@ -13,7 +13,8 @@
       pas les fiches de profil du SLF : la page renvoie vers son site. widget.json resume la prevision de
       chaque station pour le widget iPhone (widget.js, a coller dans l'app Scriptable).
       Les thermiques (dossier para/) viennent de COLLECTE/para s'il existe, sinon de la branche para-donnees
-      du depot, ou les depose le calcul des thermiques (para.py).
+      du depot, ou les depose le calcul des thermiques (para.py). La carte avalanches (dossier av/) vient de la
+      branche avalanche-donnees (avalanche/avalanche.py).
 """
 import hashlib
 import json
@@ -27,7 +28,7 @@ import tempfile
 import urllib.request
 
 DATA = ['slf.json', 'meteosuisse.json', 'radar.json', 'meteo.json', 'climat.json']
-STATIC = ['index.html', 'regions.json', 'manifest.webmanifest', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'widget.js']
+STATIC = ['index.html', 'regions.json', 'manifest.webmanifest', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'widget.js', 'avalanche/carte.js', 'avalanche/three.min.js', 'avalanche/geotiff.js']
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
@@ -98,6 +99,28 @@ def para(out, dst):
             shutil.rmtree(tmp, ignore_errors=True)
 
 
+def avalanches(dst):
+    """carte de risque : dernier calcul depose par avalanches.yml sur la branche avalanche-donnees"""
+    url = os.environ.get('AVAL_SOURCE') or ('https://github.com/%s.git' % os.environ['GITHUB_REPOSITORY'] if os.environ.get('GITHUB_REPOSITORY') else '')
+    if not url:
+        return 'absent'
+    tmp = tempfile.mkdtemp()
+    try:
+        r = subprocess.run(['git', 'clone', '-q', '--depth', '1', '--branch', 'avalanche-donnees', url, tmp], capture_output=True, text=True)
+        src = os.path.join(tmp, 'av')
+        if r.returncode != 0:
+            return 'absent'
+        json.load(open(os.path.join(src, 'index.json'), encoding='utf-8'))
+        shutil.copytree(src, os.path.join(dst, 'av'))
+        return 'sauvegarde'
+    except Exception as e:
+        print('carte avalanches illisible (%s)' % e)
+        shutil.rmtree(os.path.join(dst, 'av'), ignore_errors=True)
+        return 'absent'
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def widget(dst):
     """widget.json (~30 ko) : par station, la prevision par demi-journee au sommet du domaine, comme la carte
     d'un favori : [neige cm, basse, haute, pluie mm, min, max, nuages %, rafales km/h]. Jamais bloquant."""
@@ -159,13 +182,14 @@ def build(out, old, dst):
             p.pop('img', None)
         json.dump(d, open(slf, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     for name in STATIC:
-        shutil.copy(os.path.join(HERE, name), os.path.join(dst, name))
+        shutil.copy(os.path.join(HERE, name), os.path.join(dst, os.path.basename(name)))
     # version de la page : la page compare la sienne a version.json et se recharge si une plus recente est en ligne
     page = open(os.path.join(HERE, 'index.html'), encoding='utf-8').read()
-    ver = hashlib.sha256(page.encode('utf-8')).hexdigest()[:12]
+    ver = hashlib.sha256((page + open(os.path.join(HERE, 'avalanche', 'carte.js'), encoding='utf-8').read()).encode('utf-8')).hexdigest()[:12]
     open(os.path.join(dst, 'index.html'), 'w', encoding='utf-8').write(page.replace("'__APPV__'", "'%s'" % ver))
     json.dump({'v': ver}, open(os.path.join(dst, 'version.json'), 'w'))
     state['thermiques'] = para(out, dst)
+    state['avalanches'] = avalanches(dst)
     state['widget'] = widget(dst)
     print('site : ' + ', '.join('%s %s' % kv for kv in state.items()))
     if state['slf.json'] == 'absent' or state['meteosuisse.json'] == 'absent':

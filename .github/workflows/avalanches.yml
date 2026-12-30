@@ -1,0 +1,69 @@
+name: Avalanches
+
+# Carte de risque : deux fois par jour, apres les bulletins SLF de 8 h et 17 h. Separee de la collecte :
+# si ce calcul echoue, la carte precedente reste en ligne (la page signale un bulletin perime).
+on:
+  schedule:
+    - cron: '20 7,16 * * *'   # 8 h 20 et 17 h 20 en hiver (heure suisse = UTC + 1)
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['avalanche/avalanche.py', '.github/workflows/avalanches.yml']
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: avalanches-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  carte:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Outils de calcul
+        run: pip install --quiet numpy scipy numba pandas pyarrow rasterio shapely pyproj pillow
+      - id: rel
+        uses: actions/cache@v4
+        with:
+          path: rel
+          key: relief-avalanche-v1
+      - name: Relief 10 m (premiere fois seulement)
+        if: steps.rel.outputs.cache-hit != 'true'
+        run: python3 -I avalanche/avalanche.py relief rel
+      - name: Calcul du risque
+        run: |
+          python3 -I avalanche/avalanche.py run rel out
+          mkdir -p out/av/rel && cp -r rel/pub/. out/av/rel/
+          rm -f rel/vmet.json rel/reg.npy rel/hs.npy
+          du -sh out/av out/av/*; find out/av -type f | wc -l
+      - name: Sauvegarde de la carte
+        env:
+          BR: ${{ github.ref_name == 'main' && 'avalanche-donnees' || 'avalanche-essai' }}
+        run: |
+          mkdir sauvegarde && mv out/av sauvegarde/av && cd sauvegarde
+          git init -q -b "$BR"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -q -m "Carte avalanches du $(date -u '+%Y-%m-%dT%H:%MZ')"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "$BR"
+      - name: Historique (donnees d'entree de chaque calcul, pour valider le modele)
+        if: github.ref_name == 'main'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          T="avalanche-$(date -u +%Y-%m)"
+          gh release view "$T" >/dev/null 2>&1 || gh release create "$T" --latest=false --title "Historique avalanches $(date -u +%Y-%m)" --notes "Donnees d'entree de la carte de risque experimentale, deux fois par jour. Indice non valide."
+          gh release upload "$T" out/historique/*.gz --clobber
+      - name: Mise en ligne
+        if: github.ref_name == 'main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run publication.yml --ref main

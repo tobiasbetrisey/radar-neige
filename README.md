@@ -34,3 +34,13 @@ Chaque fiche de station reçoit les avis des visiteurs : note de 1 à 5, neige s
 - Bulletins d'enneigement des exploitants : search.ch (installations et pistes ouvertes, neige annoncée ; lien vers le bulletin depuis chaque fiche).
 
 Ce site n'est affilié ni à Magic Pass, ni à MétéoSuisse, ni au SLF. Il ne remplace pas le bulletin d'avalanches complet.
+
+## Carte de risque d'avalanche (onglet Avalanches)
+
+Indice experimental, jamais valide par un nivologue. `avalanche/avalanche.py` le calcule pour toute la Suisse a 10 m
+(bulletin et neige SLF, previsions MeteoSuisse, vent des stations IMIS, relief swissALTIRegio, foret ESA WorldCover),
+avec les formules et seuils du prototype du Valais du 30.12.2026, inchanges. `.github/workflows/avalanches.yml` tourne
+deux fois par jour (8 h 20 et 17 h 20 en hiver, environ 20 minutes), depose le resultat sur la branche
+`avalanche-donnees`, garde les donnees d'entree dans une release mensuelle (`avalanche-AAAA-MM`), puis lance
+`publication.yml`. `avalanche/carte.js` est la carte 3D ; `three.min.js` (0.128) et `geotiff.js` (2.1.3) sont des copies
+des bibliotheques publiques (licence MIT).

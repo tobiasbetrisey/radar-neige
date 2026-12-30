@@ -505,7 +505,7 @@ a.trow:active,.res a:active,.fopen:active{background:var(--raise)}
   .favb:hover,.more:hover,.sbar button:hover,.rctl button:hover,.lb button:hover,.fstar:hover,.chips button:not([aria-pressed="true"]):hover,.pvw button:hover{background:var(--line)}
   .tabs a:hover{color:var(--ink)}.tabs a[aria-current="page"]:hover{color:var(--snow)}
 }
-.view.vin{animation:vin 240ms var(--ease-in) both}
+.view.vin{animation:vin 240ms var(--ease-in) backwards}
 @keyframes vin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes fin{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 .top{transition:transform .26s var(--ease)}
@@ -1998,7 +1998,7 @@ function pressBlock(box,PR){
 /* ---------- avalanches ---------- */
 function renderAval(){
   var list=current().sort(sorter('score')),T=S.bulletin.texts,v=S.bulletin.valid||{};
-  var h='<div><h2>Danger d’avalanche et manteau neigeux</h2><p class="sub">Bulletin SLF du '+fmtDT(v.startTime)+' au '+fmtDT(v.endTime)+'</p></div>';
+  var h='<div><h2>Danger d’avalanche et manteau neigeux</h2><p class="sub">Bulletin SLF du '+fmtDT(v.startTime)+' au '+fmtDT(v.endTime)+'</p></div><div id="avhost" class="avhost"></div>';
   h+='<div class="map">'+mapSVG(list,[])+'<div class="legend"><span>Danger :</span>'+[1,2,3,4].map(function(l){return pill(l,'')}).join(' ')+'<span>· points : stations de la sélection</span></div></div>';
   var by=[[],[],[],[],[],[]];list.forEach(function(o){by[o.lvl].push(o)});
   if(list.length){
@@ -2026,7 +2026,15 @@ function renderAval(){
   h+='</div><div class="card"><h3>Avalanches signalées, 3 derniers jours</h3>';
   if(S.avalanches.length)h+='<ul class="rows">'+S.avalanches.slice().sort(function(a,b){return a.d<b.d?1:-1}).map(function(a){var nr=a.lat?nearest(a.lat,a.lon):null;return '<li><span class="stab">'+(a.el?a.el+' m':'altitude ?')+'</span><span>'+cap(SIZE[a.size]||'taille inconnue')+', '+(TRIG[a.trig]||'déclenchement inconnu')+(a.asp?', exposition '+esc(a.asp):'')+'<small>'+fmtDT(a.d)+(nr?' · à '+nr.km.toFixed(0)+' km de '+esc(nr.o.name):'')+'</small></span></li>'}).join('')+'</ul>';
   else h+='<p>Aucune avalanche signalée sur White Risk.</p>';
-  $('#v-avalanches').innerHTML=h+'</div></div>'}
+  $('#v-avalanches').innerHTML=h+'</div></div>';if(cur==='avalanches')mountAv()}
+/* carte de risque 3D (avalanche/carte.js), chargee a la premiere ouverture de l'onglet */
+var avLoad=null;
+function mountAv(){var host=$('#avhost');if(!host||host.firstChild)return;
+  var go=function(){var h2=$('#avhost');if(!h2||h2.firstChild)return;var fp=favPts(),fn={};fp.forEach(function(o){fn[o.n]=1});AvCarte.mount(h2,{places:fp.map(function(o){o.f=1;return o}).concat(ALL.filter(function(o){return !fn[o.name]}).map(function(o){return {n:o.name,lat:o.lat,lon:o.lon,f:0}})).map(function(o){var q=lv95(o.lat,o.lon);return {e:q[0],n:q[1],t:o.n,f:o.f}})})};
+  if(window.AvCarte)return go();
+  avLoad=avLoad||new Promise(function(ok,ko){var s=document.createElement('script');s.src='carte.js?v='+APPV;s.onload=ok;s.onerror=function(){avLoad=null;ko()};document.head.appendChild(s)});
+  avLoad.then(go,function(){})}
+function lv95(la,lo){var p=(la*3600-169028.66)/1e4,l=(lo*3600-26782.5)/1e4;return [2600072.37+211455.93*l-10938.51*l*p-.36*l*p*p-44.54*l*l*l,1200147.07+308807.95*p+3745.25*l*l+76.63*p*p-194.56*l*l*p+119.79*p*p*p]}
 
 /* ---------- infos ---------- */
 function renderInfos(){
@@ -2115,6 +2123,7 @@ function show(v){
   if(v!==cur&&cur){var nv=$('#v-'+v);nv.classList.remove('vin');void nv.offsetWidth;nv.classList.add('vin')}
   navInd();
   $('#filters').hidden=v==='infos'||v==='station'||v==='recherche'||v==='favoris'||v==='vol';cur=v;
+  if(v==='avalanches'&&S)mountAv();
   if(v==='vol'&&!paraOn){paraOn=true;mountPara($('#v-vol'))}
   if(v==='favoris'&&S){var fm=$('#rdr-fav');if(fm&&!fm.getAttribute('data-m'))mountRadar(fm,{alt:2000,fav:true})}
   if(v==='radar'&&S&&!radarOn){radarOn=true;mountRadar($('#rdr-ch'),{alt:2000})}}
