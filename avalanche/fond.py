@@ -8,7 +8,7 @@
     index.json    tuiles et carres disponibles
 Parcours : 1 ski, 2 raquettes, 3 chemin d'hiver balise, 4 sentier d'ete (reprise de routes.py du prototype).
 """
-import io, json, os, sqlite3, struct, sys, time, zipfile
+import io, json, os, re, sqlite3, struct, sys, time, zipfile
 from collections import defaultdict
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -83,6 +83,23 @@ def merge(L):
     return out
 
 
+def swissalti3d():
+    """annee la plus recente du relief a 2 m, par km2 : 231 lignes (N 1302 -> 1072) de 365 signes (E 2480 -> 2844), base 36 de l'annee - 2000"""
+    u = D + 'api/stac/v1/collections/ch.swisstopo.swissalti3d/items?limit=100'; Y = {}
+    while u:
+        d = json.loads(A.get(u))
+        for f in d['features']:
+            for a in f['assets'].values():
+                m = re.search(r'swissalti3d_(\d{4})_(\d{4})-(\d{4})_2_2056_5728\.tif$', a['href'])
+                if m:
+                    k = int(m[2]), int(m[3]); Y[k] = max(Y.get(k, 0), int(m[1]))
+        u = next((x['href'] for x in d['links'] if x['rel'] == 'next'), None)
+    print('relief 2 m : %d km2, annees %s' % (len(Y), sorted(set(Y.values()))))
+    assert len(Y) > 40000
+    b = '0123456789abcdefghijklmnopqrstuvwxyz'
+    return ''.join(b[Y[e, n] - 2000] if (e, n) in Y else '.' for n in range(1302, 1071, -1) for e in range(2480, 2845))
+
+
 def main(rel, out):
     import rasterio.features as rf
     from rasterio.transform import from_origin
@@ -126,7 +143,7 @@ def main(rel, out):
     for cl, u, t, w in SRC:
         b = A.get(D + u, 600)
         if u.endswith('.zip'):
-            zf = zipfile.ZipFile(io.BytesIO(b)); b = zf.read([n for n in zf.namelist() if n.lower().endswith('.gpkg')][0])
+            zf = zipfile.ZipFile(io.BytesIO(b)); b = zf.read(sorted((n for n in zf.namelist() if n.lower().endswith('.gpkg')), key=lambda n: t not in n)[0])
         open(rel + '/rt.gpkg', 'wb').write(b); c = sqlite3.connect(rel + '/rt.gpkg')
         g, = c.execute('select column_name from gpkg_geometry_columns where lower(table_name)=lower(?)', (t,)).fetchone()
         L = [a for r in c.execute('select "%s" from "%s" where %s' % (g, t, w)) if r[0] for a in lines(r[0]) if len(a) > 1]
@@ -156,7 +173,7 @@ def main(rel, out):
     os.makedirs(F + '/rt', exist_ok=True); R = [k for k in box if k in set(G)]
     for k in R:
         open('%s/rt/%s.bin' % (F, k), 'wb').write(b''.join(box[k]))
-    json.dump(dict(t=''.join('1' if x else '.' for x in ok.ravel()), g=sorted(G), rt=sorted(R)), open(F + '/index.json', 'w'), separators=(',', ':'))
+    json.dump(dict(t=''.join('1' if x else '.' for x in ok.ravel()), g=sorted(G), rt=sorted(R), z2=swissalti3d()), open(F + '/index.json', 'w'), separators=(',', ':'))
     print('parcours %.1f Mo, %d carres, OK en %.0f s' % (sum(map(len, sum((box[k] for k in R), []))) / 1e6, len(G), time.time() - t0))
 
 
