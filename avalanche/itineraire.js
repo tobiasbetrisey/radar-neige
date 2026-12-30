@@ -61,15 +61,21 @@ function route(m){const L=[];for(let i=1;i<m.pts.length;i++)L.push({...leg({...m
 function leg({w,h,Z,SL,R,F,K,a,b,ms,lim}){let pr=1;const cost=(k,q,l)=>l*(1+(K&&pr?SUP[K[q]]:0)+14*LUT[R[q]]+(w3(q)?0:Math.max(0,SL[q]/2-25)*.08))+climb((Z[q]-Z[k])/5,l),w3=k=>K&&K[k]==3,ok=k=>F[k]&&(SL[k]<2*ms||w3(k))&&LUT[R[k]]<lim,a1=snap(a,w,h,ok),b1=snap(b,w,h,ok);
  const p=a1>=0&&b1>=0?astar(w,h,10,a1,b1,ok,cost):null;if(p)return{p,c:p.map(k=>K?K[k]:0)};if(a1<0||b1<0)return{end:a1<0?1:2};
  pr=0;const q=astar(w,h,10,a1,b1,k=>F[k]&&(SL[k]<100||w3(k)),cost);if(!q)return{};const bad=q.filter(k=>!ok(k)),ov=bad.some(k=>LUT[R[k]]>=lim),m=bad.reduce((s,k)=>(ov?R[k]>R[s]:SL[k]>SL[s])?k:s,bad[0]??q[0]);return{sl:ov?0:SL[m]/2,bad:bad.length*11,r:LUT[R[m]],z:Z[m]/5}}
+// tracé affiné sur le relief à 2 m, dans un ruban autour du tracé à 10 m : mêmes coûts et mêmes limites, l'indice reste celui de la maille
+// de 10 m, seule la pente (lissée, mesurée sur 6 m environ) et le dénivelé viennent du relief à 2 m
+function slope2(Z,w,h){const z=new Float32Array(w*h);for(let i=0;i<z.length;i++)z[i]=Z[i]/5;const g=gauss(z,w,h,1),o=new Uint8Array(w*h);for(let j=0;j<h;j++)for(let i=0;i<w;i++){const a=Math.max(i-1,0),b=Math.min(i+1,w-1),c=Math.max(j-1,0),d=Math.min(j+1,h-1);o[j*w+i]=Math.round(2*180/Math.PI*Math.atan(Math.hypot((g[j*w+b]-g[j*w+a])/(2*(b-a)),(g[d*w+i]-g[c*w+i])/(2*(d-c)))))}return o}
+function fine({w,h,Z,R,F,K,a,b,ms,lim}){const SL=slope2(Z,w,h),w3=k=>K[k]==3,ok=k=>F[k]&&(SL[k]<2*ms||w3(k))&&LUT[R[k]]<lim,cost=(k,q,l)=>l*(1+SUP[K[q]]+14*LUT[R[q]]+(w3(q)?0:Math.max(0,SL[q]/2-25)*.08))+climb((Z[q]-Z[k])/5,l);
+ const b1=snap(b,w,h,ok),p=b1<0?null:astar(w,h,2,a,b1,ok,cost);return{p,SL}}
 if(typeof document=='undefined'&&typeof self!='undefined'){let M,HS,reg;const P=150,crop=(a,w)=>{const W=w-2*P,r=new a.constructor(W*W);for(let j=0;j<W;j++)r.set(a.subarray((j+P)*w+P,(j+P)*w+P+W),j*W);return r};
  const val=(z,w,h,x0,y0,step,f)=>{const a=field(M,z,w,h,x0,y0,step,f.s,f.k,f.d);if(f.k=='h'){const b=snow0(HS,w,h,x0,y0,step),p=.99**(f.d+M.hd);for(let q=0;q<a.length;q++)a[q]=Math.max(0,b[q]*p+a[q])}return Uint16Array.from(a,v=>Math.round(v*10))};
  self.onmessage=({data:m})=>{try{
  if(m.t=='init')({M,HS,reg}=m);
  else if(m.t=='coarse'){const{w,h,Z,SL,R,F,K}=m;const p=[];let bl=0;for(let i=1;i<m.pts.length&&!bl;i++){const q=m.pts[i-1]==m.pts[i]?[m.pts[i]]:astar(w,h,100,m.pts[i-1],m.pts[i],k=>F[k],(k,q,l)=>l*(1+SUP[K[q]]+14*LUT[R[q]]+Math.max(0,SL[q]/2-22)*.3)+climb((Z[q]-Z[k])/5,l));if(q)for(const k of q)p.push(k);else bl=i}self.postMessage({t:'coarse',id:m.id,p:bl?null:p,bl})}
+ else if(m.t=='fin')self.postMessage({t:'fin',id:m.id,...fine(m)});
  else if(m.t=='route')self.postMessage({t:'route',id:m.id,...route(m)});
  else if(m.t=='tile'){const{z,w,x0,y0}=m,o={t:'tile',key:m.key,R:{}};let W=null;if(m.ds.length||m.zn)W=new Win(M,HS,reg,z,m.lc,w,w,x0,y0);
   if(m.st){const[sl,as]=W?[W.sl,W.asp]:relief(z,w,w);o.sl=Uint8Array.from(crop(sl,w),v=>Math.round(v*2));o.as=Uint8Array.from(crop(as,w),v=>Math.round(v/45)%8);o.r=crop(W?W.r:regs(reg,z,w,w,x0,y0),w)}
   for(const[s,d]of m.ds)o.R[d+s]=Uint8Array.from(crop(W.risk(s,d),w),enc);
   if(m.zn)o.zn=crop(W.zones(),w);if(m.f){const c=crop(z,w);o.v=val(c,w-2*P,w-2*P,x0+P,y0+P,1,m.f);o.vk=m.vk}self.postMessage(o)}
  }catch(e){self.postMessage({t:'err',of:m.t,key:m.key,id:m.id,e:String(e)})}}}
-if(typeof module!='undefined')module.exports={grille:(a,b,c,d,e,f)=>{NX=a;NY=b;HX=c;HY=d;RW=e;RH=f},Win,field,snow0,enc,route,astar};
+if(typeof module!='undefined')module.exports={grille:(a,b,c,d,e,f)=>{NX=a;NY=b;HX=c;HY=d;RW=e;RH=f},Win,field,snow0,enc,route,astar,fine};

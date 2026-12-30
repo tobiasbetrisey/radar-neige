@@ -44,3 +44,12 @@ deux fois par jour (8 h 20 et 17 h 20 en hiver, environ 20 minutes), depose le r
 `avalanche-donnees`, garde les donnees d'entree dans une release mensuelle (`avalanche-AAAA-MM`), puis lance
 `publication.yml`. `avalanche/carte.js` est la carte 3D ; `three.min.js` (0.128) et `geotiff.js` (2.1.3) sont des copies
 des bibliotheques publiques (licence MIT).
+
+Itineraire : `avalanche/itineraire.js` (worker) reprend `model.js` du prototype sans changer formules ni couts. Il recalcule
+le risque a 10 m dans le telephone, cherche le passage le moins expose, puis l'affine sur swissALTI3D a 2 m, lu directement
+chez swisstopo (environ 1 Mo par km2). La limite de pente (40, 35 ou 30 degres selon le degre regional) est verifiee a 2 m ;
+si aucun passage ne la respecte, le trace est recalcule ou refuse. L'indice de risque reste a 10 m : ses seuils ont ete
+regles a cette maille. Ajouts par rapport au prototype : aucun itineraire au degre 4 ou plus ni avec un bulletin perime,
+avertissement a accepter avant le premier trace, controle des zones de protection de la faune (service OFEV).
+`avalanche/fond.py` et `relief.yml` preparent une seule fois le relief 10 m, les parcours connus et la liste des carres a
+2 m (branche `relief-donnees`, 290 Mo).

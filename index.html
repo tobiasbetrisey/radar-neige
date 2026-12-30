@@ -2031,7 +2031,7 @@ function renderAval(){
 /* carte de risque 3D (avalanche/carte.js), chargee a la premiere ouverture de l'onglet Ski de rando */
 var avLoad=null;
 function mountAv(){var host=$('#avhost');if(!host||host.firstChild)return;
-  var go=function(){var h2=$('#avhost');if(!h2||h2.firstChild)return;var fp=favPts(),fn={};fp.forEach(function(o){fn[o.n]=1});AvCarte.mount(h2,{places:fp.map(function(o){o.f=1;return o}).concat(ALL.filter(function(o){return !fn[o.name]}).map(function(o){return {n:o.name,lat:o.lat,lon:o.lon,f:0}})).map(function(o){var q=lv95(o.lat,o.lon);return {e:q[0],n:q[1],t:o.n,f:o.f}})})};
+  var go=function(){var h2=$('#avhost');if(!h2||h2.firstChild)return;var fp=favPts(),fn={};fp.forEach(function(o){fn[o.n]=1});AvCarte.mount(h2,{lv95:lv95,places:fp.map(function(o){o.f=1;return o}).concat(ALL.filter(function(o){return !fn[o.name]}).map(function(o){return {n:o.name,lat:o.lat,lon:o.lon,f:0}})).map(function(o){var q=lv95(o.lat,o.lon);return {e:q[0],n:q[1],t:o.n,f:o.f}})})};
   if(window.AvCarte)return go();
   avLoad=avLoad||new Promise(function(ok,ko){var s=document.createElement('script');s.src='carte.js?v='+APPV;s.onload=ok;s.onerror=function(){avLoad=null;ko()};document.head.appendChild(s)});
   avLoad.then(go,function(){})}
