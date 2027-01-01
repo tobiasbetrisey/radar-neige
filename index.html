@@ -254,6 +254,7 @@ details ul,.card ul{margin:0;padding-left:18px;display:flex;flex-direction:colum
 .fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px;align-items:start}
 .fcard{position:relative;background:var(--panel);border-radius:var(--r-md);padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
 .fcard h3 a::after{content:"";position:absolute;inset:0;border-radius:var(--r-md)}
+.live{margin:0 0 14px;padding:0 0 12px;border-bottom:1px solid var(--line)}.live[hidden]{display:none}.live h3{margin:0 0 6px;font:600 15px var(--body);color:var(--muted)}.live ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}.live li{display:flex;gap:12px;align-items:flex-start}.live b{flex:none;min-width:62px;font:600 27px/1.1 var(--body);font-variant-numeric:tabular-nums}.live div{min-width:0;font-weight:600;line-height:1.35}.live span,.live small{display:block;font-weight:400;font-size:14.5px}.live small{color:var(--muted);font-size:13px}
 /* favoris : une carte compacte par lieu */
 .fmini{padding:14px 0 0;gap:9px;overflow:hidden}.fmini h3{margin:0;padding:0 64px 0 16px;font:600 20px/1.25 var(--display)}.fmini h3 a{color:var(--ink);text-decoration:none}.fmini .fdg{position:absolute;top:0;right:0;min-width:46px;height:38px;border-radius:0 var(--r-md) 0 16px;display:grid;place-items:center;font:700 17px var(--body);padding:0 6px;box-sizing:border-box;background:var(--d0);color:var(--on-d)}.fdg.l1{background:var(--d1)}.fdg.l2{background:var(--d2)}.fdg.l3{background:var(--d3)}.fdg.l4{background:var(--d4);color:var(--on-d-hi)}.fdg.l5{background:var(--d5);color:var(--on-d-hi)}
 .fvj{display:grid}.fvj>div{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;font-variant-numeric:tabular-nums}.fvj b{font:500 15px var(--body);color:var(--muted)}.fvj .ico{width:29px;height:29px}.fvj span{font:600 15px/1.2 var(--body);white-space:nowrap}.fvj .mn{font-weight:500;color:var(--muted);margin-top:-2px}.fvj em{font:600 13px/1.2 var(--body);color:var(--snow);min-height:16px}
@@ -1461,10 +1462,33 @@ document.addEventListener('submit',function(e){var f=e.target;if(!f.classList||!
       if(x.status===409){lsSet('radar-neige-avis-'+st,today());msg.textContent='Tu as déjà donné ton avis aujourd’hui pour cette station.'}
       else msg.textContent='Envoi impossible pour le moment. Réessaie plus tard.'})});
 /* resume en tete de fiche, ouvert : brouillard et soleil, danger, avis des skieurs, neige tombee et prevue, les 3 prochains jours */
+/* ---------- mesures en direct : lues par le telephone chez MeteoSuisse (10 min) et au SLF (30 min), sans passer par la collecte ---------- */
+var LV={sm:null,t:0,v:null,im:{}};
+function liveSmn(){if(LV.v&&Date.now()-LV.t<5*6e4)return Promise.resolve(LV.v);
+  return Promise.all([LV.sm||get('mesures.json').then(function(j){LV.sm=j;return j}),fetch('https://data.geo.admin.ch/ch.meteoschweiz.messwerte-aktuell/VQHA80.csv',{cache:'no-cache'}).then(function(r){if(!r.ok)throw 0;return r.text()})]).then(function(a){
+    var L=a[1].split(/\r?\n/),H=L[0].split(';'),ix=function(k){return H.indexOf(k)},c={t:ix('tre200s0'),r:ix('rre150z0'),h:ix('ure200s0'),d:ix('dkl010z0'),w:ix('fu3010z0'),g:ix('fu3010z1')},V={};
+    L.slice(1).forEach(function(l){var x=l.split(';'),n=function(i){return i<0||x[i]==null||x[i]===''||x[i]==='-'?null:+x[i]},s=x[1]||'';if(s.length<12)return;
+      V[x[0]]={at:Date.UTC(+s.slice(0,4),+s.slice(4,6)-1,+s.slice(6,8),+s.slice(8,10),+s.slice(10,12)),t:n(c.t),r:n(c.r),w:n(c.w),g:n(c.g),d:n(c.d)}});
+    LV.v=V;LV.t=Date.now();return V})}
+function liveImis(c){var o=LV.im[c];if(o&&Date.now()-o.q<10*6e4)return o.p;o={q:Date.now()};LV.im[c]=o;
+  o.p=fetch('https://public-meas-data-v2.slf.ch/public/station-data/timeseries/week/current/IMIS/'+encodeURIComponent(c),{cache:'no-cache'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){
+    var at=0,la=function(k){var b=null;(j[k]||[]).forEach(function(x){if(x.value!=null&&(!b||x.timestamp>b.timestamp))b=x});if(!b)return null;var t=Date.parse(b.timestamp);if(Date.now()-t>3*36e5)return null;at=Math.max(at,t);return b.value};
+    var v={t:la('temperatureAir'),w:la('windVelocityMean'),g:la('windVelocityMax'),d:la('windDirectionMean'),hs:la('snowHeight')};v.at=at;return v});
+  o.p.catch(function(){delete LV.im[c]});return o.p}
+function liveMount(o){var el=$('#live');if(!el||!o)return;
+  liveSmn().catch(function(){return null}).then(function(V){var base=o.place?o.top:(CFG[o.s]&&CFG[o.s].b)||Math.max(500,o.top-900),
+      near=V?LV.sm.filter(function(s){return V[s[0]]&&V[s[0]].t!=null&&Date.now()-V[s[0]].at<2*36e5}).map(function(s){return {l:s[1],e:s[2],km:km(o.lat,o.lon,s[3],s[4]),v:V[s[0]]}}).filter(function(s){return s.km<=35}).sort(function(a,b){return a.km+Math.abs(a.e-base)/60-b.km-Math.abs(b.e-base)/60}).filter(function(s,i){return i<1||i<2&&s.km<=18}):[],
+      im=S.stations.filter(function(s){return s.net==='IMIS'}).map(function(s){return {c:s.c,l:s.l,e:s.e,km:km(o.lat,o.lon,s.lat,s.lon)}}).filter(function(s){return s.km<=20&&(!o.place||Math.abs(s.e-o.top)<900)}).sort(function(a,b){return a.km+Math.abs(a.e-o.top)/60-b.km-Math.abs(b.e-o.top)/60}).slice(0,3);
+    return Promise.all(im.map(function(s){return liveImis(s.c).then(function(v){s.v=v;return s},function(){return null})})).then(function(I){
+      I=I.filter(function(s){return s&&s.v.at&&(s.v.t!=null||s.v.w!=null)}).slice(0,1);el=$('#live');if(!el||CURO!==o)return;var R=I.concat(near).sort(function(a,b){return b.e-a.e});if(!R.length){el.hidden=true;return}
+      el.hidden=false;el.innerHTML='<h3>En ce moment</h3><ul>'+R.map(function(s){var v=s.v,ag=Math.max(0,Math.round((Date.now()-v.at)/6e4)),x=[];
+        if(v.w!=null)x.push(v.g!=null&&v.g<2?'pas de vent':'vent '+Math.round(v.w)+' km/h'+(v.d!=null&&v.w>=2?' '+dirTxt(v.d):'')+(v.g!=null?', rafales '+Math.round(v.g):''));
+        if(v.r>0)x.push(fmtMm(v.r)+' mm en 10 min');if(v.hs!=null&&v.hs>=1)x.push(Math.round(v.hs)+' cm au sol');
+        return '<li><b>'+(v.t==null?'–':sg(v.t)+'°')+'</b><div>'+esc(s.l)+', '+s.e+' m<span>'+x.join(' · ')+'</span><small>'+kmTxt(s.km)+' · '+new Date(v.at).toLocaleTimeString('fr-CH',{timeZone:'Europe/Zurich',hour:'2-digit',minute:'2-digit'})+(ag>75?' (ancien)':'')+'</small></div></li>'}).join('')+'</ul>'})}).catch(function(){})}
 function stSum(o){
   var w=week(o),GM=8,p0=o.R&&o.R.p&&o.R.p[0],pr=probs(o);
   w.days.forEach(function(d){d.fog=fogAt(o,d.dt);GM=Math.max(GM,d.st,d.rr)});
-  var h='<section class="sum" aria-label="En bref">'+fogLine(o,w)+sunLine(o);
+  var h='<section class="sum" aria-label="En bref"><div id="live" class="live" hidden></div>'+fogLine(o,w)+sunLine(o);
   h+='<div class="risk">'+rose(p0?p0.a:[],o.lvl)+'<div><b>'+(o.lvl?'Danger '+o.lvl+o.sub+' ('+DN[o.lvl]+') · ':'')+esc(o.lab)+'</b><span>'+(pr?esc(cap(pr)):o.R?'':'Hors des régions du bulletin SLF')+'</span></div></div>'+avisLine(o);
   h+='<dl class="nums"><div><dt>Tombée 72 h</dt><dd>'+(o.ref?n(o.hn3)+'<small>cm</small>':'–')+'</dd><span>'+(o.ref&&o.ref.hn1!=null?n(o.ref.hn1)+' cm en 24 h':o.ref?'mesuré':'pas de mesure proche')+'</span></div>'
     +'<div><dt>Prévue 7 j</dt><dd>'+(w.days.length?(w.tot>=0.5?'+':'')+Math.round(w.tot)+'<small>cm</small>':'–')+'</dd><span>à '+o.top+' m</span></div>'
@@ -1475,7 +1499,7 @@ function renderStation(o){
   var h=backLink(o)+'<div class="shead"><div><h2>'+esc(o.name)+'</h2><p class="meta">'+meta(o)+'</p>'+favBtn(o)+'</div><div class="dg">'+pill(o.lvl,o.sub)+tomTxt(o)+'</div></div>'+tags(o)+stSum(o);
   h+='<div class="sgrid">'+secAvis(o)+secHalf(o,per)+secPrecip(o)+secSnow(o)+secDanger(o)+secTable(o,per)
     +'<section class="blk wide"><h3>Radar des précipitations</h3><div class="rdr" id="rdr-st"></div></section>'+secProfiles(o)+secMeasures(o)+secClimat()+(o.place?secNearby(o):'')+'</div>';
-  v.innerHTML=h;v.setAttribute('data-id',o.id);accordion(v);mtgMount(o);climMount(o);avisMount(o);
+  v.innerHTML=h;v.setAttribute('data-id',o.id);accordion(v);mtgMount(o);climMount(o);avisMount(o);liveMount(o);
   mountRadar($('#rdr-st'),{center:[o.lat,o.lon],alt:o.top,name:o.name,fixed:true})}
 function renderFreeride(){
   var list=current().sort(sorter(state.sort)),h=verdict(list);
@@ -2074,7 +2098,7 @@ function renderInfos(){
     +'<p class="fline sun">'+ICON.mer+'<span>Mer de brouillard plus bas que le lieu, soleil au-dessus.</span></p>'
     +'<p class="fline sun">'+ICON.fog.replace('class="ico"','class="ico" style="width:20px;height:20px"')+'<span>Lieu dans le brouillard ou sous le stratus.</span></p>'
     +'<p>Brouillard : prévision des modèles de MétéoSuisse sur 5 jours, sommet de la nappe à quelques centaines de mètres près. Lever et coucher du soleil sur un horizon dégagé : derrière une montagne, le soleil arrive plus tard et part plus tôt.</p></div>';
-  h+='<div class="card"><h3>Actualisation</h3><p>La page affiche la dernière collecte : elle ne peut pas interroger les sources elle-même. La collecte est refaite automatiquement tous les jours peu avant '+schedTxt()+'. Le bouton d’actualisation, en haut à droite, recharge la dernière collecte sans quitter la page ; il ne lance pas de nouvelle collecte. Si une source ne répond pas, ses dernières données valides restent affichées ; au-delà de 14 heures, l’en-tête le signale.</p></div>';
+  h+='<div class="card"><h3>Actualisation</h3><p>La page affiche la dernière collecte : prévisions, neige et bulletin. Elle est refaite environ chaque heure, de 5 h à 22 h ; GitHub peut la retarder ou en sauter une. Les pistes ouvertes sont relevées trois fois par jour, les thermiques et la carte de risque calculés deux fois par jour. « En ce moment », dans chaque fiche, est lu en direct chez MétéoSuisse (toutes les 10 minutes) et au SLF (toutes les 30 minutes). Le bouton d’actualisation, en haut à droite, recharge la dernière collecte sans quitter la page ; il ne lance pas de nouvelle collecte. Si une source ne répond pas, ses dernières données valides restent affichées ; au-delà de 14 heures, l’en-tête le signale.</p></div>';
   h+='<div class="card"><h3>Affichage</h3><div class="seg" role="group" aria-label="Thème"><button type="button" data-theme-set="auto">Automatique</button><button type="button" data-theme-set="light">Clair</button><button type="button" data-theme-set="dark">Sombre</button></div><p class="sub">Automatique suit le réglage de l’appareil. Le bouton en haut à droite bascule entre clair et sombre. Le choix est mémorisé sur cet appareil.</p></div>';
   h+='<div class="card"><h3>Sources</h3><ul><li><a href="https://whiterisk.ch/fr/conditions/bulletin">White Risk : bulletin d’avalanches et mesures SLF</a></li><li><a href="https://www.meteosuisse.admin.ch/services-et-publications/service/open-data.html">MétéoSuisse : prévisions locales en données ouvertes</a> (source : MétéoSuisse)</li><li><a href="https://search.ch/meteo/snow">search.ch : bulletins d’enneigement des exploitants</a>'+(M.none?' (lien depuis chaque fiche)':'')+'</li><li><a href="https://www.magicpass.ch/fr/stations">Magic Pass : liste des stations</a></li></ul></div></div>';
   $('#v-infos').innerHTML=h;themeUI()}
@@ -2084,12 +2108,6 @@ function renderFilters(){
   $('#filters').innerHTML='<div class="seg" role="group" aria-label="Périmètre">'+SCOPES.map(function(sc){return '<button type="button" data-scope="'+sc[0]+'" aria-pressed="'+(state.scope===sc[0])+'">'+sc[1]+'</button>'}).join('')+'</div>'
     +(state.scope==='FAV'?'':'<div class="tog"><button type="button" data-tog="mp" aria-pressed="'+state.mp+'"><i></i>Magic Pass</button>'+(M&&M.none?'':'<button type="button" data-tog="open" aria-pressed="'+state.open+'"><i></i>Stations ouvertes</button>')+'</div>')}
 function renderAll(){renderFilters();renderFreeride();renderRadar();renderAval();renderInfos();renderFav();if(cur==='radar'||cur==='rando')show(cur)}
-function slotH(x){return x[1]>=30?x[0]+1:x[0]}
-function schedTxt(){return SCHED.map(function(x){return slotH(x)+' h'}).join(', ').replace(/, ([^,]*)$/,' et $1')}
-function nextRun(){
-  var p=new Date().toLocaleTimeString('en-GB',{timeZone:'Europe/Zurich',hour:'2-digit',minute:'2-digit',hour12:false}).split(':'),now=(+p[0]%24)*60+(+p[1]);
-  for(var i=0;i<SCHED.length;i++)if(SCHED[i][0]*60+SCHED[i][1]+8>now)return 'vers '+slotH(SCHED[i])+' h';
-  return 'demain vers '+slotH(SCHED[0])+' h'}
 /* mise a jour automatique : si la derniere collecte planifiee est passee et que les donnees sont plus anciennes,
    recharge les fichiers (sans cache), puis la page entiere une seule fois par collecte si cela ne suffit pas */
 function zParts(t){var o={};new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Zurich',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(t)).forEach(function(x){if(x.type!=='literal')o[x.type]=+x.value});return o}
@@ -2132,7 +2150,7 @@ function refresh(manual){
     if(LX)loadIndex('reload').then(function(){if(cur==='recherche')results()},function(){});
     route(y);
     if(stamp()!==before)note('Données mises à jour : collecte du '+fmtDT(S.gen)+'.');
-    else if(manual)note('Pas de collecte plus récente que celle du '+fmtDT(S.gen)+'. Prochaine collecte '+nextRun()+'.');
+    else if(manual)note('Pas de collecte plus récente que celle du '+fmtDT(S.gen)+'. La collecte est refaite environ chaque heure.');
   }).catch(function(){
     if(manual)note('Actualisation impossible pour le moment (connexion ?). Les données affichées restent celles du '+fmtDT(S.gen)+'.',true,true);
   }).then(function(){busy=false;b.classList.remove('busy')})}
@@ -2239,8 +2257,10 @@ function appCheck(){if(APPV.indexOf('__')===0||!window.fetch)return;
     try{if(sessionStorage.getItem('radar-neige-upd')===j.v)return;sessionStorage.setItem('radar-neige-upd',j.v)}catch(e){return}
     location.replace(location.pathname+'?v='+encodeURIComponent(j.v)+location.hash)}).catch(function(){})}
 appCheck();
-document.addEventListener('visibilitychange',function(){if(document.hidden)return;appCheck();if(!S)return;setAge();avisLoad();if(Date.now()-LOADED>20*6e4)refresh(false);else autoCheck()});
+document.addEventListener('visibilitychange',function(){if(document.hidden)return;appCheck();if(!S)return;setAge();avisLoad();if(CURO&&$('#live'))liveMount(CURO);if(Date.now()-LOADED>20*6e4)refresh(false);else autoCheck()});
 setInterval(autoCheck,6e4);
+/* page laissee ouverte : mesures toutes les 5 minutes, derniere collecte toutes les 30 minutes (pas pendant l'usage de la carte 3D) */
+setInterval(function(){if(document.hidden||!S)return;if(CURO&&$('#live'))liveMount(CURO);if(cur!=='rando'&&!busy&&Date.now()-LOADED>30*6e4)refresh(false)},5*6e4);
 setInterval(setAge,10*6e4);
 route();
 

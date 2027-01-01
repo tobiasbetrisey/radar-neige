@@ -16,6 +16,7 @@ permissions:
 concurrency:
   group: collecte
   cancel-in-progress: false
+  queue: max   # chaque mise en ligne attend son tour, aucune n'est annulee par la suivante
 
 jobs:
   thermiques:

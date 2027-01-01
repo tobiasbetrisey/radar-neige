@@ -2,6 +2,7 @@ name: Collecte et publication
 
 on:
   schedule:
+    - cron: '17 4-21 * * *'      # collecte horaire, de 5 h a 22 h environ : previsions et mesures seulement
     - cron: '47 5,10,18 * * *'   # 6 h 47, 11 h 47 et 19 h 47 en hiver (heure suisse = UTC + 1)
   workflow_dispatch:
   push:
@@ -15,6 +16,7 @@ permissions:
 concurrency:
   group: collecte
   cancel-in-progress: false
+  queue: max   # chaque mise en ligne attend son tour, aucune n'est annulee par la suivante
 
 jobs:
   collecte:
@@ -33,14 +35,20 @@ jobs:
       - id: pages
         uses: actions/configure-pages@v5
       - name: Donnees actuellement en ligne
-        run: python3 -I site.py prev "${{ steps.pages.outputs.base_url }}" prev
+        run: python3 -I site.py prev "${{ steps.pages.outputs.base_url }}" prev sans-lieux
       - name: Collecte MeteoSuisse et SLF
         id: collecte
+        env:
+          HORAIRE: ${{ github.event.schedule == '17 4-21 * * *' && '1' || '' }}
         run: |
+          quoi=meteosuisse,slf,meteo; if [ -n "$HORAIRE" ]; then quoi=meteosuisse,slf; fi
           opt=""
           if [ -f prev/slf.json ]; then opt="--prev prev/slf.json"; fi
-          if python3 -I radar.py collect out --only meteosuisse,slf,meteo $opt; then echo "ok=1" >> "$GITHUB_OUTPUT"; else echo "ok=0" >> "$GITHUB_OUTPUT"; fi
+          if python3 -I radar.py collect out --only $quoi $opt; then echo "ok=1" >> "$GITHUB_OUTPUT"; else echo "ok=0" >> "$GITHUB_OUTPUT"; fi
+          # les 5 800 lieux deja en ligne ne sont repris que si la collecte n'en a pas produit de nouveaux
+          if ! grep -q '"lieux.json"' out/publish.json 2>/dev/null; then python3 -I site.py prev "${{ steps.pages.outputs.base_url }}" prev; fi
       - name: Ecart aux normales (mesures mensuelles MeteoSuisse)
+        if: github.event.schedule != '17 4-21 * * *'
         continue-on-error: true
         run: python3 -I climat.py out/climat.json prev/climat.json
       - name: Avis des skieurs (garde la base Supabase active)
@@ -78,7 +86,8 @@ jobs:
           git add -A && git commit -q -m "Collecte du $(cat derniere-collecte.txt)"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" etat
       - name: Echec partiel
-        if: steps.collecte.outputs.ok != '1'
+        # pas d'alerte pour une collecte horaire : la suivante rattrape
+        if: steps.collecte.outputs.ok != '1' && github.event.schedule != '17 4-21 * * *'
         run: |
           echo "::error::Une partie de la collecte a echoue (voir l'etape Collecte). Les dernieres donnees valides restent en ligne."
           exit 1

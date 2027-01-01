@@ -7,7 +7,7 @@ Sur iPhone : ouvrir le site dans Safari, bouton Partager, « Sur l'écran d'accu
 
 ## Mise à jour
 
-Le workflow `.github/workflows/collecte.yml` refait la collecte et republie le site tous les jours vers 6 h 47, 11 h 47 et 19 h 47 (heure suisse d'hiver ; une heure plus tard en été), ainsi qu'à chaque modification du dépôt. GitHub peut retarder une exécution planifiée de quelques minutes.
+Le workflow `.github/workflows/collecte.yml` republie le site environ chaque heure de 5 h à 22 h (prévisions MétéoSuisse, neige et bulletin SLF), et fait une collecte complète (aussi exploitants et écart aux normales) vers 6 h 47, 11 h 47 et 19 h 47 (heure suisse d'hiver), ainsi qu'à chaque modification du dépôt. GitHub retarde souvent une exécution planifiée de 30 à 50 minutes et peut en sauter une. Les mesures « En ce moment » des fiches sont lues par le téléphone, en direct : fichier VQHA80 de MétéoSuisse (10 minutes ; stations dans `mesures.json`) et stations IMIS du SLF (30 minutes).
 
 Lancer une collecte à la main : onglet Actions, « Collecte et publication », bouton « Run workflow ».
 

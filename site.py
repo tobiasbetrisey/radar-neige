@@ -28,7 +28,7 @@ import tempfile
 import urllib.request
 
 DATA = ['slf.json', 'meteosuisse.json', 'radar.json', 'meteo.json', 'climat.json']
-STATIC = ['index.html', 'regions.json', 'manifest.webmanifest', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'widget.js', 'avalanche/carte.js', 'avalanche/itineraire.js', 'avalanche/three.min.js', 'avalanche/geotiff.js']
+STATIC = ['index.html', 'mesures.json', 'regions.json', 'manifest.webmanifest', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'widget.js', 'avalanche/carte.js', 'avalanche/itineraire.js', 'avalanche/three.min.js', 'avalanche/geotiff.js']
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
@@ -37,7 +37,7 @@ def get(url):
         return r.read()
 
 
-def prev(url, folder):
+def prev(url, folder, lieux=True):
     url = url.rstrip('/') + '/'
     os.makedirs(os.path.join(folder, 'lieux'), exist_ok=True)
     got = []
@@ -49,7 +49,7 @@ def prev(url, folder):
             got.append(name)
         except Exception as e:
             print('precedent %s absent (%s)' % (name, e))
-    if 'lieux.json' in got:
+    if lieux and 'lieux.json' in got:
         ix = json.load(open(os.path.join(folder, 'lieux.json'), encoding='utf-8'))
         for i in range(math.ceil(ix['n'] / ix['size'])):
             for name in ('lieux/%02d.json' % i, 'lieux/m%02d.json' % i):  # mNN : meteogrammes, facultatifs
@@ -212,8 +212,8 @@ def build(out, old, dst):
 
 
 def main(a):
-    if len(a) == 3 and a[0] == 'prev':
-        return prev(a[1], a[2])
+    if len(a) in (3, 4) and a[0] == 'prev':
+        return prev(a[1], a[2], len(a) == 3)
     if len(a) == 4 and a[0] == 'build':
         return build(a[1], a[2], a[3])
     print(__doc__)
